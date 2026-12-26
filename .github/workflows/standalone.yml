@@ -1,17 +1,18 @@
-name: Sync standalone HTML
+name: Test, sync and publish SIET Campus Atlas
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 concurrency:
   group: standalone-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
+    permissions:
+      contents: write
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -46,3 +47,45 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m "Sync standalone map and bundles for ${GITHUB_SHA:0:8}"
           git push origin HEAD:main
+
+      - name: Stage only the verified standalone page
+        id: page
+        run: |
+          mkdir site-dist
+          cp index.html site-dist/index.html
+          echo "digest=$(sha256sum site-dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Upload the single-page site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site-dist
+    outputs:
+      digest: ${{ steps.page.outputs.digest }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify the live HTTPS page matches the tested build
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          for attempt in {1..12}; do
+            if curl --proto '=https' --proto-redir '=https' -fsSL --max-time 15 "${PAGE_URL}?build=${GITHUB_SHA}" -o live.html &&
+              echo "$DIGEST  live.html" | sha256sum -c -; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::The live HTML did not match the tested build"
+          exit 1
