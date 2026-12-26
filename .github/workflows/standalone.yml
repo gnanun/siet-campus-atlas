@@ -1,0 +1,48 @@
+name: Sync standalone HTML
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: standalone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Compile the web and server bundles
+        working-directory: SIET
+        run: |
+          npm ci --prefix src --no-audit --no-fund
+          node src/compile.js
+      - name: Test routing, server and indoor navigation
+        working-directory: SIET
+        run: |
+          npm test
+          node tests/indoor-graph.mjs
+      - name: Build and verify the standalone pages
+        id: sync
+        run: |
+          node scripts/sync.mjs
+          node scripts/sync.mjs --check
+          sha256sum --quiet -c SHA256SUMS.txt
+      - name: Commit generated files together if needed
+        env:
+          PAGE: ${{ steps.sync.outputs.page }}
+        run: |
+          git add -- index.html "$PAGE" SHA256SUMS.txt SIET/web/scene.js SIET/web/streets.js SIET/web/streets.css SIET/google.mjs SIET/licenses/MapLibre.txt
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Sync standalone map and bundles for ${GITHUB_SHA:0:8}"
+          git push origin HEAD:main

@@ -1,0 +1,53 @@
+// Build the current standalone once. Older versioned files are never outputs.
+import {execFileSync} from 'node:child_process'
+import {createHash} from 'node:crypto'
+import {readFileSync, readdirSync, writeFileSync, mkdtempSync, rmSync, existsSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import assert from 'node:assert/strict'
+
+process.chdir(fileURLToPath(new URL('../', import.meta.url)))
+const check = process.argv.includes('--check')
+const template = readFileSync('SIET/web/index.html', 'utf8')
+const version = template.match(/<title>[^<]*Campus Atlas V([1-9]\d*)\b/)?.[1]
+assert(version, 'Missing Campus Atlas V number in the web page title')
+const named = 'html/SIET-V' + version + '.html'
+for (const name of readdirSync('html')) {
+  const n = name.match(/^SIET-V(\d+)\.html$/)?.[1]
+  assert(!n || Number(n) <= Number(version), 'Refusing to overwrite an earlier version')
+}
+const outputs = ['index.html', named]
+const run = (...args) => execFileSync(process.execPath, args, {cwd:'SIET', stdio:'inherit'})
+const tmp = mkdtempSync(join(tmpdir(), 'siet-build-'))
+function sync(path, bytes) {
+  if (existsSync(path) && readFileSync(path).equals(bytes)) return
+  if (check) throw new Error('Missing or stale output: ' + path)
+  writeFileSync(path, bytes)
+  console.log('Updated', path)
+}
+try {
+  const file = join(tmp, 'standalone.html')
+  run('standalone.mjs', file)
+  run('tests/standalone.mjs', file)
+  const bytes = readFileSync(file)
+  assert(bytes.includes('<title>SIET') && bytes.includes('Campus Atlas V' + version))
+  for (const path of outputs) sync(path, bytes)
+
+  // Only hash tracked paths, plus the new HTML on the first build of a version.
+  const tracked = execFileSync('git', ['ls-files', '-z'], {encoding:'utf8'}).split('\0').filter(Boolean)
+  const paths = new Set([...tracked, ...outputs])
+  paths.delete('SHA256SUMS.txt')
+  const sums = [...paths].sort().map(path => {
+    assert(!/[\r\n\\]/.test(path), 'Unsupported checksum path')
+    return createHash('sha256').update(readFileSync(path)).digest('hex') + '  ' + path + '\n'
+  }).join('')
+  sync('SHA256SUMS.txt', Buffer.from(sums))
+  console.log('Verified', named, 'and index.html against source and checked', paths.size, 'files')
+  if (process.env.GITHUB_OUTPUT) {
+    const {appendFileSync} = await import('node:fs')
+    appendFileSync(process.env.GITHUB_OUTPUT, 'page=' + named + '\n')
+  }
+} finally {
+  rmSync(tmp, {recursive:true, force:true})
+}

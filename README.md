@@ -2,6 +2,12 @@
 
 Interactive 2D and 3D campus guide for SIET, Tumakuru. This repository starts from the V10 field-test build. Its outdoor routing network covers 28 public destinations and the Engineering and Medical entrances.
 
+## Get the current build
+
+- [Latest standalone HTML](index.html) or [all versioned standalone pages](html/). Select **Download raw file** on the file page.
+- [Complete source ZIP from main](https://github.com/gnanun/siet-campus-atlas/archive/refs/heads/main.zip). GitHub packages the current branch, including the HTML archive.
+- [Build status](https://github.com/gnanun/siet-campus-atlas/actions/workflows/standalone.yml). After a direct push, wait for the green check before downloading. A failed build leaves the last generated pages in place.
+
 ## Run the guide
 
 Open [index.html](index.html) from a local checkout. The standalone map includes the campus geometry and reference photos. Choose **Tools** for the trip planner, floor editor, QR scanner and other visitor features. Use a secure browser origin for GPS and camera permissions.
@@ -17,16 +23,22 @@ Open [the local server](http://127.0.0.1:8080/). See the [setup guide](SIET/READ
 
 ## Make and test changes
 
-Edit the source under [SIET](SIET/). Rebuild the standalone page after changing the app. From the repository root, run the following commands.
+Edit the source under [SIET](SIET/). Stage any new files before building so the checksum list includes them. To ship the source and both standalone copies in a single commit, run these commands from the repository root with Node.js 24 and Git.
 
 ```sh
 cd SIET
+npm ci --prefix src
+node src/compile.js
 npm test
-node standalone.mjs ../index.html
-node tests/standalone.mjs ../index.html
+node tests/indoor-graph.mjs
+cd ..
+node scripts/sync.mjs
+node scripts/sync.mjs --check
 ```
 
-Changes to the 3D source require rebuilding the scene bundle first. See the [build instructions](SIET/README.md#build-and-test). The included SHA256SUMS.txt records the original V10 package and excludes repository setup files. Keep local account data, reports, credentials and build outputs out of version control.
+Commit the source, compiled bundles, index.html, current versioned page and SHA256SUMS.txt together. GitHub Actions repeats the build on pushes to main and commits any missing generated updates after tests pass. A concurrent push cannot be overwritten by the workflow. Use the same commands locally if Actions is unavailable.
+
+The builder takes the release number from the Campus Atlas title in SIET/web/index.html. When starting a new major version, increment that number and add its link to [the archive index](html/README.md). Previous version files stay unchanged. Server and Android code live in the full source ZIP. The standalone page contains the visitor app only. Never commit account data, reports, credentials or local databases.
 
 ## Project resources
 
