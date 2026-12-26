@@ -1,0 +1,62 @@
+"""Offline Chromium replay of actual SIET route points. No physical sensors."""
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import os,json,sys
+html=Path(sys.argv[1]).resolve()
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/chromium'),args=['--no-sandbox','--disable-webgl'])
+ p=b.new_page(viewport={'width':390,'height':844},reduced_motion='reduce',is_mobile=True,has_touch=True)
+ p.set_default_timeout(18000);p.context.set_offline(True)
+ errors=[];net=[];accept=[True]
+ p.on('pageerror',lambda e:(errors.append(str(e)),print('error',str(e))))
+ p.on('request',lambda r:net.append(r.url) if r.url.startswith('http') else None)
+ p.on('dialog',lambda d:d.accept() if accept[0] else d.dismiss())
+ p.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok,no){window.gpsFix=ok;window.gpsFail=no;return 1},clearWatch(){}}})
+ window.locate=(x,y,accuracy=4,speed=null)=>gpsFix({coords:{latitude:13.378-y/110635,longitude:77.092+x/108320,accuracy,speed},timestamp:Date.now()})""")
+ p.goto(html.as_uri());p.wait_for_selector('[data-id]')
+ def loc(x,y,a=4,v=None):
+  p.evaluate('a=>locate(...a)',[x,y,a,v])
+ def click(id):p.click('#'+id)
+ def check(c):assert c,(p.inner_text('#status'),p.inner_text('main')[:280])
+ def start(mode):
+  click('clear');p.click('[data-id="8"]');loc(760,200);p.select_option('#mode',mode);click('go')
+  check(p.is_visible('#parked') and p.is_visible('#arrived'))
+ for m in ['car','bike','cycle']:
+  start(m)
+  loc(635,264,14);loc(611.44,252.38,10);loc(598,257,10)
+  check(not p.is_visible('#parked') and 'Walking from parking' in p.inner_text('#liveActions'))
+  loc(592,257);check('Driving' not in p.inner_text('#liveActions'))
+  loc(520,300);check('Near estimated entrance' in p.inner_text('#status') and not p.is_visible('#turn'))
+  print('PASS',m,'missed parking, two footpath fixes, walking progress, automatic arrival')
+ start('car');loc(611.44,252.38);loc(598,257)
+ check(p.is_visible('#parked') and 'Confirm parking' in p.inner_text('#status'))
+ click('parked');check('Walking from parking' in p.inner_text('#liveActions') and not p.is_visible('#parked'))
+ loc(520,300,12);check(p.is_visible('#arrived'))
+ accept[0]=False;click('arrived');check(p.is_visible('#turn'))
+ accept[0]=True;click('arrived');check('confirmed by you' in p.inner_text('#status') and not p.is_visible('#turn'))
+ print('PASS ambiguous walking prompts instead of vehicle reroute, parked override, weak arrival, cancel and confirm')
+ start('bike');p.evaluate('gpsFail({code:3})');click('parked')
+ check('Waiting for a walking position' in p.inner_text('#status') and not p.is_visible('#parked') and p.is_visible('#go') and not p.is_visible('#locate') and 'Waiting' in p.inner_text('#steps'))
+ loc(598,257);check('Walking from parking' in p.inner_text('#liveActions'))
+ loc(520,300);check('Near estimated entrance' in p.inner_text('#status'))
+ print('PASS parking while GPS is unavailable and walking recovery')
+ click('clear');p.click('[data-id="8"]');p.select_option('#from','32');p.select_option('#mode','chair')
+ check('unverified' in p.locator('#mode option:checked').inner_text() and 'Unverified wheelchair' in p.inner_text('main'))
+ click('opts');boxes=p.locator('#preferences input')
+ check(boxes.nth(5).is_disabled() and p.is_visible('#surveyLimit'))
+ for i in (0,1,6):boxes.nth(i).click()
+ p.keyboard.press('Escape');click('lang');p.reload();p.wait_for_selector('[data-id]')
+ check(p.locator('html').get_attribute('lang')=='kn' and p.locator('body').evaluate('x=>x.classList.contains("contrast") && x.classList.contains("large")'))
+ click('opts');check(not p.locator('#preferences input').nth(6).is_checked());p.keyboard.press('Escape');click('lang')
+ print('PASS strict disabled with explanation, wheelchair label and warning, reload language, contrast, size and layers')
+ p.click('#issue summary');check(not p.is_visible('#report') and not p.input_value('#endpoint'))
+ p.fill('textarea','Check the ramp')
+ with p.expect_download() as download:click('saveReport')
+ record=json.loads(Path(download.value.path()).read_text())
+ check(record=={'place':None,'text':'Check the ramp'})
+ p.fill('#endpoint','http://example.org');check(not p.is_visible('#report'))
+ p.fill('#endpoint','https://campus.example');check(p.is_visible('#report'))
+ assert not net,net
+ assert not errors,errors
+ print('PASS standalone export content, no coordinates, no server default, no external requests or uncaught errors')
+ b.close()

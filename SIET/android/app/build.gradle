@@ -1,0 +1,23 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'in.siet.atlas'
+    compileSdk 35
+    defaultConfig {
+        applicationId "in.siet.atlas"
+        minSdk 26
+        targetSdk 35
+        versionCode 10
+        versionName "10.0"
+    }
+    sourceSets.main.assets.srcDirs = ["$buildDir/generated/atlas"]
+}
+tasks.register('stageAtlas', Copy) {
+    from(rootProject.file('../../index.html'))
+    into("$buildDir/generated/atlas")
+    doFirst {
+        if (!rootProject.file('../../index.html').exists()) throw new GradleException('Rebuild index.html at ZIP root first')
+    }
+}
+preBuild.dependsOn stageAtlas
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }

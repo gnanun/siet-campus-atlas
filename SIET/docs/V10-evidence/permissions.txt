@@ -1,0 +1,7 @@
+PASS Android file denied → grant → retry, marker under roof, accuracy limits, route recovery, stop
+PASS Windows file denied → grant → retry, marker under roof, accuracy limits, route recovery, stop
+PASS Android https denied → grant → retry, marker under roof, accuracy limits, route recovery, stop
+PASS Windows http denied → grant → retry, marker under roof, accuracy limits, route recovery, stop
+PASS secure page and manual fallback
+PASS policy and manual fallback
+PASS 3D centered aerial marker, approximate state and stop

@@ -1,0 +1,3 @@
+PASS 2D hosted Chromium position updates, manual modes, return to GPS, off-route recalculation, arrival and reporting 1400
+PASS 2D hosted Chromium position updates, manual modes, return to GPS, off-route recalculation, arrival and reporting 390
+PASS report queue, admin edit, denied access, malformed update and logout

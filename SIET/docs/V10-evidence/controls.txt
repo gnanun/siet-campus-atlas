@@ -1,0 +1,8 @@
+PASS six category sets, roads, invalid and restricted search
+PASS GPS default, recenter, watch release, delayed callback rejection
+PASS per-place report drafts, language switch, use as start, satellite and OSM targets
+PASS plan controls, 6 settings and 11 layers off/on, strict mode
+PASS Canvas preview slider, five camera actions, close, restore and stop
+PASS all 23 full size photos
+PASS 7 viewport layouts: main controls stay separate
+PASS no uncaught visitor exceptions

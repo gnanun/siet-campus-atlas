@@ -1,0 +1,3 @@
+PASS 2D fallback, permission denial, live recovery, weak fixes, timeout, obstacles, reroute and arrival
+PASS 30 simulated GPS arrivals, including every secondary door
+PASS vehicle handoff, stop tracking, category, keyboard search, and embedded gallery on mobile

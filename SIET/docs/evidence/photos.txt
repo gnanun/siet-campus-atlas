@@ -1,0 +1,13 @@
+
+  ../frame.js  581.3kb
+
+⚡ Done in 471ms
+[1500, 850]
+Engineering []
+Hospital []
+Garden []
+Arch []
+Medical []
+Aerial ['Polytechnic', 'Engineering', 'MBA', 'OBH', 'Boys Mess', 'NBH', 'Nursing', 'ITI', 'Field', 'Fountain']
+Hostel []
+Junction ['Mess', 'Quarters North', 'Quarters West']

@@ -1,0 +1,1 @@
+{"name":"siet-campus-atlas","private":true,"version":"0.10.0","engines":{"node":">=24"},"scripts":{"start":"node server.mjs","test":"node tests/core.mjs && node tests/access.mjs && node tests/motor.mjs && node tests/identity.mjs && node tests/google-flow.mjs && node tests/api.mjs"}}

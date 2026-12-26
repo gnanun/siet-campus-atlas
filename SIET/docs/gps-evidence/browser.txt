@@ -1,0 +1,35 @@
+Chromium 158.0.8127.0
+390 load ms 139.0999999998603 heap MB 14.3
+loaded
+PASS preview forward, rewind, play, endpoint and restore 390
+selected
+views
+settings
+car
+bike
+cycle
+PASS modes 390
+restarted GPS GPS ±5 m True
+Updated sensor ms 3 GPS unavailable
+usable position GPS ±5 m
+PASS GPS 390
+PASS WebGL, interaction, vehicle previews, GPS, reporting, zero external requests 390
+1400 load ms 60.199999999953434 heap MB 14.3
+loaded
+PASS preview forward, rewind, play, endpoint and restore 1400
+selected
+views
+settings
+car
+bike
+cycle
+PASS modes 1400
+restarted GPS GPS ±5 m True
+Updated sensor ms 2 GPS unavailable
+usable position GPS ±5 m
+PASS GPS 1400
+PASS WebGL, interaction, vehicle previews, GPS, reporting, zero external requests 1400
+PASS report queue, admin edit, denied access, invalid login, malformed update and logout
+PASS offline PWA map and cached facade and gallery images
+PASS local HTML WebGL offline search and ground view
+PASS standalone to local SQLite reporting

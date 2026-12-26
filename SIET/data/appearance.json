@@ -1,0 +1,90 @@
+{
+  "9": {
+    "paint": 15589322
+  },
+  "17": {
+    "paint": 15390905,
+    "gardenEdge": 1
+  },
+  "18": {
+    "paint": 15984332,
+    "gardenEdge": 2
+  },
+  "19": {
+    "paint": 16116442,
+    "gardenEdge": 2
+  },
+  "5": {
+    "paint": 15916214,
+    "priority": 50,
+    "priority2D": 5
+  },
+  "13": {
+    "paint": 15133930
+  },
+  "12": {
+    "paint": 15121264,
+    "style": "hostel",
+    "sign": "SHRIDEVI   •   BOYS HOSTEL"
+  },
+  "3": {
+    "paint": 16054005,
+    "priority": 50,
+    "style": "hospital",
+    "sign": "SHRIDEVI INSTITUTE OF MEDICAL SCIENCES",
+    "pitch": 0.243,
+    "viewDistance": 32,
+    "priority2D": 5
+  },
+  "8": {
+    "paint": 16118505,
+    "sign": "SHRIDEVI INSTITUTE OF ENGINEERING & TECHNOLOGY",
+    "style": "engineering",
+    "priority": 80,
+    "viewFrom": [
+      514,
+      276
+    ],
+    "home": true,
+    "priority2D": 5
+  },
+  "21": {
+    "priority": 50,
+    "style": "medical",
+    "priority2D": 5
+  },
+  "23": {
+    "priority": 50,
+    "style": "hostel",
+    "priority2D": 5
+  },
+  "31": {
+    "priority": 50,
+    "priority2D": 5
+  },
+  "10": {
+    "style": "hostel",
+    "sign": "SHRIDEVI   •   BOYS HOSTEL",
+    "viewFrom": [
+      504,
+      336
+    ],
+    "pitch": 0.26
+  },
+  "20": {
+    "style": "hostel"
+  },
+  "32": {
+    "sign": "SHRIDEVI INSTITUTE OF ENGINEERING & TECHNOLOGY",
+    "style": "engineering"
+  },
+  "6": {
+    "style": "basketball"
+  },
+  "27": {
+    "shrubs": true
+  },
+  "2": {
+    "priority2D": 5
+  }
+}

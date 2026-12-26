@@ -1,0 +1,7 @@
+THREE.WebGLRenderer: A WebGL context could not be created. Reason:  disabled by enterprise policy or commandline switch
+THREE.WebGLRenderer: A WebGL context could not be created. Reason:  disabled by enterprise policy or commandline switch
+THREE.WebGLRenderer: Error creating WebGL context.
+THREE.WebGLRenderer: A WebGL context could not be created. Reason:  disabled by enterprise policy or commandline switch
+THREE.WebGLRenderer: A WebGL context could not be created. Reason:  disabled by enterprise policy or commandline switch
+THREE.WebGLRenderer: Error creating WebGL context.
+PASS web and standalone reports persisted in SQLite and resolved from the admin dashboard

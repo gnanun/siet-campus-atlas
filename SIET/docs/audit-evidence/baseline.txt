@@ -1,0 +1,9 @@
+walk { normal: 756, strict: 0 }
+chair { normal: 756, strict: 0 }
+car { normal: 756, strict: 0 }
+bike { normal: 756, strict: 0 }
+cycle { normal: 756, strict: 0 }
+car with post-parking walk 650 over 10m from drive 629
+Parking closed, GPS to gate car 2 0
+Parking closed, GPS to gate bike 2 0
+Parking closed, GPS to gate cycle 2 0

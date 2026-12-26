@@ -1,0 +1,5 @@
+{'documents': 1, 'nodes': 388, 'jsEventListeners': 96, 'heapMB': 5.78}
+{'documents': 1, 'nodes': 388, 'jsEventListeners': 96, 'heapMB': 5.98}
+{'documents': 1, 'nodes': 388, 'jsEventListeners': 96, 'heapMB': 6.01}
+{'documents': 1, 'nodes': 388, 'jsEventListeners': 96, 'heapMB': 6.04}
+PASS 30 repeated choose, preview, stop and clear cycles after warmup

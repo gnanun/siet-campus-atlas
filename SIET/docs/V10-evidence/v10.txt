@@ -1,0 +1,8 @@
+PASS 18 tools on mobile without horizontal overflow
+PASS speech stub, place match, favourite, recent, QR export, manual QR start
+PASS multi-stop, medical tour and car simulation
+PASS weekly timetable, guest isolation, board escaping, SOS dialler link and hazard export
+PASS room search, stair exclusion and floor JSON download
+PASS indoor draft retained, direct level jump refused, route used paired lifts
+PASS Hindi search, theme reload, smoothing and landmark guidance, GPS pin, camera stream stub
+PASS simulated rain and satellite tile rendering, offline plan restored

@@ -1,0 +1,4 @@
+car 756 ordered pairs; 1446 driving legs checked including alternatives; 0 unreachable []
+bike 756 ordered pairs; 1446 driving legs checked including alternatives; 0 unreachable []
+cycle 756 ordered pairs; 1446 driving legs checked including alternatives; 0 unreachable []
+chair 756 ordered pairs; 0 driving legs checked including alternatives; 0 unreachable []

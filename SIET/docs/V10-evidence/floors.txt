@@ -1,0 +1,1 @@
+PASS synthetic indoor graph with competing paths, stair exclusion, reverse direction, disconnection and zero length

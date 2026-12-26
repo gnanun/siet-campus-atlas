@@ -1,0 +1,22 @@
+# Local dependencies, credentials and generated state
+node_modules/
+store/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite*
+*.pem
+*.key
+*.jks
+*.keystore
+*.log
+local.properties
+.gradle/
+.idea/
+build/
+.DS_Store
+SIET/SIET-V10.html

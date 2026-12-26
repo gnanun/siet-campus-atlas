@@ -1,0 +1,1 @@
+PASS stationary fix labelled after 25 s, unusable for Start, removed by expiry check after 60 s and recovered on fresh update

@@ -1,0 +1,31 @@
+﻿App ID,Destination,Access,Latitude,Longitude,Edge offset m,Status,Basis
+1,Durgamba Temple,South frontage,13.37682843,77.09762195,0.228,estimated,Estimated from the closest unobstructed frontage and nearby roads.
+2,Hockey Ground,South touchline,13.37606602,77.09834136,0.221,estimated,Estimated from the closest unobstructed frontage and nearby roads.
+3,Hospital,East portico,13.37624658,77.09739485,0.229,estimated,KML feature 48 · hospital door. Approach axis and doorway inferred from polygon and frontage.
+4,Parking,North parking access,13.37554966,77.09788942,0.229,estimated,KML feature 54 · road. Approach axis and doorway inferred from polygon and frontage.
+5,Canteen,West frontage,13.37522838,77.09794832,0.028,estimated,KML feature 54 · road. Approach axis and doorway inferred from polygon and frontage.
+6,Basketball Court,North sideline,13.37562185,77.09765019,0.225,estimated,Estimated from the closest unobstructed frontage and nearby roads.
+7,Polytechnic,East side,13.37525192,77.09737047,0.23,estimated,KML feature 38 · poly entrance. Approach axis and doorway inferred from polygon and frontage.
+7,Polytechnic,Shared entrance,13.37531754,77.0971235,0.04,estimated,KML feature 37 · entrance of both engg n polytechnic. Approach axis and doorway inferred from polygon and frontage.
+8,Engineering,Fountain lobby,13.37528052,77.09680294,0.184,estimated,KML feature 36 · engineering door. Approach axis and doorway inferred from polygon and frontage.
+8,Engineering,Shared entrance,13.37529771,77.09710521,0.23,estimated,KML feature 37 · entrance of both engg n polytechnic. Approach axis and doorway inferred from polygon and frontage.
+9,MBA,North frontage,13.3753414,77.09646823,0.23,estimated,KML feature 35 · mba door. Approach axis and doorway inferred from polygon and frontage.
+10,OBH,North courtyard,13.37484713,77.09679139,0.229,estimated,KML feature 46 · door. Approach axis and doorway inferred from polygon and frontage.
+11,Boys Mess,West frontage,13.37438455,77.09651058,0.23,estimated,KML feature 50 · mesh door. Approach axis and doorway inferred from polygon and frontage.
+12,NBH,West courtyard,13.37417654,77.09648735,0.23,estimated,KML feature 51 · door. Approach axis and doorway inferred from polygon and frontage.
+13,Nursing,North frontage,13.37486331,77.09763157,0.23,estimated,KML feature 47 · door. Approach axis and doorway inferred from polygon and frontage.
+14,ITI,East side,13.37446587,77.09708118,0.23,estimated,KML feature 52 · road & iti door. Approach axis and doorway inferred from polygon and frontage.
+15,AHS,East side,13.37579502,77.09588951,0.23,estimated,KML feature 49 · ahs road . Approach axis and doorway inferred from polygon and frontage.
+16,Football Ground,North sideline,13.37643215,77.09564617,0.227,estimated,Estimated from the closest unobstructed frontage and nearby roads.
+17,Mess,Southeast frontage,13.3767274,77.09638551,0.23,estimated,Estimated from the closest unobstructed frontage and nearby roads.
+18,Quarters North,Southeast frontage,13.37700649,77.09659708,0.225,estimated,Estimated from the closest unobstructed frontage and nearby roads.
+19,Quarters West,Southeast frontage,13.37666587,77.09598762,0.23,estimated,Estimated from the closest unobstructed frontage and nearby roads.
+20,Medical Girls Hostel,North end,13.37640068,77.09533277,0.229,estimated,Estimated from the closest unobstructed frontage and nearby roads.
+21,Medical College,Central door,13.37628619,77.09438326,0.23,estimated,KML feature 42 · door. Approach axis and doorway inferred from polygon and frontage.
+21,Medical College,West door,13.37628974,77.0941591,0.23,estimated,KML feature 44 · door. Approach axis and doorway inferred from polygon and frontage.
+21,Medical College,East door,13.37627922,77.09482344,0.23,estimated,KML feature 43 · door. Approach axis and doorway inferred from polygon and frontage.
+22,Staff Quarters,North frontage,13.37628816,77.09333864,0.23,estimated,Estimated from the closest unobstructed frontage and nearby roads.
+23,Girls Hostel,North frontage,13.37631757,77.09272002,0.23,estimated,Estimated from the closest unobstructed frontage and nearby roads.
+27,Park,West path,13.37634596,77.09745782,0.23,estimated,Estimated from the closest unobstructed frontage and nearby roads.
+31,Field,North touchline,13.37541908,77.09589592,0.23,estimated,Estimated from the closest unobstructed frontage and nearby roads.
+35,Fountain,Fountain court,13.37536049,77.09678941,0.229,estimated,KML feature 36 · engineering door. Approach axis and doorway inferred from polygon and frontage.

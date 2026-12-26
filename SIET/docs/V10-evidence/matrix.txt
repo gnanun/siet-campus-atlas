@@ -1,0 +1,6 @@
+PASS gate verification, renamed and reversed data, closed parking and closed driving roads across 3 vehicle modes
+PASS walk 756 connected; 0 strict pairs with no surveyed doors; 0 of 0 first-choice final walks exceed 10m from drive
+PASS chair 756 connected; 0 strict pairs with no surveyed doors; 0 of 0 first-choice final walks exceed 10m from drive
+PASS car 756 connected; 0 strict pairs with no surveyed doors; 629 of 650 first-choice final walks exceed 10m from drive
+PASS bike 756 connected; 0 strict pairs with no surveyed doors; 629 of 650 first-choice final walks exceed 10m from drive
+PASS cycle 756 connected; 0 strict pairs with no surveyed doors; 629 of 650 first-choice final walks exceed 10m from drive

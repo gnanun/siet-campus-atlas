@@ -1,0 +1,10 @@
+Console Failed to load resource: the server responded with a status of 401 (Unauthorized)
+PASS invalid sign-in reports an error with no rejected event handler
+Console Failed to load resource: net::ERR_FAILED
+Console TypeError: Failed to fetch
+    at start (http://127.0.0.1:18776/app.mjs:10:97)
+    at http://127.0.0.1:18776/app.mjs:613:1
+PASS failed initial data request shows recovery message
+PASS MapLibre raster requests with local test tiles, visible attribution, boundary and marker style loaded 12
+PASS offline map context failure leaves local directions usable
+PASS forced 3D context loss switches to 2D with route intact

@@ -1,0 +1,3 @@
+PASS start 32 and every other destination
+PASS start 33 and every other destination
+PASS 54 browser journeys from the two official gates and 50 alternative selections

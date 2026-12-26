@@ -1,0 +1,55 @@
+PASS preview forward, rewind, play, endpoint and restore 390
+PASS modes 390
+PASS GPS 390
+PASS WebGL, interaction, vehicle previews, GPS, reporting, zero external requests 390
+PASS preview forward, rewind, play, endpoint and restore 1400
+PASS modes 1400
+PASS GPS 1400
+PASS WebGL, interaction, vehicle previews, GPS, reporting, zero external requests 1400
+PASS report queue, admin edit, denied access, invalid login, malformed update and logout
+PASS offline PWA map and cached facade and gallery images
+PASS local HTML WebGL offline search and ground view
+PASS standalone to local SQLite reporting
+PASS hosted app offline reload and all 23 cached photo responses
+PASS 756 ordered pairs; 710 with alternatives; 0 shared or sub-metre stops; 56 searches, 28 coordinate round trips
+PASS mode restrictions, strict junctions, distance and turn
+PASS two same-side gates, three closed boundaries and collision checks across 20 solid wall segments
+PASS 300 pedestrian and provisional wheelchair trips to every approach from two gates and three internal road ends including strict-mode exclusion
+PASS aliases, closures, wheelchair stair restriction and fountain collision
+PASS 390 estimated drive-to-parking trips and pedestrian finishes, strict exclusion and parking closure
+PASS local signed ID token and 6 negative claim tests (no Google account used)
+PASS isolated Google login API with local provider keys, linked college role, unlinked refusal, one-use challenge and admin separation
+PASS 57 HTTP responses including assets, authentication, roles, reporting, revisions, logout
+PASS 54 polygon rings and 1 line, all input vertices within 7.2 mm of KML after local rounding
+PASS building shells inside campus, four model levels, zero footprint overlap
+PASS 71 road and path segments and 30 approaches inside perimeter and clear of buildings, fields, parking, park and fountain
+PASS named arch positions at KML centroids, two linked openings, intact remainder of the perimeter
+PASS full road polygon vs 20 building footprints and all vehicle segments
+PASS survey editor replay, manual coordinate entry, undo and staging under simulated controls
+PASS 78 ground renders across 26 destinations · mean draw call ms 11.67
+PASS standalone document, bundled code, 23 photos, GPS and report handler
+PASS invalid sign-in reports an error with no rejected event handler
+PASS failed initial data request shows recovery message
+PASS MapLibre raster requests with local test tiles, visible attribution, boundary and marker style loaded 12
+PASS offline map context failure leaves local directions usable
+PASS forced 3D context loss switches to 2D with route intact
+PASS six category sets, roads, invalid and restricted search
+PASS GPS default, recenter, watch release, delayed callback rejection
+PASS per-place report drafts, language switch, use as start, satellite and OSM targets
+PASS plan controls, 6 settings and 11 layers off/on, strict mode
+PASS Canvas preview slider, five camera actions, close, restore and stop
+PASS all 23 full size photos
+PASS 7 viewport layouts: main controls stay separate
+PASS no uncaught visitor exceptions
+PASS start 32 and every other destination
+PASS start 33 and every other destination
+PASS 54 browser journeys from the two official gates and 50 alternative selections
+PASS 2D fallback, permission denial, live recovery, weak fixes, timeout, obstacles, reroute and arrival
+PASS 30 simulated GPS arrivals, including every secondary door
+PASS vehicle handoff, stop tracking, category, keyboard search, and embedded gallery on mobile
+PASS unavailable, stale fix rejection, zero watch ID, manual to live recovery
+PASS revoked permission, explicit retry, back/forward cache resume
+PASS manual road ends, identical start/end, validation and retry
+PASS 30 repeated choose, preview, stop and clear cycles after warmup
+PASS web and standalone reports persisted in SQLite and resolved from the admin dashboard
+PASS V8 upgrade, prior revision retained, counts and reports retained, repeat adds nothing

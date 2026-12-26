@@ -1,0 +1,7 @@
+gates [['Engineering Entrance', True], ['Medical Entrance', True], ['Girls Hostel Road', False], ['Hostel Road', False], ['Rear Engineering Road', False]]
+recenter 0
+manual gps watch true
+report draft after language ''
+category after search 
+invalid results 0
+uncaught Invalid credentials

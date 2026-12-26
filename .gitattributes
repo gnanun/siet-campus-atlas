@@ -1,0 +1,4 @@
+# Preserve the release byte-for-byte on Windows and Unix checkouts.
+* -text
+*.png binary
+*.jpg binary
