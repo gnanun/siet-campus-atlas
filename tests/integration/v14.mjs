@@ -29,6 +29,11 @@ assert.equal(campusGroups.length,10)
 assert.deepEqual(campusGroups[0][2],[8,7,9])
 assert.equal(buildings.length,readdirSync('institutions',{recursive:true}).filter(n=>n.endsWith('/building.json')).length)
 assert(buildings.every(b=>b.indoorStatus==='coming-soon'&&!b.floors.length))
+for (const name of readdirSync('institutions',{recursive:true}).filter(n=>n.endsWith('/building.json'))){
+ for(const folder of ['floors','departments','classrooms','labs','offices','entrances','navigation','photos','models'])
+  assert(existsSync('institutions/'+name.replace(/building.json$/,folder)),name+' missing '+folder)
+}
+assert.equal((read('frontend/dashboard/index.html').match(/{{version}}/g)||[]).length,2)
 const payload=JSON.parse(html.split('window.ATLAS=')[1].split(';\n')[0])
 assert.deepEqual(payload.data,JSON.parse(read(release.outdoor)))
 for(const [name,data] of Object.entries(payload.photos)){

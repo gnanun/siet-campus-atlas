@@ -1,75 +1,44 @@
-# SIET Campus Atlas
+# SIET Campus Atlas V14
 
-Interactive 2D and 3D campus guide for SIET, Tumakuru. V13 opens with the Shridevi Group of Institutions dashboard. Its outdoor routing network covers 28 public destinations and the Engineering and Medical entrances.
+[Open the live campus map](https://gnanun.github.io/siet-campus-atlas/) · [SIET-V14.html](html/SIET-V14.html) · [Earlier editions](html/) · [Source ZIP](https://github.com/gnanun/siet-campus-atlas/archive/refs/heads/main.zip) · [Build and deployment checks](https://github.com/gnanun/siet-campus-atlas/actions/workflows/standalone.yml)
 
-## Live campus guide
+Choose **Explore campus** on the Shridevi Group of Institutions dashboard. Choose a destination, then use live location or select a start such as Engineering Entrance. Use **More → Tools** for the tour, saved trips and Floor studio. The ten institution cards stay inactive until building guides are ready.
 
-[Open SIET Campus Atlas over HTTPS](https://gnanun.github.io/siet-campus-atlas/)
+Open the HTTPS site for phone GPS and offline installation. For a portable copy, choose **Download raw file** on GitHub and open the HTML in a browser. The page includes the 2D and 3D campus, 28 destinations and 23 photos. Shared reports and staff administration require the [optional server](docs/operations.md).
 
-The [publishing workflow](https://github.com/gnanun/siet-campus-atlas/actions/workflows/standalone.yml) runs on each push to `main`. It tests the app, rebuilds the standalone HTML and uploads the verified `index.html`, install manifest, icons and offline worker to GitHub Pages. After deployment it fetches the HTTPS page and compares its checksum with the build. A failed build stops before publication. You can retry from the Actions tab.
+## Where to work
 
-The full repository and its history are public. The live page includes the photos and campus map. It does not run the Node server, staff dashboard or shared data services. Use the direct link in a browser and allow location when prompted. When an update is ready, finish your trip before reloading.
+| Folder | Contents |
+| --- | --- |
+| [explore-campus](explore-campus/) | The visitor map, controls, route planning, GPS, indoor tools, campus images and geometry |
+| [frontend](frontend/) | Welcome screen, dashboard, shared components, translations, PWA and admin interface |
+| [institutions](institutions/) | Dashboard groups and 19 building records with folders for future floor guides |
+| [assets](assets/) | Original Shridevi logo, branded icons and generated browser bundles |
+| [backend](backend/) and [database](database/) | Node API, account management, authentication, static file routes and SQLite schema |
+| [android](android/) | Android WebView wrapper and device checklist |
+| [config](config/), [scripts](scripts/) and [deploy](deploy/) | Release settings, build tools and deployment files |
+| [tests](tests/) and [docs](docs/) | Unit, map, browser and integration checks, field notes and guides |
+| [html](html/) | Current and previous portable builds |
 
-## V13
+See [V14 migration and QA](docs/V14.md), [V13](docs/V13.md), [V12](docs/V12.md), [V11](docs/V11.md) and [V10](docs/V10-features.md). Older documents can refer to paths from those releases.
 
-[Browse V13 features and field limitations](SIET/docs/V13.md). Choose **Explore campus** for the navigation bar and map. Use **More → Tools** for the searchable workspace. Institution cards are coming soon. [Go straight to the map](https://gnanun.github.io/siet-campus-atlas/?view=map).
+## Build from Git
 
-## V12
-
-[Explore the 100 V12 additions and test coverage](SIET/docs/V12.md). Open **Tools** for the new shortcuts. Choose **Customise** to edit the dashboard. Use **Compare routes** for estimated alternatives, **Floor studio** to work with a building diagram and **Study planner** to plan around classes. GPS predictions are visual estimates only.
-
-## V11
-
-[Explore all 60 V11 features, testing and limits](SIET/docs/V11.md). Open **Tools** to plan a walk, preview the 3D campus, work on floor plans or check GPS quality. Floor plans start empty unless you have saved or imported one. Traffic is simulated. All 30 outdoor approaches remain estimates.
-
-## Get the current build
-
-- [SIET-V13.html](html/SIET-V13.html) or [all versioned standalone pages](html/). Select **Download raw file** on the file page.
-- [Complete source ZIP from main](https://github.com/gnanun/siet-campus-atlas/archive/refs/heads/main.zip). GitHub packages the current branch, including the HTML archive.
-- [Build status](https://github.com/gnanun/siet-campus-atlas/actions/workflows/standalone.yml). After a direct push, wait for the green check before downloading. A failed build leaves the last generated pages in place.
-
-## Run the guide
-
-Open [index.html](index.html) from a local checkout. The standalone map includes the campus geometry and reference photos. Choose **Tools** for the trip planner, floor editor, QR scanner and other visitor features. Use a secure browser origin for GPS and camera permissions.
-
-For the full web app, use Node.js 24 from the repository root.
+Use Node.js 24 and Git from the repository root. Stage any new source files before building so the checksum list includes them.
 
 ```sh
-cd SIET
-node server.mjs
-```
-
-Open [the local server](http://127.0.0.1:8080/). See the [setup guide](SIET/README.md) to configure staff access, reports and backups.
-
-## Make and test changes
-
-Edit the source under [SIET](SIET/). Stage any new files before building so the checksum list includes them. To ship the source and both standalone copies in a single commit, run these commands from the repository root with Node.js 24 and Git.
-
-```sh
-cd SIET
-npm ci --prefix src
-node src/compile.js
+npm ci
+npm run build
+npm run verify
 npm test
-node tests/indoor-graph.mjs
-node tests/v11.mjs
-node tests/animation.mjs
-node tests/v12.mjs
-node tests/v13.mjs
-cd ..
-node scripts/sync.mjs
-node scripts/sync.mjs --check
+node scripts/pages.mjs
+node tests/integration/v14.mjs
 ```
 
-Commit the source, compiled bundles, index.html, current versioned page and SHA256SUMS.txt together. GitHub Actions repeats the build on pushes to main and commits any missing generated updates after tests pass. A concurrent push cannot be overwritten by the workflow. Use the same commands locally if Actions is unavailable.
+Use `npm start` for the optional [local server](http://127.0.0.1:8080/). The [operations guide](docs/operations.md) covers credentials and upgrades. Never commit a database, private reports, keys or credentials to this public repository.
 
-The builder takes the release number from the Campus Atlas title in SIET/web/index.html. When starting a new major version, increment that number and add its link to [the archive index](html/README.md). Previous version files stay unchanged. Server and Android code live in the full source ZIP. The standalone page contains the visitor app only. Never commit account data, reports, credentials or local databases.
+Edit the source folders. The builder generates the bundles, root page, current versioned HTML and checksum list together. Push to main to test and publish. The workflow checks the live page against the tested file after deployment.
 
-## Project resources
+## Field limits
 
-- [V10 feature guide](SIET/docs/V10-features.md)
-- [V10 QA results and limitations](SIET/docs/V10-QA.md)
-- [Printable landmark cards](SIET/docs/SIET-QR-Sheet.html)
-- [Entrance survey worksheet](SIET/docs/field-survey.csv)
-- [Android Studio source](SIET/android/)
-
-All 30 mapped approaches are estimates. Floor diagrams must be supplied or drawn for each building. The native wrapper is unbuilt, and verification on campus is pending. A desktop GPS replay failed in an extended WebGL run and passed in focused reruns. See the QA report before field testing.
+All 30 mapped approaches remain estimated. Strict routing requires survey evidence. Wheelchair access and on-site GPS accuracy need field testing. No verified room or evacuation plans are included. See the [survey worksheet](docs/field-survey.csv) and [printable location cards](docs/SIET-QR-Sheet.html).

@@ -1,6 +1,6 @@
 # SIET Campus Atlas V9 · Audit fix
 
-Start with [the audit results and limitations](docs/V9-audit.md). The standalone index.html at the ZIP root includes the exit preview and the new guidance controls. It is suitable for field testing. All mapped approaches are estimates. This map has no verified indoor or emergency routes.
+Start with [the audit results and limitations](V9-audit.md). The standalone index.html at the ZIP root includes the exit preview and the new guidance controls. It is suitable for field testing. All mapped approaches are estimates. This map has no verified indoor or emergency routes.
 
 **Guidance** uses the selected building door for an outdoor preview until a usable GPS position connects to the path. For a trip via Parking, use **I’ve parked** if the automatic handoff is missed. Confirm **I’ve arrived** to end guidance manually. Confirm the selected building and door yourself before walking.
 
@@ -14,7 +14,7 @@ This release uses **Digital Twin (2).kml**. It is a local Three.js campus with a
 
 The standalone visitor page is now index.html at the top level of the extracted package. See READ-ME.txt beside that file for phone and laptop steps. For GPS, the two local viewer servers run on 127.0.0.1 port 8765. Only one is needed. Their Python or Node.js process must run on the device using GPS. The complete application below still runs on port 8080. For shared access, serve the visitor page or the complete application over HTTPS. Do not publish the source folder or local launch scripts as a website.
 
-For earlier background see [GPS test results](docs/GPS-update.md).
+For earlier background see [GPS test results](GPS-update.md).
 
 ## V9 changes
 
@@ -52,7 +52,7 @@ No runtime npm install is needed. On macOS and Linux use the same Node command. 
 - GPS uses the browser's location service. Phones need a secure origin for reliable permission support. A phone's localhost is the phone itself. Use HTTPS when hosting for other devices. Press GPS to stop a watch. Use the From menu to return to Live position or use a manual start. The map does not send your coordinates to the server.
 - Distances measure the selected network path from the snapped position. The panel reports the offset separately. ETA assumes walking 78 m/min, wheelchair 60, bicycle 150 and motor vehicles 210. These are planning values. Time shown uses the device clock.
 
-**Accuracy limits.** Only navigate where access is permitted. Doorways inside mapped polygons, road centrelines, wall cuts and access policies are estimates. Wheelchair mode excludes recorded stairs and uses provisional links. The KML supplies no ramps, gradients or kerb measurements. Check these on site. Unidentified buildings are rendered and excluded from public routes. The world has a flat local grade and modelled materials. See [V6 navigation history](docs/V6.md), [the mapping audit](docs/V5.md) and the coordinate CSVs.
+**Accuracy limits.** Only navigate where access is permitted. Doorways inside mapped polygons, road centrelines, wall cuts and access policies are estimates. Wheelchair mode excludes recorded stairs and uses provisional links. The KML supplies no ramps, gradients or kerb measurements. Check these on site. Unidentified buildings are rendered and excluded from public routes. The world has a flat local grade and modelled materials. See [V6 navigation history](V6.md), [the mapping audit](V5.md) and the coordinate CSVs.
 
 ## Reports and administration
 
@@ -62,7 +62,7 @@ To initialize an administrator, run once in the SIET folder and keep the generat
 
     node server.mjs setup
 
-Open http://localhost:8080/admin.html to sign in as admin. Resolve reports, inspect counts or edit a revision. The survey editor accepts GPS fixes, manually entered coordinates and map clicks. Select an existing entrance or add a new one. Check the proposed approach before publishing. For a college account use `node server.mjs user LOGIN student`. See [Google configuration](docs/google.md) for optional sign-in. Real Google access requires a registered client and linked college identity. The public map needs neither. Administrative controls use English.
+Open http://localhost:8080/admin.html to sign in as admin. Resolve reports, inspect counts or edit a revision. The survey editor accepts GPS fixes, manually entered coordinates and map clicks. Select an existing entrance or add a new one. Check the proposed approach before publishing. For a college account use `node server.mjs user LOGIN student`. See [Google configuration](google.md) for optional sign-in. Real Google access requires a registered client and linked college identity. The public map needs neither. Administrative controls use English.
 
 For a new installation, the server seeds store/atlas.db automatically. When deliberately reusing an earlier database, first stop the old server and back up its STORE directory. Set STORE to the backed-up working copy. Run `node server.mjs upgrade` to append the V9 seed while keeping older revisions, users and reports. Manually reconcile any custom layout edits before publication. A new versioned layout takes priority over older edits. For changes to baked road paving or the perimeter, regenerate the geometry before creating a new database. Review prior mapping changes separately.
 

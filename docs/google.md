@@ -8,10 +8,10 @@ Campus exploration and password sign-in work without Google. Google is confined 
 
 PowerShell example
 
-    node server.mjs user student@example.org student
-    node server.mjs link-google student@example.org VERIFIED_GOOGLE_SUBJECT
+    node backend/server.mjs user student@example.org student
+    node backend/server.mjs link-google student@example.org VERIFIED_GOOGLE_SUBJECT
     $env:GOOGLE_CLIENT_ID = "YOUR_WEB_CLIENT_ID.apps.googleusercontent.com"
-    node server.mjs
+    node backend/server.mjs
 
 For Docker, pass the client ID at runtime and use the same persistent volume for provisioning. For systemd add it via a service environment override. Never publish the SQLite store, generated passwords or user identifiers with the source.
 
