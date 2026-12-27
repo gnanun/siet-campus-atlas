@@ -1,7 +1,7 @@
 name: Test, sync and publish SIET Campus Atlas
 on:
   push:
-    branches: [main, v11-validation]
+    branches: [main, v12-validation]
   workflow_dispatch:
 
 permissions: {}
@@ -32,6 +32,7 @@ jobs:
           node tests/indoor-graph.mjs
           node tests/v11.mjs
           node tests/animation.mjs
+          node tests/v12.mjs
       - name: Build and verify the standalone pages
         id: sync
         run: |
@@ -49,7 +50,7 @@ jobs:
           export CHROME="$(which google-chrome)"
           cd SIET
           failed=0
-          for suite in v10 local-gps v11 gps-switch recovery field-replay indoor2d permissions controls cache; do
+          for suite in v12 v10 local-gps v11 gps-switch recovery field-replay indoor2d indoor3d permissions controls stationary directory cache; do
             echo "Testing $suite"
             python -u "tests/$suite.py" ../index.html || failed=1
           done
@@ -96,7 +97,11 @@ jobs:
         run: |
           for attempt in {1..12}; do
             if curl --proto '=https' --proto-redir '=https' -fsSL --max-time 15 "${PAGE_URL}?build=${GITHUB_SHA}" -o live.html &&
-              echo "$DIGEST  live.html" | sha256sum -c -; then
+              echo "$DIGEST  live.html" | sha256sum -c - &&
+              curl --proto '=https' --proto-redir '=https' -fsSL --max-time 15 "${PAGE_URL}offline.js?build=${GITHUB_SHA}" -o live.js &&
+              grep -Fq "$DIGEST" live.js &&
+              curl --proto '=https' --proto-redir '=https' -fsSL --max-time 15 "${PAGE_URL}app.webmanifest?build=${GITHUB_SHA}" -o manifest.json &&
+              node -e "JSON.parse(require('fs').readFileSync('manifest.json'))"; then
               exit 0
             fi
             sleep 5

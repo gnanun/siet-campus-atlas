@@ -60,7 +60,7 @@ export function extendTools(ctx){
    '<h3>Frequent arrivals</h3>'+list(visited,p=>' × '+log.visits[p.id])+
    '<h3>Most opened</h3>'+list(opened.slice(0,5),p=>' × '+log.picks[p.id])+btn('clearActivity','Reset activity')
  }
- actions.clearActivity=()=>{if(confirm(api.t('Clear local activity and learned pace?'))){delete user().activity;save();open('insights')}}
+ actions.clearActivity=()=>{if(confirm(api.t('Clear local activity and learned pace?'))){delete user().activity;if(user().suite)user().suite.visits=[];api.field.state.trail.length=0;save();open('insights')}}
  const folders=()=>user().folders??=[]
  enhance('saved',c=>{
   c.insertAdjacentHTML('beforeend','<h3>Folders</h3>'+field('folderName','New folder')+btn('makeFolder','Create')+
