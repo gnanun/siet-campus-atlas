@@ -32,7 +32,7 @@ export function nextTools(ctx){
  const controls=outdoor(sub)
  learning(sub)
  const home=()=>'<h3>V13 workspace</h3><div class="v13tiles">'+Object.entries(names).map(([k,v])=>btn(k,v)).join('')+'</div>'
- let last=null,conversation=[],recorder,video=[],pathFrame,videoTimer
+ let last=null,conversation=[],recorder,pathFrame
  const point=p=>approach(p,edges(data.lines)).point
  const shortcuts=()=>pref().shortcuts??=[]
  actions.go13=id=>{close();api.choose(at(id))}
@@ -221,9 +221,9 @@ export function nextTools(ctx){
  }
  actions.bench13=()=>{
   const t=expand();t.benchmark(fps=>{
-   pref().quality=fps<16?.65:fps<26?.82:1;save();map.draw()
+   pref().quality=fps<16?.65:fps<26?.82:1;save();t.resize();map.draw()
    open('test13');notice(fps+' rendered frames/s · '+Math.round(pref().quality*100)+'% scale limit')
   })
  }
- return {...controls,clear:()=>{controls.forget();controls.update();last=null;conversation=[];s.miniature=false}}
+ return {...controls,home,clear:()=>{controls.forget();controls.update();last=null;conversation=[];s.miniature=false}}
 }

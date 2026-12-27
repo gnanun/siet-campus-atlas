@@ -48,7 +48,7 @@ export function learning(ctx){
    '<h3>Daily score · '+score(x)+' / 100</h3>'+note('0.8 points per study minute and 15 per completed task, up to 100.')+
    '<div class="card"><b id="pom13"></b><div>'+btn('cycle13','Start 25 / 5')+btn('stop13','Stop')+'</div><small>Four focus sessions, then a 15-minute break. Keep this page open.</small></div>'+
    '<h3>Subject goals</h3>'+field('subject13','Subject or goal')+field('goal13','Target minutes',100,'number')+btn('goalAdd','Add goal')+
-   subjects().map((g,i)=>'<div class="card">'+esc(g.label)+' · '+g.done+' / '+g.total+' min<progress value="'+g.done+'" max="'+g.total+'"></progress>'+btn('study13:'+i,'Log 25 min')+btn('removeGoal:'+i,'Remove')+'</div>').join('')+
+   subjects().map((g,i)=>'<div class="card">'+esc(g.label)+' · '+(+g.done)+' / '+(+g.total)+' min<progress value="'+(+g.done)+'" max="'+(+g.total)+'"></progress>'+btn('study13:'+i,'Log 25 min')+btn('removeGoal:'+i,'Remove')+'</div>').join('')+
    '<h3>Study and exam plan</h3>'+field('hour13','Preferred hour · 0 to 21',p().hour??17,'number')+field('slots13','Daily sessions · 1 to 5',p().blocks||3,'number')+
    btn('plan13','Generate around classes','primary')+'<div id="sessions">'+timetable()+'</div><h3>Timetable suggestions</h3><div id="advice"></div>'+
    '<h3>Attendance forecast</h3>'+field('percent13','Personal target %',p().target,'number')+btn('percentSave','Calculate')+
@@ -101,7 +101,6 @@ export function learning(ctx){
   while(user().activity?.days?.[day(d)]>0&&n<3650){n++;d.setDate(d.getDate()-1)}
   return n
  }
- const stampList=()=>known().map(x=>x.id)
  const shuffled=list=>{const copy=[...list];for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]]}return copy}
  const quests=()=>pref().quest??={goal:750,hunt:[],missions:[],correct:0}
  let question
@@ -110,11 +109,11 @@ export function learning(ctx){
   const badges=[n>=1&&'First visit',n>=5&&'Explorer',n>=15&&'Pathfinder',n===places.length&&'Campus complete',streak()>=3&&'Three-day streak',q.correct>=5&&'Quiz expert'].filter(Boolean)
   c.innerHTML='<h3>Digital passport · '+n+' / '+places.length+'</h3><progress max="'+places.length+'" value="'+n+'"></progress>'+
    note(badges.join(' · ')||'Confirm a live arrival for your first stamp.')+known().map(x=>btn('go:'+x.id,'✓ '+name(x))).join('')+
-   '<h3>Walking challenge</h3>'+note(metres+' m today · '+streak()+' consecutive days')+'<progress max="'+q.goal+'" value="'+metres+'"></progress>'+field('walkGoal','Daily metres',q.goal,'number')+btn('dailyGoal','Set goal')+
+   '<h3>Walking challenge</h3>'+note(metres+' m today · '+streak()+' consecutive days')+'<progress max="'+(+q.goal)+'" value="'+(+metres)+'"></progress>'+field('walkGoal','Daily metres',q.goal,'number')+btn('dailyGoal','Set goal')+
    '<h3>Treasure hunt</h3>'+note('Visit the three suggested public landmarks. Check campus access first.')+btn('hunt13','Generate hunt')+
    q.hunt.map(id=>btn('go:'+id,(visits()[id]>(q.before?.[id]||0)?'✓ ':'')+name(at(id)))).join('')+
    '<h3>Virtual orientation</h3>'+[8,21,3,35,4].map(id=>btn('mission13:'+id,(q.missions.includes(id)?'✓ ':'')+'Find '+name(at(id)))).join('')+
-   '<h3>Campus quiz · '+q.correct+' correct</h3>'+btn('askQuiz','New question')+'<div id="answers"></div>'+
+   '<h3>Campus quiz · '+(+q.correct)+' correct</h3>'+btn('askQuiz','New question')+'<div id="answers"></div>'+
    '<h3>Most visited</h3>'+known().sort((a,b)=>visits()[b.id]-visits()[a.id]).map((x,i)=>note((i+1)+'. '+name(x)+' · '+visits()[x.id])).join('')+
    btn('award13','Personal certificate PDF')+note('Personal activity only. This is not an official college credential.')
  }

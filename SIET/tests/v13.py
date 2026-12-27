@@ -12,6 +12,9 @@ with sync_playwright() as engine:
   p.on('dialog',lambda d:d.accept())
   p.on('pageerror',lambda e:(errors.append(e.stack),print('JS error',e.stack[:400])))
   p.on('console',lambda e:errors.append(e.text[:320]) if e.type=='error' and 'WebGL context' not in e.text else None)
+  p.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok){window.testPosition=ok;return 5},clearWatch(){}}})
+  window.emitFix=(x,ago)=>testPosition({coords:{latitude:13.378-200/110635,longitude:77.092+x/108320,accuracy:4},timestamp:Date.now()-ago})""")
+  p.on("console",lambda e: print("Browser",e.text[:300]) if e.type in ["warning","error"] and "WebGL" not in e.text else None)
   p.goto(url)
   p.wait_for_selector('#splash13',state='hidden')
   p.wait_for_selector('#campusHome')
@@ -39,8 +42,25 @@ with sync_playwright() as engine:
  tab('field13');p.fill('#lat13',str(13.378-200/110635));p.fill('#lon13',str(77.092+760/108320));do('local13')
  assert abs(float(p.input_value('#east13'))-760)<1
  do('geo13')
+ for key in ['assist','adaptive','record','boundary','proximity']:p.check('#'+key)
+ do('apply13');do('add13');do('close')
+ if p.get_attribute('#gps','aria-pressed')!='true':click('#gps')
+ p.evaluate('emitFix(760,2400);emitFix(762,100)')
+ tab('field13');assert '2 fixes' in p.inner_text('#content')
+ with p.expect_download() as track:do('trackOut')
+ gpx=track.value.path().read_bytes()
+ assert gpx.count(b'<trkpt')==2
+ do('clear13')
+ p.set_input_files('#importTrack',dict(name='test.gpx',mimeType='application/gpx+xml',buffer=gpx))
+ p.wait_for_function("document.querySelector('#toolStatus').innerText.includes('points loaded')")
+ do('rewind13');assert p.locator('#returns button').count()==1
+ do('clear13');assert '0 fixes' in p.inner_text('#content')
+ print('PASS V13 simulated GPS, GPX export, import, return points and clear')
  tab('learn13');p.fill('#subject13','Networks');do('goalAdd');do('study13:0')
  assert '25 / 100' in p.inner_text('body')
+ do('cycle13');assert 'Focus' in p.inner_text('#pom13');do('stop13')
+ with p.expect_download() as week:do('reportWeek')
+ assert len(week.value.path().read_text().splitlines())==8
  tab('quest13');do('hunt13');do('askQuiz');assert p.locator('#answers button').count()>=2
  tab('test13');do('run13');p.wait_for_function("document.querySelector('#checks13').innerText.includes('Photos')")
  report=p.inner_text('#checks13');assert report.count('Pass')>=4 and 'Fail' not in report,report

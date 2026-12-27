@@ -89,7 +89,7 @@ export function campusTools(api){
  pages.look=c=>{
  let p=user.prefs
  c.innerHTML=sel('locale',[['en','English'],['kn','ಕನ್ನಡ'],['hi','हिन्दी']],state().kn?'kn':state().hi?'hi':'en','Language')+
- [['theme',['dark','light'],'Interface'],['palette',['classic','forest','coast','sand'],'Map colours'],['sky',['day','sunrise','sunset','night','auto'],'Daylight']].map(([k,arr,label])=>sel(k,arr.map(x=>[x,x]),p[k],label)).join('')+
+ [['theme',['light','dark'],'Interface'],['palette',['classic','forest','coast','sand'],'Map colours'],['sky',['day','sunrise','sunset','night','auto'],'Daylight']].map(([k,arr,label])=>sel(k,arr.map(x=>[x,x]),p[k],label)).join('')+
  [['smooth','Reduce small GPS jumps'],['buzz','Vibrate before turns'],['landmarks','Name landmarks at turns'],['eco','Battery saver · lower rendering and next GPS request precision']].map(([k,label])=>'<label><input type="checkbox" id="'+k+'" '+(p[k]?'checked':'')+'> '+label+'</label>').join('')+
  btn('apply','Apply settings','primary')+'<h3>Online layers</h3>'+note('Only campus coordinates are requested. These services need internet access.')+btn('sat',s.satellite?'Hide satellite':'Satellite · Esri')+btn('weather','Load campus weather')+btn('clearFx','Clear effects')+'<div id="wx"></div>'
  }

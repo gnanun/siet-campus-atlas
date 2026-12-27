@@ -275,7 +275,7 @@ body.folded #turn{left:50%;transform:translateX(-50%);max-width:66vw}
  .brandRow b{font-size:20px}#campusHome .brandRow small{font-size:10px}
  #campusHome .crest{width:36px;height:38px;font-size:26px}#campusHome .brandRow button{padding:9px 10px;font-size:13px}
  .hero13{border-radius:21px}.hero13>div{padding:24px 20px 27px}
- .hero13 img{width:100%;object-position:58% 45%}
+ .hero13 img{width:100%;object-position:58% 45%;transform:scale(1.4)}
  .hero13:after{background:linear-gradient(90deg,#e1f4edf7,#e1f4edc9 50%,#e1f4ed1a),linear-gradient(#e1f4edaa,transparent 60%)}
  #campusHome .hero13 p{font-size:13px;max-width:150px}#campusHome .hero13 small{font-size:9px;letter-spacing:1.45px}
  #campusHome .homeTabs{gap:6px;display:grid;grid-template-columns:1fr 1fr;margin:12px 0 24px}
