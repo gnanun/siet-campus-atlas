@@ -1,0 +1,20 @@
+{
+  "placeId": 8,
+  "name": "Engineering",
+  "indoorStatus": "coming-soon",
+  "floors": [],
+  "departments": [],
+  "classrooms": [],
+  "laboratories": [],
+  "offices": [],
+  "entranceLinks": [],
+  "navigation": [],
+  "photos": [
+    1,
+    2,
+    4,
+    10,
+    25
+  ],
+  "models": []
+}

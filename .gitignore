@@ -19,6 +19,6 @@ local.properties
 .idea/
 build/
 .DS_Store
-SIET/SIET-V10.html
-SIET/SIET-V11.html
+/SIET-V*.html
+/indoor*.png
 site-dist/

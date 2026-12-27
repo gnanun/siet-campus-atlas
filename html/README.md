@@ -1,11 +1,12 @@
 # SIET Campus Atlas • standalone HTML
 
-Download a file using **Download raw file** on GitHub and open it in a browser. Each page contains its own map, styles, scripts and campus photos. For server features, use the [full project](../SIET/).
+Download a file using **Download raw file** on GitHub and open it in a browser. Each page contains its own map, styles, scripts and campus photos. For server features, use the [full project](../).
 
 The highest numbered base file matches [index.html](../index.html). Older versions are preserved as they were distributed, including their original limitations. Use the history of a file for revisions within a version.
 
 | Edition | Standalone page |
 | --- | --- |
+| V14 | [SIET-V14.html](SIET-V14.html) |
 | V13 | [SIET-V13.html](SIET-V13.html) |
 | V12 | [SIET-V12.html](SIET-V12.html) |
 | V11 | [SIET-V11.html](SIET-V11.html) |

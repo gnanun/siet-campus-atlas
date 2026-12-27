@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/192.png" type="image/png">
+<meta name="theme-color" content="#e7f6f5">
+<title>SIET · Campus Atlas V14 · Campus navigation</title>
+<link rel="manifest" href="/app.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="light"><section id="splash13" role="status">
+ <svg viewBox="0 0 700 220" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+ <path d="M4 197H696 M60 196V77H260V45H440V77H640V197 M260 197V45M440 197V45M242 45H458L350 8Z M300 197V138H400V197 M322 197V138M378 197V138M48 77H260M440 77H652"/>
+ <defs><pattern id="win13" width="38" height="41" patternUnits="userSpaceOnUse"><rect x="7" y="9" width="23" height="20" rx="2" fill="currentColor" opacity=".22"/></pattern></defs>
+ <path fill="url(#win13)" stroke="none" d="M65 82h187v106H65zM448 82h190v106H448zM276 57h148v78H276z"/></svg>
+ <img class="welcomeBrand" src="/shridevi.png" alt="Shridevi Education"><small>Welcome to</small><h1>Shridevi Group of Institutions</h1><div></div><span>Loading your campus…</span>
+</section>
+<section id="campusHome" tabindex="-1" hidden aria-label="Campus dashboard">
+ <div class="homeWrap">
+  <div class="brandRow"><img class="crest" src="/emblem.png" alt=""><div><b>Shridevi</b><small>Group of Institutions</small></div><span class="edition">Campus Atlas</span></div>
+  <section class="hero13"><img alt="" id="heroPhoto"><div><small>TUMAKURU &nbsp; / &nbsp; CAMPUS ATLAS</small>
+   <h1>Welcome to<br>Shridevi</h1><p>28 places across one campus.</p><button id="exploreCampus">Explore campus <span>↗</span></button></div>
+  </section>
+  <div class="directoryRow"><h2>Campus directory</h2><span>Building guides</span></div>
+  <div id="schools"></div>
+  <div class="homeEnd">Shridevi Group of Institutions &nbsp; · &nbsp; Campus Atlas V14</div>
+ </div>
+</section>
+
+<canvas id="plan" tabindex="0" aria-label="Campus map"></canvas>
+<section id="viewport" hidden>
+ <canvas id="world" tabindex="0" aria-label="Virtual campus"></canvas>
+ <div id="worldtools"><button id="foot">Walk</button><small id="hint">Drag to orbit · Scroll to zoom</small></div>
+ <div id="pad"><button data-move="a">←</button><button data-move="w">↑</button><button data-move="s">↓</button><button data-move="d">→</button></div>
+</section>
+<header id="routeBar" tabindex="-1" aria-label="Campus navigation">
+ <button id="homeButton" aria-label="Campus dashboard" title="Campus dashboard"><img class="monogram" src="/emblem.png" alt=""><span>Shridevi<small>Campus Atlas</small></span></button>
+ <label class="pick startPoint"><span data-t>From</span><select id="from"></select></label>
+ <div class="pick endPoint"><label for="to" data-t>To</label><select id="to"></select><button id="findPlace" title="Search places" aria-label="Search places" aria-controls="directory" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button></div>
+ <label class="pick travel"><span>Mode</span><select id="mode"></select></label>
+ <div class="pick camera"><span>View</span><button id="view" title="Switch to 2D" aria-label="Switch to 2D">3D</button><span id="flatOnly" hidden>2D</span></div>
+ <button id="others" aria-controls="otherMenu" aria-expanded="false">More <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+</header>
+<section id="otherMenu" aria-label="More options" hidden>
+ <button id="tools" aria-label="Campus tools">Tools</button>
+ <button data-open="journeys">My routes</button><button data-open="guide13">Ask Atlas</button>
+ <button data-open="field13">GPS &amp; checkpoints</button>
+ <button data-open="look">Appearance &amp; language</button>
+ <button id="lang">Kannada</button><button id="opts" data-t>Settings</button>
+ <button id="reportMenu" data-t>Report an issue</button>
+</section>
+<section id="directory" aria-label="Find a destination" hidden>
+ <div class="row"><input type="search" id="query" aria-label="Search places" placeholder="Search places"><button id="clear" aria-label="All places">↺</button><button id="dismissPlaces" aria-label="Close search">×</button></div>
+ <div id="hits"></div>
+</section>
+<aside id="campusPanel" aria-label="Trip">
+ <div id="tripHead"><div id="status" role="status">Loading campus…</div><button id="sheetToggle" aria-controls="tripContent" aria-expanded="true" hidden>Minimise</button><button id="endRoute" aria-label="Clear destination" title="Clear destination" hidden>×</button></div>
+ <div id="tripContent"><section id="gpsHelp" hidden aria-label="GPS"><p id="gpsDetail" aria-live="polite"></p><button id="retryGPS" data-t>Retry GPS</button></section>
+ <main></main></div>
+</aside>
+<nav aria-label="Map controls">
+ <button aria-label="Fit campus" id="reset"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V3h4m6 0h4v4m0 6v4h-4m-6 0H3v-4"/></svg></button>
+ <button aria-label="Zoom in" id="plus">+</button><button aria-label="Zoom out" id="minus">−</button>
+ <button aria-label="Rotate" id="rotate">↻</button><button aria-label="Face north" id="compass"><span id="north">↑ N</span></button><button id="recenter" aria-label="Center on location" hidden>◎</button><button id="gps" aria-pressed="false">GPS</button>
+</nav>
+<div id="turn" role="status" hidden></div>
+<footer><div id="scale"></div><span data-t>Estimated roads</span> · <strong data-t>Estimated entrances</strong></footer>
+<dialog id="contextMap"><form method="dialog"><button aria-label="Close">×</button></form><h3></h3><div id="streetMap"></div><p role="status"></p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></dialog>
+<dialog id="settings"><form method="dialog"><button aria-label="Close">×</button></form><section id="preferences"></section></dialog>
+<dialog id="walk"><form method="dialog"><button aria-label="Close">×</button></form><h3></h3><canvas width="960" height="480" aria-label="Ground preview"></canvas><output></output><input type="range" step="any" min="0" aria-label="Distance along route">
+<button data-action="left" aria-label="Turn left">↶</button> <button data-action="right" aria-label="Turn right">↷</button> <button data-action="higher" aria-label="Raise camera">↑</button> <button data-action="lower" aria-label="Lower camera">↓</button> <button data-action="reset" aria-label="Reset camera">⌂</button><p></p></dialog>
+<dialog id="viewer"><form method="dialog"><button aria-label="Close">×</button></form><img alt="Campus"><p></p></dialog>
+<section id="depart" hidden role="status"><button></button><button aria-label="Close">×</button></section><dialog id="hub"></dialog><div id="weatherFx" hidden></div><button id="revision" hidden></button>
+
+<script src="/scene.js"></script>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>

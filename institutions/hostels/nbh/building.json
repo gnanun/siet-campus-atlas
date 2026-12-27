@@ -1,0 +1,17 @@
+{
+  "placeId": 12,
+  "name": "NBH",
+  "indoorStatus": "coming-soon",
+  "floors": [],
+  "departments": [],
+  "classrooms": [],
+  "laboratories": [],
+  "offices": [],
+  "entranceLinks": [],
+  "navigation": [],
+  "photos": [
+    6,
+    18
+  ],
+  "models": []
+}

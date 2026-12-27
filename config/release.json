@@ -1,0 +1,8 @@
+{
+  "version": 14,
+  "archive": "html",
+  "product": "SIET Campus Atlas",
+  "dashboard": "frontend/dashboard/index.html",
+  "campus": "explore-campus/layout.html",
+  "outdoor": "explore-campus/maps/outdoor/campus.json"
+}

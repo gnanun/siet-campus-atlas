@@ -1,0 +1,19 @@
+{
+  "placeId": 3,
+  "name": "Hospital",
+  "indoorStatus": "coming-soon",
+  "floors": [],
+  "departments": [],
+  "classrooms": [],
+  "laboratories": [],
+  "offices": [],
+  "entranceLinks": [],
+  "navigation": [],
+  "photos": [
+    13,
+    16,
+    17,
+    23
+  ],
+  "models": []
+}
