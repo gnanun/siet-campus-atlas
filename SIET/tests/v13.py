@@ -44,7 +44,7 @@ with sync_playwright() as engine:
  assert p.input_value('#to')=='7'
  p.click('#sheetToggle');assert not p.is_visible('#tripContent')
  p.click('#sheetToggle');assert p.is_visible('#tripContent')
- p.click('#endRoute');p.select_option('#from','gps');p.select_option('#mode','walk')
+ shot();p.click('#endRoute');p.select_option('#from','gps');p.select_option('#mode','walk')
  p.click('#homeButton');p.click('#exploreCampus')
  p.click('#others');p.click('#tools');p.fill('#toolSearch','floor')
  assert p.is_visible('#toolMatches [data-do="floors"]')
@@ -94,7 +94,11 @@ with sync_playwright() as engine:
  p.click('#exploreCampus')
  p.wait_for_selector('body.virtual .placeTag:not([hidden])',timeout=45000)
  shot();p.click('#others');shot();p.click('#tools');shot();do('close')
- p.select_option('#from','32');p.select_option('#to','8');shot()
+ assert p.inner_text('#view')=='3D'
+ assert p.evaluate('''()=>{const styles=q=>getComputedStyle(document.querySelector(q));return styles('#view').color!==styles('#view').backgroundColor && styles('.monogram').color==='rgb(255, 255, 255)' && styles('#homeButton').backgroundColor==='rgba(0, 0, 0, 0)'}''')
+ p.click('#view');assert p.is_visible('#plan') and p.inner_text('#view')=='2D'
+ p.click('#view');assert p.is_visible('#viewport') and p.inner_text('#view')=='3D'
+ p.select_option('#from','32');p.select_option('#to','8');p.wait_for_timeout(1700);shot()
  tab('scene13')
  for k in ['fog','wind','wild','puddles','progressive','split']:p.check('#'+k)
  p.select_option('#crowd13','8');do('style13')

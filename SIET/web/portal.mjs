@@ -56,7 +56,7 @@ export function portal({api,open}){
   for(const e of controls)e.inert=visible
   if(visible){home.scrollTop=0;home.focus({preventScroll:true})}
   else{
-   $('from').focus({preventScroll:true})
+   $('routeBar').focus({preventScroll:true})
    api.twin()?.resize();map.draw()
   }
   try{sessionStorage.setItem('atlasSurface',visible?'home':'map')}catch{}

@@ -258,8 +258,8 @@ body #campusHome #exploreCampus{background:#00675f;color:white;border:0;border-r
 body[data-theme=light]:not(.contrast) :is(header,aside,nav,dialog,footer){background:#f9fcfff0;backdrop-filter:blur(24px) saturate(135%);border:1px solid #ffffffca;box-shadow:0 12px 34px #072c4421}
 body[data-theme=light]:not(.contrast) :is(.row,.hubTop,#gpsHelp,#turn,#depart,.card,#signalReadout,#liveActions div,#surveyLimit,.tracking,#legBar){background:#edf6f9;color:#173850}
 body[data-theme=light]:not(.contrast) :is(.item,#hub .tiles button){background:white;border-color:#dae7ec}
-body[data-theme=light]:not(.contrast) :is(#tools,.primary,#view,#homeButton,#gps[aria-pressed=true]){background:#00675f;color:white;border-color:transparent}
-body[data-theme=light]:not(.contrast) :is(#hint,#status,#legBar,#completion,#hub small,.tracking b,header span,#hub .card b,#hub .card strong){color:#12645f}
+body[data-theme=light]:not(.contrast) :is(.primary,#gps[aria-pressed=true]){background:#00675f;color:white;border-color:transparent}
+body[data-theme=light]:not(.contrast) :is(#hint,#status,#legBar,#completion,#hub small,.tracking b,#hub .card b,#hub .card strong){color:#12645f}
 body[data-theme=light]:not(.contrast) :is(#exitChoice,#walk output,#turn){background:#006256;color:white}
 body[data-theme=light]:not(.contrast) dialog::backdrop{background:#13344a59;backdrop-filter:blur(5px)}
 body[data-theme=light]:not(.contrast) #hub .hubTop{background:#f8fcff}
@@ -268,7 +268,7 @@ body.atHome #viewport,body.atHome #plan{visibility:hidden}
 #hub .v13tiles button{text-align:left;min-height:52px}
 @media(max-width:920px){#schools{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:759px){
- header b span,header b i{display:none}header b{font-size:11px}#homeButton,#panelToggle{min-width:31px;padding:6px}header{gap:4px}}
+ header{gap:4px}}
 @media(max-width:620px){
  .homeWrap{padding-top:17px}.brandRow{gap:6px;margin-bottom:17px}
  .brandRow b{font-size:20px}#campusHome .brandRow small{font-size:10px}
@@ -339,7 +339,7 @@ body #routeBar{inset:10px 12px auto;padding:8px 12px;max-height:none;height:72px
 #routeBar .pick>:is(span,label){font-size:11px;text-transform:uppercase;letter-spacing:1.1px;font-weight:700;color:var(--muted);margin:0}
 #routeBar .pick:is(.startPoint,.endPoint)>:first-child:before{content:'';display:inline-block;width:6px;height:6px;vertical-align:1px;margin-right:6px;border-radius:50%;border:2px solid var(--accent)}
 #routeBar .pick.endPoint>label:before{border-radius:3px;background:var(--accent)}
-body #routeBar :is(select,button),body #otherMenu button,body #tripHead button{background:none;border:0;color:var(--ink);border-radius:10px;font-weight:620;cursor:pointer}
+body #routeBar .pick select,body #routeBar #homeButton,body #routeBar #view,body #otherMenu button,body #tripHead button{background:none;border:0;color:var(--ink);border-radius:10px;font-weight:620;cursor:pointer}
 #routeBar :is(select,button){font-size:14px;padding:0;line-height:1.4}
 #routeBar select{white-space:nowrap;text-overflow:ellipsis;min-height:23px;color-scheme:light;border-radius:0}
 #routeBar select option{color:#152e3c;background:white}
@@ -411,14 +411,14 @@ body #hub #toolGroups :is(.tiles,.deskTiles,.v13tiles) button{display:flex;gap:8
 @media(max-width:759px){
  body{--bar:130px;--dock:58px}
  body.routing{--dock:min(33dvh,258px)}
- body #routeBar{inset:5px 5px auto;padding:6px 8px;height:118px;grid-template-columns:auto minmax(0,1fr) 59px auto;grid-template-rows:47px 50px;gap:6px 3px;border-radius:17px}
+ body #routeBar{inset:5px 5px auto;padding:6px 8px;height:118px;grid-template-columns:42px minmax(0,1fr) 58px minmax(76px,31%);grid-template-rows:47px 50px;gap:6px 3px;border-radius:17px}
  #routeBar .pick{padding:3px 6px;font-size:13px;height:44px}
  #routeBar .startPoint{grid-column:1/3;grid-row:2;border:0}
  #routeBar .endPoint{grid-column:3/5;grid-row:2}
  #routeBar .travel{grid-column:2;grid-row:1}
  #routeBar .camera{grid-column:3;grid-row:1}
  #routeBar #homeButton{padding-right:4px}
- #routeBar #others{padding:10px 9px;font-size:13px;gap:2px}
+ #routeBar #others{justify-self:end;padding:10px 9px;font-size:13px;gap:2px}
  #routeBar .monogram{width:34px;height:36px;font-size:25px}
  #routeBar :is(select,button){font-size:13px}
  #routeBar .pick.endPoint{padding-right:36px}
@@ -451,6 +451,24 @@ body.atHome :is(#routeBar,#campusPanel,#otherMenu,#directory,#turn,#tripAlert,#h
 #tripContent #issue[open]{padding-bottom:6px}
 #routeBar .pick>select:focus-visible{outline:2px solid var(--accent)}
 
+
+body[data-theme=light] #routeBar .pick select{background:transparent;color:var(--ink);border-radius:0}
+body #routeBar #homeButton{background:transparent;color:var(--ink)}
+#routeBar #homeButton .monogram{color:#fff}
+body #routeBar #view{color:var(--accent);background:transparent;width:100%;font-weight:700}
+body #routeBar #view:hover{background:var(--soft)}
+body[data-theme=light] #otherMenu button{background:none;color:var(--ink)}
+body[data-theme=light] #otherMenu button:hover,body[data-theme=light] #otherMenu #tools{background:var(--soft);color:var(--accent)}
+#reset svg{vertical-align:middle}
+#routeBar:focus{outline:0}
+#tripContent .routeSummary small{font-weight:500}
+#routeBar .pick:focus-within{background:var(--soft)}
+@media(max-width:430px){
+ #routeBar .endPoint select{padding-right:0}
+ #routeBar .pick.endPoint{padding-left:8px}
+ .routeSummary>div{min-width:115px}
+ #tripContent .routeSummary button{font-size:12px;padding:9px}
+}
 </style>
 </head>
 <body data-theme="light"><section id="splash13" role="status">
@@ -478,12 +496,12 @@ body.atHome :is(#routeBar,#campusPanel,#otherMenu,#directory,#turn,#tripAlert,#h
  <div id="worldtools"><button id="foot">Walk</button><small id="hint">Drag to orbit · Scroll to zoom</small></div>
  <div id="pad"><button data-move="a">←</button><button data-move="w">↑</button><button data-move="s">↓</button><button data-move="d">→</button></div>
 </section>
-<header id="routeBar" aria-label="Campus navigation">
+<header id="routeBar" tabindex="-1" aria-label="Campus navigation">
  <button id="homeButton" aria-label="Campus dashboard" title="Campus dashboard"><span class="monogram">S</span><span>Shridevi<small>Campus Atlas</small></span></button>
  <label class="pick startPoint"><span data-t>From</span><select id="from"></select></label>
  <div class="pick endPoint"><label for="to" data-t>To</label><select id="to"></select><button id="findPlace" title="Search places" aria-label="Search places" aria-controls="directory" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button></div>
  <label class="pick travel"><span>Mode</span><select id="mode"></select></label>
- <div class="pick camera"><span>View</span><button id="view" title="Switch map view">2D</button><span id="flatOnly" hidden>2D</span></div>
+ <div class="pick camera"><span>View</span><button id="view" title="Switch to 2D" aria-label="Switch to 2D">3D</button><span id="flatOnly" hidden>2D</span></div>
  <button id="others" aria-controls="otherMenu" aria-expanded="false">More <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
 </header>
 <section id="otherMenu" aria-label="More options" hidden>
@@ -491,7 +509,7 @@ body.atHome :is(#routeBar,#campusPanel,#otherMenu,#directory,#turn,#tripAlert,#h
  <button data-open="journeys">My routes</button><button data-open="guide13">Ask Atlas</button>
  <button data-open="field13">GPS &amp; checkpoints</button>
  <button data-open="look">Appearance &amp; language</button>
- <button id="lang">ಕನ್ನಡ</button><button id="opts" data-t>Settings</button>
+ <button id="lang">Kannada</button><button id="opts" data-t>Settings</button>
  <button id="reportMenu" data-t>Report an issue</button>
 </section>
 <section id="directory" aria-label="Find a destination" hidden>
@@ -504,7 +522,7 @@ body.atHome :is(#routeBar,#campusPanel,#otherMenu,#directory,#turn,#tripAlert,#h
  <main></main></div>
 </aside>
 <nav aria-label="Map controls">
- <button aria-label="Fit campus" id="reset">⛶</button>
+ <button aria-label="Fit campus" id="reset"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V3h4m6 0h4v4m0 6v4h-4m-6 0H3v-4"/></svg></button>
  <button aria-label="Zoom in" id="plus">+</button><button aria-label="Zoom out" id="minus">−</button>
  <button aria-label="Rotate" id="rotate">↻</button><button aria-label="Face north" id="compass"><span id="north">↑ N</span></button><button id="recenter" aria-label="Center on location" hidden>◎</button><button id="gps" aria-pressed="false">GPS</button>
 </nav>
@@ -4706,7 +4724,7 @@ function portal({api,open}){
   for(const e of controls)e.inert=visible
   if(visible){home.scrollTop=0;home.focus({preventScroll:true})}
   else{
-   $('from').focus({preventScroll:true})
+   $('routeBar').focus({preventScroll:true})
    api.twin()?.resize();map.draw()
   }
   try{sessionStorage.setItem('atlasSurface',visible?'home':'map')}catch{}
@@ -5917,7 +5935,7 @@ function addSuite(ctx){
   journeys:['My routes','ನನ್ನ ಮಾರ್ಗಗಳು','मेरे मार्ग'],
   streets:['Avoid roads','ರಸ್ತೆ ತಪ್ಪಿಸಿ','सड़क टालें'],
   notebook:['Place notebook','ಸ್ಥಳ ಟಿಪ್ಪಣಿಗಳು','स्थान नोटबुक'],
-  week:['Study planner','ಅಧ್ಯಯನ ಯೋಜನೆ','अध्ययन योजना'],
+  week:['Weekly timetable','ಅಧ್ಯಯನ ಯೋಜನೆ','अध्ययन योजना'],
   calendar:['My calendar','ನನ್ನ ಕ್ಯಾಲೆಂಡರ್','मेरा कैलेंडर'],
   focus:['Study timer','ಓದುವ ಸಮಯ','अध्ययन घड़ी'],
   records:['Attendance & tasks','ಹಾಜರಾತಿ','उपस्थिति और कार्य'],
@@ -7774,7 +7792,7 @@ function campusTools(api){
  user=read()
  function save(){if(guest)return;try{localStorage.setItem(key,JSON.stringify(user))}catch{notice('Browser storage blocked. Changes last until reload.')}}
  const L=(en,kn,hi)=>state().kn?kn:state().hi?hi:en
- const links={place:['Place & QR','ಸ್ಥಳ ಮತ್ತು ಕ್ಯೂಆರ್','स्थान और QR'],near:['Nearby','ಹತ್ತಿರ','आसपास'],ask:['Ask Atlas','ಪ್ರಶ್ನೆ ಕೇಳಿ','एटलस से पूछें'],trip:['Plan stops','ಪ್ರಯಾಣ','यात्रा योजना'],drive:['Parking','ಪಾರ್ಕಿಂಗ್','पार्किंग'],guide:['Campus tour','ಪರಿಸರ ಪ್ರವಾಸ','परिसर भ्रमण'],scan:['Scan QR','ಸ್ಕ್ಯಾನ್ ಮಾಡಿ','QR स्कैन'],ar:['Camera guide','ಕ್ಯಾಮೆರಾ','कैमरा'],student:['My day','ನನ್ನ ದಿನ','मेरा दिन'],saved:['Saved places','ಉಳಿಸಿದ ಸ್ಥಳ','सहेजे स्थान'],hostel:['Hostels','ವಸತಿ ನಿಲಯ','छात्रावास'],floors:['Floor studio','ಮಹಡಿಗಳು','मंज़िलें'],board:['Notice board','ಸೂಚನೆಗಳು','सूचनाएँ'],safety:['Safety & help','ಸಹಾಯ','सहायता'],location:['Share location','ಸ್ಥಳ ಹಂಚಿಕೆ','स्थान साझा करें'],look:['Map & language','ನಕ್ಷೆ ಮತ್ತು ಭಾಷೆ','मानचित्र और भाषा'],sim:['Route simulator','ಮಾರ್ಗ ಮಾದರಿ','मार्ग मॉडल'],site:['Campus services','ಸೇವೆಗಳು','सेवाएँ']}
+ const links={place:['Place & QR','ಸ್ಥಳ ಮತ್ತು ಕ್ಯೂಆರ್','स्थान और QR'],near:['Nearby','ಹತ್ತಿರ','आसपास'],ask:['Classic search','ಪ್ರಶ್ನೆ ಕೇಳಿ','एटलस से पूछें'],trip:['Plan stops','ಪ್ರಯಾಣ','यात्रा योजना'],drive:['Parking','ಪಾರ್ಕಿಂಗ್','पार्किंग'],guide:['Campus tour','ಪರಿಸರ ಪ್ರವಾಸ','परिसर भ्रमण'],scan:['Scan QR','ಸ್ಕ್ಯಾನ್ ಮಾಡಿ','QR स्कैन'],ar:['Camera guide','ಕ್ಯಾಮೆರಾ','कैमरा'],student:['My day','ನನ್ನ ದಿನ','मेरा दिन'],saved:['Saved places','ಉಳಿಸಿದ ಸ್ಥಳ','सहेजे स्थान'],hostel:['Hostels','ವಸತಿ ನಿಲಯ','छात्रावास'],floors:['Floor studio','ಮಹಡಿಗಳು','मंज़िलें'],board:['Notice board','ಸೂಚನೆಗಳು','सूचनाएँ'],safety:['Safety & help','ಸಹಾಯ','सहायता'],location:['Share location','ಸ್ಥಳ ಹಂಚಿಕೆ','स्थान साझा करें'],look:['Map & language','ನಕ್ಷೆ ಮತ್ತು ಭಾಷೆ','मानचित्र और भाषा'],sim:['Route simulator','ಮಾರ್ಗ ಮಾದರಿ','मार्ग मॉडल'],site:['Campus services','ಸೇವೆಗಳು','सेवाएँ']}
  Object.assign(links,{signals:['GPS & trips','ಜಿಪಿಎಸ್ ಮತ್ತು ಪ್ರಯಾಣ','GPS और यात्रा'],display:['3D controls','3D ನಿಯಂತ್ರಣ','3D नियंत्रण'],shareRoute:['Share route','ಮಾರ್ಗ ಹಂಚಿ','मार्ग साझा करें'],backup:['App & backup','ಆ್ಯಪ್ ಮತ್ತು ನಕಲು','ऐप और बैकअप'],pinMap:['Drop a pin','ಗುರುತು ಇರಿಸಿ','पिन लगाएँ'],insights:['My activity','ನನ್ನ ಚಟುವಟಿಕೆ','मेरी गतिविधि']})
  const title=id=>L(...links[id])
  const icons=['⌖','◎','?','⇢','P','◈','▦','◉','◷','☆','⌂','▤','☷','+','↗','◐','▷','≡','◌','◫','↗','⇩','⊕','◴']
@@ -7812,7 +7830,7 @@ function campusTools(api){
  hub.querySelector('.dismiss').setAttribute('aria-label',L('Close','ಮುಚ್ಚಿ','बंद करें'))
  const content=$('#content')
  if(tab==='home'){
- content.innerHTML='<input id="toolSearch" type="search" placeholder="Find a tool" aria-label="Find a tool"><div id="toolMatches" hidden></div><div id="toolGroups"><div class="stack">'+btn('place',s.dest?name(s.dest)+' · QR ↗':L('Find a destination','ಸ್ಥಳ ಹುಡುಕಿ','स्थान खोजें'),'selected')+btn('look','English · ಕನ್ನಡ · हिन्दी')+'</div>'+
+ content.innerHTML='<input id="toolSearch" type="search" placeholder="Find a tool" aria-label="Find a tool"><div id="toolMatches" hidden></div><div id="toolGroups"><div class="stack">'+btn('place',s.dest?name(s.dest)+' · QR ↗':L('Find a destination','ಸ್ಥಳ ಹುಡುಕಿ','स्थान खोजें'),'selected')+btn('look',L('Display & language','ಭಾಷೆ','भाषा'))+'</div>'+
  next.home()+suite.home()+[0,8,14].map((start,i)=>'<h3>'+[L('Explore','ಅನ್ವೇಷಿಸಿ','खोजें'),L('Campus life','ವಿದ್ಯಾರ್ಥಿ ಜೀವನ','छात्र जीवन'),L('Utilities','ಸೌಲಭ್ಯಗಳು','सुविधाएँ')][i]+'</h3><div class="tiles">'+Object.keys(links).slice(start,[8,14,24][i]).map((id,j)=>'<button data-do="'+id+'"><i>'+icons[start+j]+'</i>'+title(id)+'</button>').join('')+'</div>').join('')+
  note((guest?'Guest · ':user.profile?user.profile+' · ':'')+(hosted?'Campus server':'Standalone')+' · '+places.length+' places · '+data.closed.length+' road closures')+'</div>'
  $('#toolSearch').oninput=e=>{
@@ -8467,7 +8485,7 @@ function createMap(canvas,d,s,select){
  shape(path.map(v=>project(v)),null,color,4,false)
  c.setLineDash([])
  }
- if(!s.hidden.has('entrances')){dot(project(path.at(-1)),7,'#0b1b2e');dot(project(path.at(-1)),5,color)}
+ if(!s.hidden.has('entrances')){const r=Math.min(5,Math.max(2,z*4));dot(project(path.at(-1)),r+1.3,'#0b1b2e');dot(project(path.at(-1)),r,color)}
  }
  if(s.path?.length){
  for(const alt of s.alternatives||[]){
@@ -8612,7 +8630,10 @@ function switchWorld(on){
  view3=!!on&&!!twin
  $('#viewport').hidden=!view3;$('#plan').hidden=view3
  document.body.classList.toggle('virtual',view3)
- $('#view').textContent=view3?'2D':'3D'
+ $('#view').textContent=view3?'3D':'2D'
+ const switchLabel='Switch to '+(view3?'2D':'3D')
+ $('#view').title=$('#view').dataset.label=switchLabel
+ $('#view').setAttribute('aria-label',switchLabel)
  if(view3){twin.resize();twin.restore(pose);twin.sync()}else overview.restore(pose)
 }
 try{
@@ -8950,6 +8971,7 @@ function render(){
  summary.className='routeSummary'
  const heading=document.createElement('div')
  heading.append(main.querySelector('h2'),main.querySelector('small'))
+ if(s.path)heading.querySelector('small').textContent=measure(length(s.path))+' · '+duration(minutes(s.path,index))+' · '+heading.querySelector('small').textContent
  summary.append(heading)
  for(const button of main.querySelectorAll('#locate,#go,#preview'))summary.append(button)
  main.prepend(summary)
@@ -9262,7 +9284,7 @@ function settings(){
 btn('opts',settings)
 document.querySelectorAll('[aria-label]').forEach(el=>el.dataset.label=el.getAttribute('aria-label'))
 btn('lang',()=>{let writing=$('#issue')?.open;closeTour();if(hi){hi=false;kn=false}else kn=!kn;refreshLanguage(writing)})
-function refreshLanguage(writing){document.querySelectorAll('[data-label]').forEach(el=>el.setAttribute('aria-label',t(el.dataset.label)));$('#hint').textContent=t('Drag to orbit · Scroll to zoom');$('#foot').textContent=t(twin?.ground?'Aerial':'Walk');s.kn=kn;document.documentElement.lang=hi?'hi':kn?'kn':'en';$('#tools').textContent=kn?'ಸಾಧನ':t('Tools');$('#lang').textContent=hi?'English':kn?'English':'ಕನ್ನಡ';document.querySelectorAll('[data-t]').forEach(el=>{el.dataset.t||=el.textContent;el.textContent=t(el.dataset.t)});q.placeholder=t('Search places');setStatus(status);showHelp(problem);if(s.dest)render();else list();if(writing)$('#issue').open=true;remember();map.draw()}
+function refreshLanguage(writing){document.querySelectorAll('[data-label]').forEach(el=>el.setAttribute('aria-label',t(el.dataset.label)));$('#hint').textContent=t('Drag to orbit · Scroll to zoom');$('#foot').textContent=t(twin?.ground?'Aerial':'Walk');s.kn=kn;document.documentElement.lang=hi?'hi':kn?'kn':'en';$('#tools').textContent=kn?'ಸಾಧನ':t('Tools');$('#lang').textContent=hi?'English':kn?'English':'Kannada';document.querySelectorAll('[data-t]').forEach(el=>{el.dataset.t||=el.textContent;el.textContent=t(el.dataset.t)});q.placeholder=t('Search places');setStatus(status);showHelp(problem);if(s.dest)render();else list();if(writing)$('#issue').open=true;remember();map.draw()}
 document.addEventListener('keydown',e=>{
  if(e.key==='/'&&!document.body.classList.contains('atHome')&&!document.querySelector('dialog[open]')&&!e.target.matches('input,textarea,select')){e.preventDefault();s.browse?.()}
  if(e.key==='Escape'&&$('#tour')){closeTour();fitRoute()}

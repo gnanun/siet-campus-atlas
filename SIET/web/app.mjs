@@ -59,7 +59,10 @@ function switchWorld(on){
  view3=!!on&&!!twin
  $('#viewport').hidden=!view3;$('#plan').hidden=view3
  document.body.classList.toggle('virtual',view3)
- $('#view').textContent=view3?'2D':'3D'
+ $('#view').textContent=view3?'3D':'2D'
+ const switchLabel='Switch to '+(view3?'2D':'3D')
+ $('#view').title=$('#view').dataset.label=switchLabel
+ $('#view').setAttribute('aria-label',switchLabel)
  if(view3){twin.resize();twin.restore(pose);twin.sync()}else overview.restore(pose)
 }
 try{
@@ -397,6 +400,7 @@ function render(){
  summary.className='routeSummary'
  const heading=document.createElement('div')
  heading.append(main.querySelector('h2'),main.querySelector('small'))
+ if(s.path)heading.querySelector('small').textContent=measure(length(s.path))+' · '+duration(minutes(s.path,index))+' · '+heading.querySelector('small').textContent
  summary.append(heading)
  for(const button of main.querySelectorAll('#locate,#go,#preview'))summary.append(button)
  main.prepend(summary)
@@ -709,7 +713,7 @@ function settings(){
 btn('opts',settings)
 document.querySelectorAll('[aria-label]').forEach(el=>el.dataset.label=el.getAttribute('aria-label'))
 btn('lang',()=>{let writing=$('#issue')?.open;closeTour();if(hi){hi=false;kn=false}else kn=!kn;refreshLanguage(writing)})
-function refreshLanguage(writing){document.querySelectorAll('[data-label]').forEach(el=>el.setAttribute('aria-label',t(el.dataset.label)));$('#hint').textContent=t('Drag to orbit · Scroll to zoom');$('#foot').textContent=t(twin?.ground?'Aerial':'Walk');s.kn=kn;document.documentElement.lang=hi?'hi':kn?'kn':'en';$('#tools').textContent=kn?'ಸಾಧನ':t('Tools');$('#lang').textContent=hi?'English':kn?'English':'ಕನ್ನಡ';document.querySelectorAll('[data-t]').forEach(el=>{el.dataset.t||=el.textContent;el.textContent=t(el.dataset.t)});q.placeholder=t('Search places');setStatus(status);showHelp(problem);if(s.dest)render();else list();if(writing)$('#issue').open=true;remember();map.draw()}
+function refreshLanguage(writing){document.querySelectorAll('[data-label]').forEach(el=>el.setAttribute('aria-label',t(el.dataset.label)));$('#hint').textContent=t('Drag to orbit · Scroll to zoom');$('#foot').textContent=t(twin?.ground?'Aerial':'Walk');s.kn=kn;document.documentElement.lang=hi?'hi':kn?'kn':'en';$('#tools').textContent=kn?'ಸಾಧನ':t('Tools');$('#lang').textContent=hi?'English':kn?'English':'Kannada';document.querySelectorAll('[data-t]').forEach(el=>{el.dataset.t||=el.textContent;el.textContent=t(el.dataset.t)});q.placeholder=t('Search places');setStatus(status);showHelp(problem);if(s.dest)render();else list();if(writing)$('#issue').open=true;remember();map.draw()}
 document.addEventListener('keydown',e=>{
  if(e.key==='/'&&!document.body.classList.contains('atHome')&&!document.querySelector('dialog[open]')&&!e.target.matches('input,textarea,select')){e.preventDefault();s.browse?.()}
  if(e.key==='Escape'&&$('#tour')){closeTour();fitRoute()}

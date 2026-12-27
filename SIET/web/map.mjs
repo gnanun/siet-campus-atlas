@@ -82,7 +82,7 @@ export function createMap(canvas,d,s,select){
  shape(path.map(v=>project(v)),null,color,4,false)
  c.setLineDash([])
  }
- if(!s.hidden.has('entrances')){dot(project(path.at(-1)),7,'#0b1b2e');dot(project(path.at(-1)),5,color)}
+ if(!s.hidden.has('entrances')){const r=Math.min(5,Math.max(2,z*4));dot(project(path.at(-1)),r+1.3,'#0b1b2e');dot(project(path.at(-1)),r,color)}
  }
  if(s.path?.length){
  for(const alt of s.alternatives||[]){
