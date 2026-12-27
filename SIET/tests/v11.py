@@ -29,7 +29,7 @@ with TemporaryDirectory() as root,sync_playwright() as engine:
  p.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok,no){window.fix=ok;window.fail=no;return 1},clearWatch(){}}})
  window.gpsAt=(x,y,accuracy=4)=>fix({coords:{latitude:13.378-y/110635,longitude:77.092+x/108320,accuracy},timestamp:Date.now()})""")
  def reset():
-  p.goto(url);p.reload();p.wait_for_selector('[data-id]');p.evaluate('localStorage.clear()');p.reload();p.wait_for_selector('[data-id]')
+  p.goto(url);p.click('#exploreCampus');p.reload();p.wait_for_selector('[data-id]');p.evaluate('localStorage.clear()');p.reload();p.wait_for_selector('[data-id]')
  def click(q):p.locator(q).first.evaluate('b=>b.click()')
  def do(k):click('[data-do="'+k+'"]')
  def tab(k):click('#tools');do(k)
@@ -133,7 +133,7 @@ with TemporaryDirectory() as root,sync_playwright() as engine:
   browser=engine.chromium.launch(executable_path=os.environ['CHROME'],args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
   q=browser.new_page(viewport={'width':1060,'height':700});observe(q)
   q.on('console',lambda msg:print(msg.text[:300]) if msg.type in ['error','warning'] else None)
-  q.set_default_timeout(45000);q.goto(url)
+  q.set_default_timeout(45000);q.goto(url);q.click('#exploreCampus')
   q.wait_for_selector('body.virtual .placeTag:not([hidden])')
   def hit(selector):q.locator(selector).first.evaluate('el=>el.click()')
   hit('#tools');hit('[data-do=display]');hit('#traffic');hit('#noRoof');hit('#fade');hit('[data-do=visual]')

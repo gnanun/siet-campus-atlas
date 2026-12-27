@@ -13,7 +13,7 @@ with sync_playwright() as w:
  p.on('dialog',lambda e:e.accept())
  p.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok,no){window.fix=ok;window.badFix=no;return 22},clearWatch(){window.cleared=true}}})""")
  p.context.set_offline(True)
- p.goto(Path(sys.argv[1]).resolve().as_uri());p.wait_for_selector('[data-id]')
+ p.goto(Path(sys.argv[1]).resolve().as_uri());p.click('#exploreCampus');p.wait_for_selector('[data-id]')
  for cat in sorted(set(x['kind'] for x in places)):
   p.select_option('#category',cat)
   assert set(p.locator('[data-id]').evaluate_all('els=>els.map(el=>+el.dataset.id)'))==set(x['id'] for x in places if x['kind']==cat)

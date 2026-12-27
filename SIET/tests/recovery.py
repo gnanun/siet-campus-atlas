@@ -10,7 +10,7 @@ with sync_playwright() as w:
  p.on('dialog',lambda d:d.accept())
  p.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok,no){window.pushFix=ok;window.pushError=no;return 0},clearWatch(){window.stopCount=(window.stopCount||0)+1}}})
  window.sample=(age,x=760,y=200)=>window.pushFix({coords:{latitude:13.378-y/110635,longitude:77.092+x/108320,accuracy:4},timestamp:Date.now()-age})""")
- p.goto(Path(sys.argv[1]).resolve().as_uri());p.wait_for_selector('[data-id]')
+ p.goto(Path(sys.argv[1]).resolve().as_uri());p.click('#exploreCampus');p.wait_for_selector('[data-id]')
  p.click('[data-id="8"]')
  p.evaluate('pushError({code:2})')
  assert 'unavailable' in p.inner_text('#status')

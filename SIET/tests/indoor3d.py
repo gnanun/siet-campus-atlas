@@ -12,7 +12,7 @@ with sync_playwright() as w:
   p.on('pageerror',lambda e:(errors.append(str(e)),print('ERR',str(e))));p.on('dialog',lambda d:d.accept())
   p.add_init_script("""window.watches=0; Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok,no){window.fix=ok;window.fail=no;setInterval(()=>{if(window.lastGPS)placeGPS(...window.lastGPS)},4000);return ++watches},clearWatch(){window.cleared=true}}})
   window.placeGPS=(x,y,a=5)=>{window.lastGPS=[x,y,a];fix({coords:{latitude:13.378-y/110635,longitude:77.092+x/108320,accuracy:a},timestamp:Date.now()})}""")
-  p.on('console',lambda m:print(m.type,m.text[:160]) if m.type=='error' else None);p.goto(url);print('Opened');p.wait_for_selector('[data-id]')
+  p.on('console',lambda m:print(m.type,m.text[:160]) if m.type=='error' else None);p.goto(url);p.click('#exploreCampus');print('Opened');p.wait_for_selector('[data-id]')
   if webgl:print('Loaded');p.wait_for_selector('body.virtual .placeTag:not([hidden])')
   def put(x=520,y=320,acc=5):
    p.evaluate('pos=>placeGPS(...pos)',[x,y,acc])

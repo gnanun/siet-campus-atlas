@@ -24,7 +24,7 @@ export function createMap(canvas,d,s,select){
  let ratio=Math.min(devicePixelRatio,2)
  if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=w*ratio;canvas.height=h*ratio}
  c.setTransform(ratio,0,0,ratio,0,0)
- const focus=document.body.classList.contains("focusNav")
+ const focus=document.body.matches('.focusNav,.folded')
  let side=small()||focus?0:340
  ox=(w+side)/2-18;oy=small()&&!focus?h*.32:h*.51
  z=Math.max(.25,Math.min((w-side-56)/800,(h-140)/480))*scale

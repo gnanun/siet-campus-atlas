@@ -1,3 +1,5 @@
+import {portal} from './portal.mjs'
+import {nextTools} from './next.mjs'
 import {addSuite} from './suite.mjs'
 import {vaultPrefix} from './field.mjs'
 import {extendTools} from './extras.mjs'
@@ -44,7 +46,7 @@ export function campusTools(api){
  const actions={}
  function open(tab='home'){
  cleanupNow()
- hub.innerHTML='<div class="hubTop">'+(tab==='home'?'<small>SIET &nbsp; / &nbsp; V12</small>':btn('back','‹ '+L('Tools','ಸಾಧನ','साधन')))+btn('close','×','dismiss')+'</div><h2>'+(tab==='home'?L('Campus tools','ಪರಿಸರ ಸಾಧನಗಳು','परिसर साधन'):title(tab))+'</h2><div id="content"></div><output role="status" id="toolStatus"></output>'
+ hub.innerHTML='<div class="hubTop">'+(tab==='home'?'<small>SIET &nbsp; / &nbsp; V13</small>':btn('back','‹ '+L('Tools','ಸಾಧನ','साधन')))+btn('close','×','dismiss')+'</div><h2>'+(tab==='home'?L('Campus tools','ಪರಿಸರ ಸಾಧನಗಳು','परिसर साधन'):title(tab))+'</h2><div id="content"></div><output role="status" id="toolStatus"></output>'
  if(!hub.open)hub.showModal()
  hub.scrollTop=0
  hub.setAttribute('aria-label',hub.querySelector('h2').textContent)
@@ -52,7 +54,7 @@ export function campusTools(api){
  const content=$('#content')
  if(tab==='home'){
  content.innerHTML='<div class="stack">'+btn('place',s.dest?name(s.dest)+' · QR ↗':L('Find a destination','ಸ್ಥಳ ಹುಡುಕಿ','स्थान खोजें'),'selected')+btn('look','English · ಕನ್ನಡ · हिन्दी')+'</div>'+
- suite.home()+[0,8,14].map((start,i)=>'<h3>'+[L('Explore','ಅನ್ವೇಷಿಸಿ','खोजें'),L('Campus life','ವಿದ್ಯಾರ್ಥಿ ಜೀವನ','छात्र जीवन'),L('Utilities','ಸೌಲಭ್ಯಗಳು','सुविधाएँ')][i]+'</h3><div class="tiles">'+Object.keys(links).slice(start,[8,14,24][i]).map((id,j)=>'<button data-do="'+id+'"><i>'+icons[start+j]+'</i>'+title(id)+'</button>').join('')+'</div>').join('')+
+ next.home()+suite.home()+[0,8,14].map((start,i)=>'<h3>'+[L('Explore','ಅನ್ವೇಷಿಸಿ','खोजें'),L('Campus life','ವಿದ್ಯಾರ್ಥಿ ಜೀವನ','छात्र जीवन'),L('Utilities','ಸೌಲಭ್ಯಗಳು','सुविधाएँ')][i]+'</h3><div class="tiles">'+Object.keys(links).slice(start,[8,14,24][i]).map((id,j)=>'<button data-do="'+id+'"><i>'+icons[start+j]+'</i>'+title(id)+'</button>').join('')+'</div>').join('')+
  note((guest?'Guest · ':user.profile?user.profile+' · ':'')+(hosted?'Campus server':'Standalone')+' · '+places.length+' places · '+data.closed.length+' road closures')
  }else Promise.resolve(pages[tab](content)).catch(e=>notice(e.message))
  }
@@ -72,7 +74,7 @@ export function campusTools(api){
  const pages={}
  function apply(){
  let pref=user.prefs
- document.body.dataset.theme=pref.theme||'dark'
+ document.body.dataset.theme=pref.theme||'light'
  document.body.dataset.map=pref.palette||'classic'
  s.land=({forest:'#30664a',coast:'#416981',sand:'#897354'})[pref.palette]
  s.night=pref.sky==='night'||(pref.sky==='auto'&&[0,1,2,3,4,5,18,19,20,21,22,23].includes(new Date().getHours()))
@@ -305,7 +307,7 @@ export function campusTools(api){
  '<h3>Add to schedule</h3>'+sel('kind',['Class','Exam','Event'].map(x=>[x,x]),'Class')+field('subject','Title')+field('when','Local date and time','','datetime-local')+picker('venue',target().id,'Venue')+field('duration','Duration in minutes',60,'number')+'<label><input id="repeat" type="checkbox"> Repeat weekly</label>'+btn('addEvent','Save to timetable','primary')
  }
  actions.profile=()=>{user.profile=$('#nickname').value.trim();save();open('student')}
- actions.guest=()=>{if(share)throw Error('Stop location sharing first');connection=null;guest=!guest;user=guest?fresh():read();suite.clear();group=[];$('#legBar')?.remove();api.guest();apply();open('student')}
+ actions.guest=()=>{if(share)throw Error('Stop location sharing first');connection=null;guest=!guest;user=guest?fresh():read();suite.clear();next.clear();group=[];$('#legBar')?.remove();api.guest();apply();open('student')}
  actions.addEvent=()=>{
  let date=$('#when').value,title=$('#subject').value.trim(),d=new Date(date)
  if(!title||!Number.isFinite(+d))throw Error('Enter a title and valid time')
@@ -446,7 +448,7 @@ export function campusTools(api){
  }
  }
  function launch(){
- apply();hash().catch(()=>{});addEventListener('hashchange',()=>hash().catch(()=>{}))
+ apply();portal(ctx);hash().catch(()=>{});addEventListener('hashchange',()=>hash().catch(()=>{}))
  if(!hosted)return
  const rev=$('#revision')
  let seen=false
@@ -460,7 +462,7 @@ export function campusTools(api){
  }catch{}
  },20000)
  }
- const ctx={api,pages,actions,at,btn,field,sel,picker,list,note,notice,download,open,close,qr,shareText,apply,freshPoint,point,schematic,diagram,user:()=>user,guest:()=>guest,save,clean:fn=>{cleanup=fn},links,key,sharing:()=>!!share}
- const extras=extendTools(ctx),suite=addSuite(ctx)
- return {suite,open,launch,landmark,receipt,door:()=>connection,clearDoor:()=>connection=null,stats:extras.stats,persist:save,recent:p=>{selected=p;const counts=extras.stats().picks;counts[p.id]=(counts[p.id]||0)+1;user.history=[p.id,...user.history.filter(i=>i!==p.id)].slice(0,10);save()}}
+ const ctx={api,pages,actions,at,btn,field,sel,picker,list,note,notice,download,open,close,qr,shareText,apply,freshPoint,point,schematic,diagram,user:()=>user,guest:()=>guest,save,clean:fn=>{cleanup=fn},links,key,floors:b=>{connection=null;selected=b;open("floors")},stops:ids=>{base=String(ids[0]);group=ids.slice(1);open("trip")},sharing:()=>!!share}
+ const extras=extendTools(ctx),suite=addSuite(ctx),next=nextTools(ctx)
+ return {next,suite,open,launch,landmark,receipt,door:()=>connection,clearDoor:()=>connection=null,stats:extras.stats,persist:save,recent:p=>{selected=p;const counts=extras.stats().picks;counts[p.id]=(counts[p.id]||0)+1;user.history=[p.id,...user.history.filter(i=>i!==p.id)].slice(0,10);save()}}
 }

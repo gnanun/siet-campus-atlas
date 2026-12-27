@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as w:
  p.add_init_script("""Object.defineProperty(navigator,"geolocation",{value:{watchPosition(ok,no){window.fix=ok;window.fail=no;return 1},clearWatch(){window.cleared=true}}})""")
  html=Path(tmp)/'siet.html'
  subprocess.run(['node','standalone.mjs',str(html)],check=True)
- p.goto(html.as_uri());p.wait_for_selector('[data-id]')
+ p.goto(html.as_uri());p.click('#exploreCampus');p.wait_for_selector('[data-id]')
  def fix(x,y,acc=4):
   p.evaluate("([x,y,acc])=>fix({coords:{latitude:13.378-y/110635,longitude:77.092+x/108320,accuracy:acc},timestamp:Date.now()})",[x,y,acc])
  def status(s):

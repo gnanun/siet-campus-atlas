@@ -1,3 +1,4 @@
+import {inside as pointIn} from '../web/route.mjs'
 import * as T from 'three'
 
 // These actors are decorative. Their paths never affect the routing graph.
@@ -59,34 +60,60 @@ export function motionLayer({data,scene,groups,state,network,paved,dist,vec,unit
   }
   root.add(obj)
  }
- const wind={value:0}
+ const normalCount=people.length
+ for(const actor of people.slice()){
+  const obj=new T.Group()
+  for(const child of actor.obj.children)obj.add(child.clone())
+  const copy={...actor,obj,phase:actor.phase+.76,limbs:actor.limbs.map(({pivot,sign})=>({pivot:obj.children[actor.obj.children.indexOf(pivot)],sign}))}
+  obj.userData.walker=copy;people.push(copy);root.add(obj)
+ }
+ const wind={value:0},gust={value:1}
  for(const material of canopies){
   const prior=material.onBeforeCompile
   material.onBeforeCompile=function(shader,renderer){
    prior.call(this,shader,renderer)
-   shader.uniforms.breeze=wind
-   shader.vertexShader='uniform float breeze;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+   shader.uniforms.breeze=wind;shader.uniforms.gust=gust
+   shader.vertexShader='uniform float breeze,gust;\n'+shader.vertexShader.replace('#include <project_vertex>',`
     #ifdef USE_INSTANCING
-    transformed.x+=.025*sin(breeze+instanceMatrix[3].x*.14+instanceMatrix[3].z*.17)*max(0.,position.y+.45);
+    transformed.x+=gust*.025*sin(breeze+instanceMatrix[3].x*.14+instanceMatrix[3].z*.17)*max(0.,position.y+.45);
     #endif
     #include <project_vertex>`)
   }
  }
  function animate(t,move){
+  gust.value=state.v13?.wind?2+Math.sin(.9*t):1
   wind.value=move?t*1.6:0
   root.visible=!!state.traffic&&move
-  if(root.visible)for(const item of [...people,...cars]){
+  const occupied=[]
+  if(root.visible)for(const item of [...cars,...people]){
    const {obj,a,b,len,heading,phase,wheels,limbs}=item
    obj.visible=!state.hidden.has(wheels?'road':'paths')
+   if(!wheels&&people.indexOf(item)>=(state.v13?.crowd??normalCount))obj.visible=false
+   if(!obj.visible)continue
    const u=(t*(wheels?4.5:1.22)/(len-8)+phase)%2
-   const angle=heading+(u>=1?Math.PI:0),pct=(4+(1-Math.abs(u-1))*(len-8))/len
+   const angle=heading+(u>=1?Math.PI:0),f=1-Math.abs(u-1),pct=(4+(wheels?f*f*(3-2*f):f)*(len-8))/len
    obj.position.copy(vec(a,.13)).lerp(vec(b,.13),pct)
    obj.rotation.y=angle
    if(wheels){
     item.beams.visible=!!state.night
     obj.translateZ(-1.38)
-    wheels.forEach(w=>w.rotation.y=t*4.5/.34)
-   }else limbs.forEach(({pivot,sign},i)=>pivot.rotation.z=i===3&&item.wave>t?2.6+.35*Math.sin(12*t):sign*Math.sin(t*5+phase)*.36)
+    wheels.forEach(w=>w.rotation.y=(Math.floor(u)+(f*f*(3-2*f)))*(len-8)/.34)
+    occupied.push([obj.position,2.8])
+   }else{
+    const block=()=>occupied.some(([p,r])=>Math.hypot(obj.position.x-p.x,obj.position.z-p.z)<r)
+    if(block()){
+     const origin=obj.position.clone()
+     for(const step of [.85,-.85,1.3,-1.3]){
+      obj.position.copy(origin);obj.translateZ(step)
+      const point=[obj.position.x,obj.position.z]
+      if(!block()&&!data.places.some(p=>['building','fountain'].includes(p.kind)&&pointIn(point,p.pts)))break
+      obj.position.copy(origin)
+     }
+     if(block()){obj.visible=false;continue}
+    }
+    occupied.push([obj.position,.69])
+    limbs.forEach(({pivot,sign},i)=>pivot.rotation.z=i===3&&item.wave>t?2.6+.35*Math.sin(12*t):sign*Math.sin(t*5+phase)*.36)
+   }
   }
   drops.visible=move
   if(move){

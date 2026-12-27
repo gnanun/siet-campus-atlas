@@ -20,7 +20,7 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
    p=ctx.new_page();errors=[];external=[];p.on('pageerror',lambda e:(print('JS error',e),errors.append(str(e))));p.set_default_timeout(140000)
    p.on('request',lambda r:external.append(r.url) if r.url.startswith('http') and not r.url.startswith(base) else None)
    p.on('dialog',lambda popup:popup.accept())
-   p.goto(base);p.wait_for_selector('[data-id]');p.wait_for_selector('body.virtual .placeTag:not([hidden])')
+   p.goto(base);p.click('#exploreCampus');p.wait_for_selector('[data-id]');p.wait_for_selector('body.virtual .placeTag:not([hidden])')
    print(width,'load ms',p.evaluate('performance.getEntriesByType("navigation")[0].loadEventEnd'),'heap MB',p.evaluate('performance.memory.usedJSHeapSize/1e6'),flush=True)
    assert p.locator('[data-id]').count()==28
    assert p.evaluate("!!document.querySelector('#world').getContext('webgl2')")
@@ -104,7 +104,7 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
   p.close()
   target=Path(tmp)/'atlas.html'
   subprocess.run(['node','standalone.mjs',str(target)],check=True)
-  p=b.new_page();p.set_default_timeout(140000);p.context.set_offline(True);p.goto(target.as_uri());p.wait_for_selector('body.virtual .placeTag:not([hidden])');p.fill('#query','engineering');p.click('[data-id="8"]');p.click('#foot');p.wait_for_selector('.walking')
+  p=b.new_page();p.set_default_timeout(140000);p.context.set_offline(True);p.goto(target.as_uri());p.click('#exploreCampus');p.wait_for_selector('body.virtual .placeTag:not([hidden])');p.fill('#query','engineering');p.click('[data-id="8"]');p.click('#foot');p.wait_for_selector('.walking')
   print('PASS local HTML WebGL offline search and ground view',flush=True)
   p.context.set_offline(False);p.click('#issue summary');p.fill('#endpoint',base);p.fill('#issue textarea','Standalone');p.click('#report');p.wait_for_selector('text=Sent for review')
   print('PASS standalone to local SQLite reporting',flush=True)
