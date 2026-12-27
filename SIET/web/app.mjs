@@ -1,3 +1,7 @@
+import {tripMonitor} from './trip.mjs'
+import {closeNames} from './planner.mjs'
+import {translateInterface,extendLanguage} from './translate.mjs'
+import {installAtlas} from './install.mjs'
 import {hindi,hindiPlaces} from './locale.mjs'
 import {campusTools} from './tools.mjs'
 import {dict} from './strings.mjs'
@@ -7,6 +11,7 @@ import {createMap} from './map.mjs'
 import {validSurvey,accessNetwork,canWalk,journey,available,clearLine,gps,local,dist,edges,length,approach,snap,turns,search,center,inside} from './route.mjs'
 const pack=window.ATLAS
 async function start(){
+extendLanguage()
 const $=x=>document.querySelector(x),main=$('main'),q=$('#query'),data=pack?.data||await (await fetch('/api/data')).json()
 const places=data.places.filter(p=>!p.restricted&&!['boundary','road'].includes(p.kind)),net=edges(data.lines)
 const post=(kind,body,base='')=>fetch(base+'/api/'+kind,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
@@ -18,6 +23,8 @@ const t=x=>hi?hindi[x]||x:kn?dict[x]||String(x).replace(/^GPS ±(\d+) m$/,'ಜ�
 const s={kn,hidden:new Set(),matches:new Set(),reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,name}
 for(let b of document.querySelectorAll('[data-move]'))b.setAttribute('aria-label',({w:'Forward',s:'Back',a:'Left',d:'Right'})[b.dataset.move])
 
+const monitor=tripMonitor(s,data)
+let returnPoint=null,custom=null,zoomTurn='',recover=false
 const handoff=parkingTracker()
 let pendingWalk=false
 const strictReady=places.filter(p=>p.gates?.some(g=>!g.closed&&g.status==='surveyed'&&validSurvey(g))).length>=2
@@ -116,13 +123,14 @@ function setStatus(x){
  }
  $('#status').textContent=t(x)
 }
-function stop(){handoff.reset();pendingWalk=false;closeTour();s.completed=null;active=false;progress=bad=0;last='';$('#turn').hidden=true;hapticKey='';window.speechSynthesis?.cancel()}
+function stop(){monitor.reset();s.paused=false;recover=false;zoomTurn='';s.guiding=false;handoff.reset();pendingWalk=false;closeTour();s.completed=null;active=false;progress=bad=0;last='';$('#turn').hidden=true;hapticKey='';window.speechSynthesis?.cancel()}
 function list(){
+ s.dropPin=null;s.alternatives=[]
  if(statusReached||status==='GPS required for live progress'){statusReached=false;setStatus(from!=='gps'?'Manual preview':s.loc?'GPS':'Select a destination')}
  requested=false;stop();s.dest=s.path=null;s.drive=null;route=null
  if(!s.position)setExit(null)
  if(problem){showHelp(problem);setStatus(status)}
- let found=search(places,q.value).filter(x=>!category||x.kind===category);s.matches=new Set(q.value?found:[])
+ let hits=search(places,q.value);let found=(hits.length?hits:closeNames(places,q.value)).filter(x=>!category||x.kind===category);s.matches=new Set(q.value?found:[])
  main.innerHTML='<select id="category" aria-label="'+t('Category')+'">'+options(['','gate','building','sports','park','parking','fountain'].map(k=>[k,t(k||'All places')]),category)+'</select><h3>'+t('Places')+' · '+found.length+'</h3><p class="warn">'+t('Route includes estimates. Confirm access on site.')+'</p>'+found.map(p=>'<button class="item" data-id="'+p.id+'">'+esc(name(p))+'<small>'+esc(t(p.kind))+'</small></button>').join('')+(found.length?'':t('No results'))+report()
  $('#category').onchange=e=>{category=e.target.value;list()}
  main.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>choose(places.find(p=>p.id==b.dataset.id)))
@@ -274,13 +282,25 @@ function exitPanel(){
 function choose(p){
  if(document.body.classList.contains('needsUpdate'))return
  if(!p||p.restricted||['road','boundary'].includes(p.kind))return
- tools?.recent(p);parked=false;requested=false;stop();s.matches.clear();s.dest=p;q.value='';q.blur();index=0
+ if(p.id>0)tools?.recent(p);s.dropPin=null;parked=false;requested=false;stop();s.matches.clear();s.dest=p;q.value='';q.blur();index=0
  plan();map.fit([...p.pts,route.b.point]);$('aside').scrollTop=0
  if(from!=='gps')setStatus('Manual preview')
  else if((s.loc||exitStart)&&s.path)fitRoute()
  if(from==='gps'&&watch==null&&status==='Select a destination')track()
 }
-function origin(){return from==='gps'?(s.loc||exitStart):from.startsWith('link')?data.roadStarts[+from.slice(4)].point:places.find(p=>p.id==from)}
+function place(id){return id==-1?custom:places.find(p=>p.id==id)}
+function setPin(pt){
+ const hit=snap(pt,available(data,'walk',strict))
+ if(!hit.point||hit.d>20||!clearLine(pt,hit.point,data)){setStatus('Pick a point near an open path');return}
+ if(from==='-1')from='gps'
+ custom=Object.assign([...hit.point],{id:-1,name:'Map pin',kn:'ನಕ್ಷೆ ಗುರುತು',hindi:'मानचित्र पिन',point:hit.point,kind:'pin',pts:[hit.point],photos:[],description:'Snapped to a mapped walking path.'})
+ mode='walk';choose(custom)
+}
+function openRoute(a,b,m='walk'){
+ if(!a||!b)return
+ stopTracking();from=String(a.id);mode=m;choose(b);fitRoute()
+}
+function origin(){return from==='gps'?(s.loc||exitStart):from.startsWith('link')?data.roadStarts[+from.slice(4)].point:place(from)}
 function arrival(){return route.b.gate?.status==='surveyed'?'Near entrance':'Near estimated entrance'}
 function plan(){
  statusReached=false;stop()
@@ -291,7 +311,8 @@ function plan(){
  route=start?journey(data,start,s.dest,strict,mode,parked):{b:approach(s.dest,net),paths:[]}
  if(index>=route.paths.length)index=0
  leg=route.legs?.[index]||null;s.drive=leg?.drive||null;s.offset=Math.max(0,(leg?.first.length||0)-1)
- s.path=route.paths[index]||null;render();map.draw()
+ s.path=route.paths[index]||null
+ s.alternatives=route.paths.filter((_,i)=>i!==index);render();map.draw()
 }
 const measure=n=>Math.round(n)+(kn?' ಮೀ':hi?' मी':' m')
 const duration=n=>Math.ceil(n)+(kn?' ನಿಮಿ':hi?' मिनट':' min')
@@ -299,6 +320,7 @@ function render(){
  let p=s.dest,{a,b}=route,g=b.gate
  let links=data.roadStarts.map((o,i)=>['link'+i,name(o)])
  let order=places.slice().sort((a,b)=>Number(b.kind==='gate')-Number(a.kind==='gate')||name(a).localeCompare(name(b)))
+ if(custom)order.push(custom)
  const placeOpts=order.map(x=>[x.id,name(x)])
  let select=(id,label,pairs,value)=>'<label>'+t(label)+'<select id="'+id+'">'+options(pairs,value)+'</select></label>'
  let unit=mode==='cycle'?'Bicycle':mode==='car'?'Car':'Bike'
@@ -320,7 +342,39 @@ function render(){
  route.paths.map((path,i)=>'<button class="item '+(i===index?'selected':'')+'" data-path="'+i+'">'+t(i?'Alternative':'Shortest')+(route.paths.length>1&&i===route.paths.reduce((best,x,j)=>minutes(x,j)<minutes(route.paths[best],best)?j:best,0)?(kn?' · ವೇಗ':hi?' · सबसे तेज़':' · Fastest'):'')+' <b>'+measure(length(path))+' · '+duration(minutes(path,i))+'</b></button>').join('')+button+
  '<button id="use">'+t('Use as start')+'</button><button id="morePlace">'+t('Tools')+' ↗</button>'+report()+
  '<details><summary>'+t('Details')+'</summary><p>'+esc(description)+' '+esc(kn?'':p.description)+'</p><a target="_blank" rel="noreferrer" href="https://www.google.com/maps/@?api=1&amp;map_action=map&amp;center='+loc.join(',')+'&amp;zoom=20&amp;basemap=satellite">'+t('Review satellite view')+' ↗</a><br>'+contextButton(loc)+'</details><div class="gallery">'+p.photos.map(photo).join('')+'</div>'
- btn('morePlace',()=>tools.open('place'));if($('#parked'))btn('parked',()=>switchToWalk(true))
+ const controls=document.createElement('section');controls.className='journeyControls'
+ const named=place(from)
+ if(tools?.door()?.id===p.id&&tools.door().gate===(p.gateIndex||0)){
+  ctl('indoorStep','At door · open indoor route',()=>{tools.open('floors');tools.clearDoor()})
+ }
+ const ctl=(id,label,fn)=>{let b=document.createElement('button');b.id=id;b.textContent=t(label);b.onclick=fn;controls.append(b)}
+ if(named&&named!==p)ctl('reverse','Reverse route',()=>openRoute(p,named,mode))
+ if(returnPoint)ctl('returnStart','Return to start',()=>{
+  if(from!=='gps'){stopTracking();from='gps'}
+  setPin(returnPoint)
+ })
+ if(p.id>0&&from!=='-1')ctl('sendRoute','Share route',()=>tools.open('shareRoute'))
+ if(route.paths.length>1){const mark=document.createElement('small');mark.textContent=t('Amber shows the other route');controls.append(mark)}
+ $('#use').before(controls)
+ if(active&&s.path){
+  let panel=document.createElement('section');panel.className='tracking'
+  panel.innerHTML='<b id="completion"></b> · '+t('Remaining')+' <output id="countdown"></output><progress aria-label="'+t('Distance remaining')+'" id="remain"></progress>'
+  const parent=$('#liveActions')||$('#go');parent.after(panel)
+  if(live){
+   const pause=document.createElement('button');pause.id='pauseNav';pause.textContent=t(s.paused?'Resume':'Pause')
+   pause.onclick=()=>{
+    s.paused=!s.paused;window.speechSynthesis?.cancel()
+    monitor.lock(!s.paused&&s.stayAwake)
+    if(s.paused){$('#turn').hidden=true;render();setStatus('Paused')}
+    else{recover=true;render();setStatus('GPS pending');if(watch==null)track()}
+   }
+   panel.append(pause)
+  }
+  const say=document.createElement('button');say.id='repeatTurn';say.textContent=t('Repeat turn')
+  say.onclick=()=>{if(!s.paused&&$('#turn').textContent)speak($('#turn').textContent)}
+  panel.append(say)
+ }
+ btn('morePlace',()=>tools.open(p.id<0?'near':'place'));if($('#parked'))btn('parked',()=>switchToWalk(true))
  if($('#arrived'))btn('arrived',()=>{if(confirm(t('End guidance and mark this trip as arrived?')))finishTrip(true)})
  if($('#exitChoice'))$('#exitChoice').onchange=e=>{
  const choice=exitChoices().find(x=>x.choice===e.target.value)
@@ -328,7 +382,7 @@ function render(){
  setExit(choice,true);index=0;plan();if(s.path)fitRoute()
  }
  if(g)$('#gate').onchange=e=>{p.gateIndex=+e.target.value;index=0;plan();if(exitStart&&s.path)fitRoute();else map.fit([...p.pts,route.b.point])}
- $('#to').onchange=e=>choose(places.find(x=>x.id==e.target.value))
+ $('#to').onchange=e=>choose(place(e.target.value))
  $('#from').onchange=e=>{requested=false;parked=false;from=e.target.value;index=0;if(from==='gps'&&watch==null)track();if(from!=='gps'){stopTracking();setStatus('Manual preview')}plan();if(s.path)fitRoute()}
  $('#mode').onchange=e=>{parked=false;mode=e.target.value;index=0;plan();if(s.path)fitRoute()}
  btn('use',()=>{stopTracking();from=String(p.id);category='';list();setStatus('Select a destination')})
@@ -350,12 +404,14 @@ function begin(){
  if(!s.path||length(s.path)<1)return
  if(from==='gps'&&(!s.loc||Date.now()-lastFix>25000)){requested=true;track();return}
  if(from==='gps'&&!confirm(t(mode==='chair'?'Unverified wheelchair route. Ramps, steps, slopes and kerbs have not been surveyed.':'Route includes estimates. Confirm access on site.')))return
- active=true;fitRoute();render();if(from==='gps')$('aside').scrollTop=0;if(!pack&&navigator.onLine!==false)post('count',{id:s.dest.id}).catch(()=>{})
+ if(from==='gps'){returnPoint=[...s.path[0]];monitor.remember(returnPoint);monitor.lock(s.stayAwake)}
+ active=true;s.guiding=true;map.draw();fitRoute();render();if(from==='gps')$('aside').scrollTop=0;if(!pack&&navigator.onLine!==false)post('count',{id:s.dest.id}).catch(()=>{})
  if(from!=='gps')setStatus('GPS required for live progress')
 }
 function finishTrip(manual=false){
+ if(active&&from==="gps")monitor.visit(s.dest)
  stop();statusReached=true;setStatus(manual?'Arrival confirmed by you':arrival())
- s.path=s.drive=null;route.paths=[];route.legs=[];leg=null
+ s.path=s.drive=null;s.alternatives=[];route.paths=[];route.legs=[];leg=null
  render();map.draw();map.fit([...s.dest.pts,route.b.point]);$('aside').scrollTop=0
 }
 function switchToWalk(manual=false){
@@ -376,16 +432,22 @@ function switchToWalk(manual=false){
  if(!s.path){setStatus('No connected route');return}
  if(length(s.path)<=1&&s.accuracy<=6&&dist(s.loc,route.b.point)<5&&clearLine(s.loc,route.b.point,data)){finishTrip();return}
  setStatus(manual?'Walking from parking':'Parking reached · continue on foot')
- active=true;render();fitRoute()
+ active=true;monitor.lock(s.stayAwake);render();fitRoute()
  if(length(s.path)<=1){$('#turn').hidden=true;setStatus('Near estimated entrance')}
 }
 function minutes(path,i,done=0){
  let l=route.legs?.[i]
- if(!l)return Math.max(0,length(path)-done)/(mode==='chair'?60:78)
+ if(!l)return Math.max(0,length(path)-done)/(mode==='chair'?60:monitor.pace())
  let f=length(l.first),n=length(l.drive)
- return Math.max(0,f-done)/78+Math.max(0,n-Math.max(0,done-f))/(mode==='cycle'?150:210)+Math.max(0,length(l.walk)-Math.max(0,done-f-n))/78
+ return Math.max(0,f-done)/monitor.pace()+Math.max(0,n-Math.max(0,done-f))/(mode==='cycle'?150:210)+Math.max(0,length(l.walk)-Math.max(0,done-f-n))/monitor.pace()
 }
 function fitRoute(){if(s.path)current().fit([...s.path,center(s.dest),...(exitStart&&s.position?[s.position]:[])],true)}
+function speak(text){
+ if(!window.speechSynthesis)return
+ const utter=new SpeechSynthesisUtterance(text)
+ utter.lang=hi?'hi-IN':kn?'kn-IN':'en-IN'
+ speechSynthesis.cancel();speechSynthesis.speak(utter)
+}
 function steps(done=progress,preview=false,silent=false){
  let instructions=turns(s.path)
  if(leg){
@@ -395,6 +457,13 @@ function steps(done=progress,preview=false,silent=false){
  let rem=length(s.path)-done,up=instructions.filter(([n])=>n>=done-1e-6),msg=([n,l])=>t(l==='Road stop'?route.b.gate?.status==='surveyed'?'Entrance':'Estimated approach':l)+' · '+measure(Math.max(0,n-done))
  if(s.landmarks){const original=msg;msg=item=>original(item)+esc(tools.landmark(along(s.path,item[0])))}
  $('#steps').innerHTML='<progress max="1" value="'+done/length(s.path)+'"></progress><b>'+measure(rem)+' · '+duration(minutes(s.path,index,done))+(exitStart?'':' · '+t('Arrival')+' '+new Date(Date.now()+minutes(s.path,index,done)*60000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))+'</b><p>'+t('Upcoming turns')+'<br>'+up.map(msg).join('<br>')+'</p>'
+ if(active&&!preview){
+  monitor.update(rem,length(s.path),minutes(s.path,index,done),!s.paused)
+  if(s.paused){$('#turn').hidden=true;return}
+  if(from==='gps'&&s.autoZoom&&up.length&&up[0][0]-done<24&&zoomTurn!==String(up[0][0])&&!s.reduced&&s.loc){
+   zoomTurn=String(up[0][0]);map.fit([s.loc,along(s.path,Math.min(length(s.path),done+34))])
+  }
+ }
  if((!active&&!preview)||!up.length)return
  $('#turn').hidden=false;$('#turn').textContent=msg(up[0])
  if(preview||silent)return
@@ -419,7 +488,7 @@ function showHelp(code){
  text.push(msg('Open the campus page directly in a browser. If still blocked, the site owner must allow geolocation.','ನಕ್ಷೆಯನ್ನು ನೇರವಾಗಿ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ತೆರೆಯಿರಿ. ಇನ್ನೂ ಸಮಸ್ಯೆ ಇದ್ದರೆ ಸೈಟ್ ನಿರ್ವಾಹಕರು ಸ್ಥಳಕ್ಕೆ ಅನುಮತಿ ನೀಡಬೇಕು.'))
  }
  if(code==='insecure'||(['denied','unavailable'].includes(code)&&localFile)){
- text.push(localFile?msg('This is a local file. If no prompt appears, open the HTTPS version or run it on localhost on this device.','ಇದು ಸ್ಥಳೀಯ ಫೈಲ್. ಅನುಮತಿ ಕೇಳದಿದ್ದರೆ HTTPS ಅಥವಾ ಈ ಸಾಧನದ localhost ಬಳಸಿ.'):msg('Open V10 over HTTPS or localhost on this device. A plain HTTP link to another computer cannot request location.','ಈ ಸಾಧನದಲ್ಲಿ HTTPS ಅಥವಾ localhost ಬಳಸಿ. ಬೇರೆ ಕಂಪ್ಯೂಟರಿನ HTTP ವಿಳಾಸದಲ್ಲಿ ಸ್ಥಳ ಸಿಗುವುದಿಲ್ಲ.'))
+ text.push(localFile?msg('This is a local file. If no prompt appears, open the HTTPS version or run it on localhost on this device.','ಇದು ಸ್ಥಳೀಯ ಫೈಲ್. ಅನುಮತಿ ಕೇಳದಿದ್ದರೆ HTTPS ಅಥವಾ ಈ ಸಾಧನದ localhost ಬಳಸಿ.'):msg('Open V11 over HTTPS or localhost on this device. A plain HTTP link to another computer cannot request location.','ಈ ಸಾಧನದಲ್ಲಿ HTTPS ಅಥವಾ localhost ಬಳಸಿ. ಬೇರೆ ಕಂಪ್ಯೂಟರಿನ HTTP ವಿಳಾಸದಲ್ಲಿ ಸ್ಥಳ ಸಿಗುವುದಿಲ್ಲ.'))
  }
  if(['denied','unavailable','timeout','weak','stale'].includes(code)){
  if(android)text.push(msg('Turn on Location. In Android, allow your browser to use precise location while using the app.','ಸ್ಥಳ ಆನ್ ಮಾಡಿ. ಆ್ಯಪ್ ಬಳಸುವಾಗ ಬ್ರೌಸರ್‌ಗೆ ನಿಖರ ಸ್ಥಳದ ಅನುಮತಿ ನೀಡಿ.'))
@@ -448,6 +517,7 @@ function clearWatch(){
  watch=null;$('#gps').setAttribute('aria-pressed','false')
 }
 function lost(reason,code='stale',keepPin=false){
+ if(active&&from==='gps'&&!s.paused&&['last','timeout','stale','weak','unavailable'].includes(code))recover=true
  const oldExit=exitStart?.choice,hadPosition=!!s.position
  // Expire the dot, but keep an already displayed outdoor preview during
  // a signal gap. Denial, stop, or an off-campus reading clears both.
@@ -497,6 +567,7 @@ function track(focus=false){
  focusNext=false;closeTour();map.fit([p])
  }
  if(accuracy>25)return lost('Weak GPS','weak',true)
+ if(active&&s.paused){s.loc=reachable?p:null;map.draw();setStatus('Paused');return}
  if(active&&from==='gps'&&leg?.walk.length){
   const decision=handoff.observe(data,leg,p,accuracy,coords.speed,timestamp)
   if(decision==='walk')return switchToWalk()
@@ -518,16 +589,22 @@ function track(focus=false){
  plan();if(requested&&s.path)begin();else if((first||leavingExit)&&s.path)fitRoute();return
  }
  if(pendingWalk)return switchToWalk(true)
+ monitor.observe(p,timestamp,accuracy,mode==='walk'||parked)
+ if(recover){
+  const next=journey(data,p,s.dest,strict,mode,parked)
+  if(next.paths.length){index=0;plan();active=true;monitor.lock(s.stayAwake);render();fitRoute();setStatus('GPS restored')}
+  else{setStatus('No connected route');return}
+ }
  if(!leg?.walk.length&&dist(p,route.b.point)<5&&coords.accuracy<=6&&clearLine(p,route.b.point,data)){
  finishTrip();return
  }
  if(s.path.length<2||length(s.path)<=1){
- if(dist(p,route.b.point)>10){plan();if(s.path&&length(s.path)>1){active=true;render();fitRoute()}}
+ if(dist(p,route.b.point)>10){plan();if(s.path&&length(s.path)>1){active=true;monitor.lock(s.stayAwake);render();fitRoute()}}
  return
  }
  let es=edges([leg?leg.drive:s.path]),near=snap(p,es)
  if(near.d>Math.max(10,coords.accuracy)||!clearLine(p,near.point,data)){
- if(++bad>=2){index=0;plan();setStatus('Route changed');if(s.path&&length(s.path)>1){active=true;render();fitRoute()}}
+ if(++bad>=2){monitor.deviation(s.dest,near.d);index=0;plan();setStatus('Route changed');if(s.path&&length(s.path)>1){active=true;monitor.lock(s.stayAwake);render();fitRoute()}}
  return
  }
  bad=0
@@ -602,7 +679,11 @@ tools=campusTools({data,places,s,esc,name,options,post,pack,map,choose,photoURL,
  language:lang=>{hi=lang==='hi';kn=lang==='kn';refreshLanguage($('#issue')?.open)},
  locate:()=>{if(from!=='gps'){from='gps';if(s.dest)plan()}if(watch==null)track(true)},
  preview:()=>{if(s.path&&$('#steps'))tour()},
- manual:(a,b)=>{stopTracking();from=String(a.id);mode='walk';choose(b);fitRoute()},
+ manual:openRoute,t,
+ liveRoute:(b,m)=>{from='gps';mode=m;choose(b);if(watch==null)track()},
+ pin:()=>{switchWorld(false);s.dropPin=setPin;setStatus('Tap the map near a path')},
+ fly:()=>{if(!twin||s.reduced)return false;switchWorld(true);twin.flyover();return true},
+ monitor,settingsKey:prefsKey,languageCode:()=>hi?'hi':kn?'kn':'en',
  startAt:p=>{stopTracking();from=String(p.id);category='';list();setStatus('Select a destination')},
  reset:()=>{$('#clear').click()},searchText:text=>{q.value=text;q.dispatchEvent(new Event('input'))},
  runTrip:(a,b)=>journey(data,a,b,strict,'walk'),
@@ -615,7 +696,10 @@ tools=campusTools({data,places,s,esc,name,options,post,pack,map,choose,photoURL,
  guest:()=>{stopTracking();from='gps';list()}
 })
 if(saved.hi===true){hi=true;refreshLanguage(false)}else if(saved.kn===true)$('#lang').click()
-tools.launch()
+monitor.attach(tools)
+ translateInterface(()=>hi?'hi':kn?'kn':'en',t)
+ installAtlas(pack,s)
+ tools.launch()
 if(!pack&&navigator.onLine!==false)post('count',{}).catch(()=>{})
 if(!pack&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
 }

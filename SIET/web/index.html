@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#071923">
-<title>SIET · Campus Atlas V10 · Campus navigation</title>
+<title>SIET · Campus Atlas V11 · Campus navigation</title>
 <link rel="manifest" href="/app.webmanifest">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -15,7 +15,7 @@
  <div id="worldtools"><button id="foot">Walk</button><small id="hint">Drag to orbit · Scroll to zoom</small></div>
  <div id="pad"><button data-move="a">←</button><button data-move="w">↑</button><button data-move="s">↓</button><button data-move="d">→</button></div>
 </section>
-<header><b><i>◆</i> SIET <span> / </span> <span data-t>Campus Atlas</span> <small>V10</small></b><button id="lang">ಕನ್ನಡ</button><button id="opts" data-t>Settings</button></header>
+<header><b><i>◆</i> SIET <span> / </span> <span data-t>Campus Atlas</span> <small>V11</small></b><button id="lang">ಕನ್ನಡ</button><button id="opts" data-t>Settings</button></header>
 <aside>
  <div class="row"><button id="tools" aria-label="Campus tools">Tools</button><input type="search" id="query" aria-label="Search places" placeholder="Search places"><button id="clear" aria-label="All places">×</button></div>
  <div id="status" role="status">Loading campus…</div>
@@ -34,7 +34,7 @@
 <dialog id="walk"><form method="dialog"><button aria-label="Close">×</button></form><h3></h3><canvas width="960" height="480" aria-label="Ground preview"></canvas><output></output><input type="range" step="any" min="0" aria-label="Distance along route">
 <button data-action="left" aria-label="Turn left">↶</button> <button data-action="right" aria-label="Turn right">↷</button> <button data-action="higher" aria-label="Raise camera">↑</button> <button data-action="lower" aria-label="Lower camera">↓</button> <button data-action="reset" aria-label="Reset camera">⌂</button><p></p></dialog>
 <dialog id="viewer"><form method="dialog"><button aria-label="Close">×</button></form><img alt="Campus"><p></p></dialog>
-<dialog id="hub"></dialog><div id="weatherFx" hidden></div><button id="revision" hidden></button><script src="/scene.js"></script>
+<section id="depart" hidden role="status"><button></button><button aria-label="Close">×</button></section><dialog id="hub"></dialog><div id="weatherFx" hidden></div><button id="revision" hidden></button><script src="/scene.js"></script>
 <script type="module" src="app.mjs"></script>
 </body>
 </html>
