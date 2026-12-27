@@ -31,7 +31,8 @@ with TemporaryDirectory() as tmp,sync_playwright() as w:
   p.route('https://tile.openstreetmap.org/**',tile)
   p.reload();p.click('#exploreCampus');p.wait_for_selector('body.virtual .placeTag:not([hidden])')
   p.click('#findPlace');p.click('[data-id="8"]');p.select_option('#from','32')
-  p.locator('main > details:not(#issue) summary').click();assert not tiles
+  if p.is_visible('.deckTabs'):p.click('.deckTabs [data-section=actions]')
+  p.locator('main details:not(#issue) summary').click();assert not tiles
   p.click('#streets');p.wait_for_selector('#streetMap canvas')
   p.locator("#contextMap p").filter(has_text="estimates").wait_for()
   assert tiles and p.is_visible('#contextMap a') and p.evaluate('!!maplibregl.Map')
@@ -39,7 +40,10 @@ with TemporaryDirectory() as tmp,sync_playwright() as w:
   p.keyboard.press('Escape');p.wait_for_selector("#streetMap canvas",state="detached")
   p.context.set_offline(True)
   p.click('#streets');p.wait_for_selector('text=Street map unavailable')
-  p.keyboard.press('Escape');assert p.is_visible('#go')
+  p.keyboard.press('Escape')
+  p.locator('main details:not(#issue) summary').click()
+  if p.is_visible('.deckTabs'):p.click('.deckTabs [data-section=route]')
+  assert p.is_visible('#go')
   print('PASS offline map context failure leaves local directions usable')
   p.evaluate("document.querySelector('#world').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()")
   p.wait_for_selector('#plan');assert not p.is_visible('#view') and p.is_visible('#go')

@@ -8,7 +8,7 @@ with sync_playwright() as engine:
  def start(w,gl=False):
   b=engine.chromium.launch(executable_path=os.getenv('CHROME','/usr/bin/chromium'),args=['--no-sandbox']+(['--use-angle=swiftshader','--enable-unsafe-swiftshader'] if gl else ['--disable-webgl']))
   p=b.new_page(viewport={'width':w,'height':840})
-  p.set_default_timeout(12000)
+  p.set_default_timeout(45000 if gl else 12000)
   p.on('dialog',lambda d:d.accept())
   p.on('pageerror',lambda e:(errors.append(e.stack),print('JS error',e.stack[:400])))
   p.on('console',lambda e:errors.append(e.text[:320]) if e.type=='error' and 'WebGL context' not in e.text else None)
@@ -21,19 +21,19 @@ with sync_playwright() as engine:
   p.wait_for_function("document.querySelector('.crest').naturalWidth>0 && document.querySelector('.welcomeBrand').naturalWidth>0")
   assert p.locator('[data-school]').count()==10
   assert p.evaluate("campusHome.scrollWidth<=campusHome.clientWidth+1")
-  if os.getenv('GITHUB_REF_NAME')=='v14-validation':
+  if os.getenv('GITHUB_REF_NAME')=='v15-validation':
    print('ATLAS13_SHOT_'+base64.b64encode(p.screenshot(type='jpeg',quality=45)).decode())
   return b,p
  def click(q):p.locator(q).first.evaluate('x=>x.click()')
  def do(k):click('[data-do="'+k+'"]')
  def tab(k):click('#tools');do(k)
  b,p=start(375)
- assert p.locator('#campusHome :is(a,button,input,select)').count()==1
+ assert p.locator('#schools button[aria-haspopup="dialog"]').count()==10
  for card in p.locator('[data-school]').all():
-  assert 'Coming soon' in card.inner_text() and card.get_attribute('aria-disabled')=='true'
-  card.hover();card.click();assert p.is_visible('#campusHome') and p.is_hidden('#hub')
+  assert 'Coming soon' in card.inner_text() and card.is_enabled()
+  card.hover();card.click();assert p.is_visible('#guideSoon');p.keyboard.press('Escape');assert p.is_visible('#campusHome') and p.is_hidden('#hub')
  def shot():
-  if os.getenv('GITHUB_REF_NAME')=='v14-validation':
+  if os.getenv('GITHUB_REF_NAME')=='v15-validation':
    print('ATLAS13_SHOT_'+base64.b64encode(p.screenshot(type='jpeg',quality=40)).decode())
  p.click('#exploreCampus')
  assert p.input_value('#from')=='gps' and p.input_value('#to')==''
@@ -50,7 +50,7 @@ with sync_playwright() as engine:
  p.click('#others');p.click('#tools');p.fill('#toolSearch','floor')
  assert p.is_visible('#toolMatches [data-do="floors"]')
  do('close')
- print('PASS V13 coming soon cards, navbar, search, minimised trip and More menu')
+ print('PASS V15 building dialogs, navbar, search, minimised trip and More menu')
  tab('guide13');p.fill('#question13','Engineering to MBA to Hospital');do('answer13')
  assert p.locator('[data-do="multi13:8-9-3"]').count()==1
  p.fill('#question13','nearby');do('answer13');assert p.locator('#results13 button').count()>=3

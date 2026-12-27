@@ -3,6 +3,8 @@ export function createMap(canvas,d,s,select){
  const c=canvas.getContext('2d'),all=edges(d.lines)
  let w,h,z,ox,oy,angle=0,tilt=1,cx=410,cy=250,scale=1,labels=[],hits=[],anim=0
  const small=()=>innerWidth<760
+ // Use the long dimension of the phone for the east–west campus.
+ let firstFrame=true
  function project([x,y],height=0){
  x-=cx;y-=cy
  return [ox+(x*Math.cos(angle)-y*Math.sin(angle))*z,oy+((x*Math.sin(angle)+y*Math.cos(angle))*tilt-height*Math.sqrt(1-tilt*tilt))*z]
@@ -25,6 +27,13 @@ export function createMap(canvas,d,s,select){
  if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=w*ratio;canvas.height=h*ratio}
  c.setTransform(ratio,0,0,ratio,0,0)
  ox=w/2;oy=h/2
+ if(firstFrame){
+  firstFrame=false
+  if(small()&&h>w*1.15){
+   angle=Math.PI/2;cx=435;cy=220
+   scale=Math.min((w-34)/430,(h-45)/770)/Math.max(.2,Math.min((w-64)/840,(h-60)/500))
+  }
+ }
  z=Math.max(.2,Math.min((w-64)/840,(h-60)/500))*scale
  labels=[];hits=[];c.clearRect(0,0,w,h);c.lineJoin='round';c.lineCap='round'
  let visible=d.places.filter(p=>!s.hidden.has(p.kind))
@@ -99,12 +108,16 @@ export function createMap(canvas,d,s,select){
  if(s.path?.length){let [x,y]=project(s.path[0]);labels.push([x-8,y,16,null])}
  if(s.position){let [px,py]=project(s.position);labels.push([px-15,py,30,null])}
  if(!s.hidden.has('labels')){
- c.font='600 '+(s.large?16:12)+'px system-ui';c.textBaseline='middle'
+ c.font='600 '+(s.large?16:small()?13:12)+'px system-ui';c.textBaseline='middle'
  for(let p of [...visible].filter(p=>!p.restricted&&!['boundary','road'].includes(p.kind)).sort((a,b)=>priority(b)-priority(a))){
  let [x,y]=project(center(p)),name=s.name(p),width=c.measureText(name).width+18,left=x-width/2
- if(p.kind==='gate'&&s.hidden.has('entrances')||left<4||y<12||x+width/2>w-8||y>h-12||labels.some(([a,b,l])=>Math.abs(b-y)<27&&a<left+width+4&&a+l+4>left))continue
+ if(small()&&x>=0&&x<w&&y>=0&&y<h&&(p===s.dest||p.kind==='gate')){
+  const right=w-(y<360?65:10)
+  if(width<right-7){left=Math.max(6,Math.min(left,right-width));x=left+width/2}
+ }
+ if(p.kind==='gate'&&s.hidden.has('entrances')||small()&&left+width>w-62&&y<360||left<4||y<16||x+width/2>w-8||y>h-12||labels.some(([a,b,l])=>Math.abs(b-y)<(small()?34:27)&&a<left+width+4&&a+l+4>left))continue
  labels.push([left,y,width,p]);c.fillStyle=s.dest===p?'#0264dc':s.matches.has(p)?'#915100':'#09202de8'
- c.beginPath();c.roundRect(left,y-11,width,23,7);c.fill();c.fillStyle='white';c.fillText(name,left+9,y+1)
+ c.beginPath();c.roundRect(left,y-(small()?15:11),width,small()?30:23,8);c.fill();c.fillStyle='white';c.fillText(name,left+9,y+1)
  }
  }
  if(s.position){
@@ -128,9 +141,11 @@ export function createMap(canvas,d,s,select){
  if(f<1)requestAnimationFrame(frame)
  } frame()
  }
- function fit(pts){
- angle=0;let xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),a=Math.min(...xs),b=Math.max(...xs),u=Math.min(...ys),v=Math.max(...ys)
- fly((a+b)/2,(u+v)/2,Math.max(.45,Math.min(15,(w-(small()?75:130))/(b-a+31)*scale/z,(h*.78)/(v-u+31)*scale/z)))
+ function fit(pts,routeView=false){
+ draw();angle=0;let xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),a=Math.min(...xs),b=Math.max(...xs),u=Math.min(...ys),v=Math.max(...ys)
+ const margin=small()&&routeView?64:0
+ const k=Math.max(.3,Math.min(15,(w-margin-(small()?48:130))/(b-a+31)*scale/z,(h*.78)/(v-u+31)*scale/z))
+ fly((a+b)/2+margin*scale/(2*k*z),(u+v)/2,k)
  }
  let pointers=new Map(),moved=false
  canvas.onpointerdown=e=>{anim++;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);moved=pointers.size>1}
@@ -153,7 +168,7 @@ export function createMap(canvas,d,s,select){
   const u=(x-ox)/z,v=(y-oy)/z/tilt
   return s.dropPin([cx+u*Math.cos(angle)+v*Math.sin(angle),cy-u*Math.sin(angle)+v*Math.cos(angle)])
  }
- let p=labels.find(([a,b,l])=>x>=a&&x<=a+l&&Math.abs(y-b)<13)?.[3]||[...hits].reverse().find(([pts])=>inside([x,y],pts))?.[1]
+ let p=labels.find(([a,b,l])=>x>=a&&x<=a+l&&Math.abs(y-b)<(small()?18:13))?.[3]||[...hits].reverse().find(([pts])=>inside([x,y],pts))?.[1]
  if(p)select(p)
  }
  canvas.onwheel=e=>{e.preventDefault();anim++;let old=scale;scale=Math.max(.4,Math.min(48,scale*Math.exp(-e.deltaY*.001)));move((e.clientX-canvas.getBoundingClientRect().left-ox)*(old/scale-1),(e.clientY-canvas.getBoundingClientRect().top-oy)*(old/scale-1));draw()}

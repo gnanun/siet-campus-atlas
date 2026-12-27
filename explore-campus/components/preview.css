@@ -1,0 +1,136 @@
+/* Route preview */
+body.routing:has(.previewDeck):not(.compactTrip){--dock:279px}
+body.routing:has(.previewDeck) #campusPanel{width:calc(100% - 24px)}
+#tripContent:has(.previewDeck){padding:0 10px}
+#tripContent main:has(.previewDeck){padding:0 0 10px}
+.previewDeck{display:grid;grid-template-columns:1.12fr 1fr 1.16fr 1.12fr;gap:10px;font-size:13px;line-height:1.32}
+.previewDeck>section{display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0;background:var(--soft);border:1px solid var(--rule);border-radius:15px;padding:12px}
+#tripContent .previewDeck .routeSummary{display:grid;grid-template-columns:1fr 1fr;border:0;gap:7px;padding:0}
+.previewDeck .routeSummary>div{grid-column:1/-1}
+.previewDeck h2{font-size:clamp(15px,1.2vw,20px);letter-spacing:-.03em}
+.previewDeck .routeSummary small{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
+#tripContent .previewDeck :is(button,summary,select){padding:6px 8px;font-size:13px;line-height:1.25;min-height:36px;border-radius:10px;margin:0;letter-spacing:0;font-weight:550}
+#tripContent .previewDeck label{display:flex;gap:6px;align-items:center;margin:0;color:var(--muted);font-size:12px}
+#tripContent .previewDeck label select{flex:1}
+#tripContent .previewDeck :is(.primary,.selected){background:#00675f;color:white;border-color:#00675f}
+#tripContent .previewDeck :is(.primary,.selected):hover{background:#005049}
+#tripContent .previewDeck .item b{margin:0;white-space:nowrap;letter-spacing:0}
+.previewDeck .choiceCard small,.previewDeck .estimateNote{font-size:12px;color:var(--muted)}
+#tripContent .previewDeck .actionCard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;align-items:stretch;gap:6px}
+.previewDeck .actionCard details{margin:0;padding:0}
+#tripContent .actionCard summary{display:grid;place-items:center;text-align:center;background:var(--surface);color:var(--ink);border:1px solid var(--rule);height:100%;cursor:pointer}
+#tripContent .actionCard details[open]{position:absolute;inset:40px 0 0;background:var(--surface);backdrop-filter:blur(28px);padding:0 16px 15px;overflow:auto;z-index:3}
+#tripContent .actionCard details[open] summary{display:flex;justify-content:space-between;height:auto;position:sticky;top:0;z-index:1;font-size:15px}
+.actionCard details[open] summary:after{content:"×";font-size:21px}
+#tripContent .actionCard details:not([open]):last-child:nth-child(odd){grid-column:1/-1}
+#tripContent .previewDeck button:not(.primary,.selected):hover,.previewDeck summary:hover{outline:1px solid var(--accent)}
+.previewDeck #steps{margin:0}
+.previewDeck #steps progress{display:none}
+.previewDeck #steps>b{font-size:14px;color:var(--accent);letter-spacing:0}
+.turnPages>div{display:flex;align-items:center;gap:6px;min-height:38px}
+.turnPages span{margin-right:auto;font-weight:650}
+#tripContent .turnPages button{font-size:18px;padding:1px;min-width:31px;min-height:31px}
+.turnPages ol{margin:0;padding-left:24px}
+.turnPages li{padding:4px 0;border-top:1px solid var(--rule)}
+.turnPages li::marker{color:var(--accent);font-weight:650}
+.previewDeck .tracking{padding:0;margin:0;border:0;gap:4px;font-size:12px}
+.previewDeck .tracking progress{width:60px}
+.previewDeck .placeCard:has(.tracking) .estimateNote:not(.important){display:none}
+.deckTabs{display:none}
+#tripContent #gpsHelp{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px}
+#tripContent #gpsHelp p{display:none}
+#tripContent #gpsHelp button{margin:0;font-size:13px;padding:7px;min-height:36px}
+#pickStart{flex:1}
+body #gpsHelp #pickStart{color:white;background:#00675f}
+#helpDialog,#startChoice{width:min(440px,94vw);padding:20px;max-height:82dvh}
+#gpsAdvice{white-space:pre-line}
+#startChoice form,#helpDialog form{float:right}
+#startChoice select{margin-top:8px}
+#tripContent #gpsHelp[hidden]{display:none}
+#campusPanel:has(#gpsHelp:not([hidden])) #tripHead{min-height:32px}
+body:not(.routing):has(#gpsHelp:not([hidden])):not(:has(#issue[open])){--dock:135px}
+@media(max-width:1099px), (max-height:640px){
+ body.routing:has(.previewDeck):not(.compactTrip){--dock:min(315px,46dvh)}
+ .deckTabs{display:flex;gap:4px;padding:0 0 6px}
+ #tripContent .deckTabs button{flex:1;margin:0;padding:6px;font-size:13px;min-height:35px;border:1px solid var(--rule);font-weight:600}
+ #tripContent .deckTabs button[aria-pressed=true]{background:#00675f;color:#fff}
+ .previewDeck{grid-template-columns:1fr;gap:6px}
+ .previewDeck>section{padding:8px}
+ .previewDeck[data-section=route]{grid-template-columns:1fr 1fr}
+ .previewDeck:not([data-section=route]) .placeCard,.previewDeck:not([data-section=route],[data-section=choices]) .choiceCard,.previewDeck:not([data-section=turns]) .turnCard,.previewDeck:not([data-section=actions]) .actionCard{display:none!important}
+ .previewDeck .tracking{font-size:11px}
+ #tripContent .previewDeck .actionCard{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #tripContent .actionCard details:not([open]):last-child:nth-child(odd){grid-column:auto}
+}
+@media(max-width:600px){
+ body.routing:has(.previewDeck):not(.compactTrip){--dock:min(322px,51dvh)}
+ body.routing:has(.previewDeck) #campusPanel{width:calc(100% - 10px)}
+ .previewDeck[data-section=route]{grid-template-columns:1fr}
+ #tripContent .previewDeck .routeSummary{grid-template-columns:minmax(0,1fr) minmax(66px,24%) minmax(66px,24%);gap:4px}
+ #tripContent .previewDeck .routeSummary>div{grid-column:1;min-width:0}
+ #tripContent .previewDeck h2{font-size:15px}
+ .previewDeck .routeSummary small{font-size:11px}
+ .previewDeck .choiceCard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ .previewDeck .choiceCard label,.previewDeck .choiceCard small{grid-column:1/-1}
+ #tripContent .previewDeck :is(button,summary,select){padding:5px;font-size:12px}
+ #tripContent .previewDeck .item{display:block;text-align:center}
+ #tripContent .previewDeck .item b{display:block}
+ .previewDeck .estimateNote,.previewDeck .choiceCard small{font-size:11px}
+ .previewDeck .choiceCard:empty{display:none}
+ #tripContent .previewDeck .actionCard{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #tripContent #gpsHelp{gap:4px;padding:4px}
+ #tripContent #gpsHelp button{padding:4px;font-size:12px}
+ body.routing:has(#gpsHelp:not([hidden])):not(.compactTrip){--dock:clamp(196px,34dvh,260px)}
+ body:not(.focusNav) nav button{min-width:44px;min-height:44px;font-size:14px}
+ body:not(.focusNav) nav{overflow:auto;right:8px;scrollbar-width:thin}
+ #viewport .placeTag{padding:6px 8px;font-size:12px;min-height:31px}
+ #viewport .placeTag:after{content:"";position:absolute;inset:-4px}
+ #tripHead #sheetToggle{min-height:30px}
+}
+@media(max-height:480px){
+ body.routing:has(.previewDeck):not(.compactTrip){--dock:clamp(176px,55dvh,232px)}
+ .previewDeck>section{padding:5px}
+ #tripContent .previewDeck :is(button,summary,select){padding:4px;min-height:29px;font-size:12px}
+ .previewDeck .choiceCard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .previewDeck .choiceCard label,.previewDeck .choiceCard small{grid-column:1/-1}
+}
+body.compactTrip:has(.previewDeck){--dock:66px}
+
+
+.deckTabs [data-section=choices]{display:none}
+.previewDeck[data-section=choices]{grid-template-columns:1fr}
+.previewDeck[data-section=choices] .choiceCard{display:flex!important}
+@media(max-width:600px){
+ body.routing:has(.previewDeck):not(.compactTrip){--dock:min(324px,51dvh)}
+ .previewDeck .choiceCard small{display:none}
+ .previewDeck .choiceCard [data-path="1"]:before{content:"";display:inline-block;width:7px;height:7px;background:#d58b23;border-radius:50%;margin-right:5px}
+ .previewDeck .tracking progress{width:38px}
+ #tripContent .previewDeck .routeSummary small{font-size:12px;line-height:1.3}
+}
+@media(max-width:365px),(max-width:600px) and (max-height:650px),(max-height:480px){
+ .deckTabs [data-section=choices]:not([hidden]){display:block}
+ .previewDeck[data-section=route]{grid-template-columns:1fr}
+ #tripContent .previewDeck[data-section=route] .choiceCard{display:none!important}
+ #tripContent .previewDeck[data-section=choices] .choiceCard{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .previewDeck .choiceCard label,.previewDeck .choiceCard small{grid-column:1/-1}
+ body.routing:has(.previewDeck):not(.compactTrip){--dock:clamp(213px,44dvh,275px)}
+ #tripContent .deckTabs button{font-size:12px;padding:4px}
+ #tripContent .previewDeck .actionCard{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #tripContent .previewDeck .actionCard :is(button,summary){font-size:12px;padding:3px}
+}
+@media(max-width:600px) and (max-height:650px){body:not(.focusNav) footer{max-width:calc(100% - 70px);font-size:10px;flex-wrap:wrap;gap:3px}}
+
+
+@media(max-width:600px){
+ .turnPages>div{min-height:34px}
+ .turnPages li{padding:3px 0}
+ body.routing:has(.previewDeck):not(.compactTrip){--dock:clamp(270px,48dvh,330px)}
+}
+@media(max-width:365px) and (min-height:500px){
+ body.routing:has(.previewDeck):not(.compactTrip){--dock:273px}
+}
+body .previewDeck .estimateNote.important{font-size:12px;line-height:1.3;color:var(--ink);font-weight:600}
+@media(max-width:600px){
+ body.routing:has(.estimateNote.important):not(.compactTrip){--dock:clamp(280px,51dvh,350px)}
+ #tripContent .previewDeck .placeCard:has(.important){padding-block:5px}
+}

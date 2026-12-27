@@ -1,7 +1,7 @@
 name: Test, sync and publish SIET Campus Atlas
 on:
   push:
-    branches: [main, v14-validation]
+    branches: [main, v15-validation]
   workflow_dispatch:
 
 permissions: {}
@@ -51,7 +51,7 @@ jobs:
           python -m pip install -q playwright
           export CHROME="$(which google-chrome)"
           failed=0
-          for suite in v13 v12 v10 local-gps v11 gps-switch recovery field-replay indoor2d indoor3d permissions controls stationary directory cache context print-qr; do
+          for suite in v15 v13 v12 v10 local-gps v11 gps-switch recovery field-replay indoor2d indoor3d permissions controls stationary directory cache context print-qr; do
             echo "Testing $suite"
             python -u "tests/browser/$suite.py" index.html || failed=1
           done
@@ -101,6 +101,8 @@ jobs:
               echo "$DIGEST  live.html" | sha256sum -c - &&
               curl --proto '=https' --proto-redir '=https' -fsSL --max-time 15 "${PAGE_URL}offline.js?build=${GITHUB_SHA}" -o live.js &&
               grep -Fq "$DIGEST" live.js &&
+              curl --proto '=https' --proto-redir '=https' -fsSL --max-time 15 "${PAGE_URL}campus-preview.jpg?build=${GITHUB_SHA}" -o preview.jpg &&
+              node -e "if(require('fs').readFileSync('preview.jpg').readUInt16BE(0)!==0xffd8)process.exit(1)" &&
               curl --proto '=https' --proto-redir '=https' -fsSL --max-time 15 "${PAGE_URL}app.webmanifest?build=${GITHUB_SHA}" -o manifest.json &&
               node -e "JSON.parse(require('fs').readFileSync('manifest.json'))"; then
               exit 0

@@ -35,6 +35,7 @@ with sync_playwright() as w:
  assert not p.locator('#to option[value^=link]').count()
  p.select_option('#from','8');assert not p.is_visible('#go')
  p.select_option('#from','32')
+ if p.is_visible('.deckTabs'):p.click('.deckTabs [data-section=actions]')
  p.click('#issue summary');assert not p.is_visible('#report');p.click('#saveReport')
  assert 'Please enter' in p.inner_text('#issue output')
  p.fill('#issue textarea','temporary note')

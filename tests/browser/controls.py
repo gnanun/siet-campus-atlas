@@ -36,14 +36,14 @@ with sync_playwright() as w:
  fix()
  assert p.inner_text('#status')=='Manual preview' and not p.is_visible('#recenter')
  print('PASS GPS default, recenter, watch release, delayed callback rejection')
- p.click('#issue summary');p.fill('textarea','test <a> & "report"');p.click('#others');p.click('#lang')
+ p.click('.deckTabs [data-section=actions]');p.click('#issue summary');p.fill('textarea','test <a> & "report"');p.click('#others');p.click('#lang')
  assert p.is_visible('textarea') and p.input_value('textarea')=='test <a> & "report"'
  p.click('#others');p.click('#lang');p.click('#issue summary')
- p.locator('main > details:not(#issue) summary').click()
+ p.locator('main details:not(#issue) summary').click()
  href=p.locator('a[href*="google.com/maps"]').get_attribute('href')
  assert 'basemap=satellite' in href and 'center=13.375' in href and 'openstreetmap.org' in p.locator('a[href*="openstreetmap.org"]').last.get_attribute('href')
  p.select_option('#to','3');assert p.input_value('textarea')==''
- p.click('#use');p.click('[data-id="8"]');assert p.input_value('#from')=='3'
+ p.click('.deckTabs [data-section=actions]');p.click('#use');p.click('[data-id="8"]');assert p.input_value('#from')=='3'
  p.select_option('#from','32')
  print('PASS per-place report drafts, language switch, use as start, satellite and OSM targets')
  for s in ['#reset','#minus','#plus','#rotate','#compass']:p.click(s)

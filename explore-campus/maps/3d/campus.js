@@ -930,7 +930,12 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  else flight={start:performance.now(),target,eye,a:cam.position.clone(),b:orbit.target.clone()}
  dirty=true
  }
- function home(instant=false){
+ function home(instant=false,opening=false){
+ if(opening&&innerWidth<760&&cam.aspect<.87){
+  const t=new V(430,0,220),r=Math.max(915,515/cam.aspect)
+  fly(t,t.clone().add(new V(.42,.91,0).normalize().multiplyScalar(r)),instant)
+  return
+ }
  let t=new V(429,0,241),r=Math.max(620,1070/(cam.aspect||1))
  fly(t,t.clone().add(new V(.06,.79,.61).multiplyScalar(r)),instant)
  }
@@ -1035,9 +1040,9 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  for(let {p,tag,point} of tags.slice().sort((a,b)=>priority(b.p)-priority(a.p))){
  let v=point.clone().project(cam),x=(v.x+1)*canvas.clientWidth/2,y=(1-v.y)*canvas.clientHeight/2
  if(state.v12?.isolate&&p.id!==state.v12.soloId||state.hidden.has('labels')||!group(p.kind).visible||ground||v.z>=1||v.z<0||x<16||x>canvas.clientWidth-16||y<12||y>canvas.clientHeight-25){tag.hidden=true;continue}
- let text=state.name(p),width=text.length*(state.kn?6:4.2)+15
+ let text=state.name(p),width=text.length*(state.kn?6:innerWidth<600?3.85:4.2)+(innerWidth<600?12:15)
  if(p.kind==='gate'||(p===state.dest&&state.path))x=Math.max(width+2,Math.min(x,canvas.clientWidth-width-68))
- tag.hidden=(x+width>canvas.clientWidth-57&&y<(innerWidth<760?258:385))||x<width||x+width>canvas.clientWidth||boxes.some(([a,b,w])=>Math.abs(y-b)<29&&Math.abs(x-a)<w+width)
+ tag.hidden=(x+width>canvas.clientWidth-57&&y<(innerWidth<760?374:385))||x<width||x+width>canvas.clientWidth||boxes.some(([a,b,w])=>Math.abs(y-b)<(innerWidth<760?36:29)&&Math.abs(x-a)<w+width)
  if(tag.hidden)continue
  boxes.push([x,y,width]);tag.textContent=text;tag.style.left=x+'px';tag.style.top=y+'px'
  tag.classList.toggle('chosen',p===state.dest||state.matches.has(p))
@@ -1137,8 +1142,8 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  diff.applyAxisAngle(new V(0,1,0),n==null?-orbit.getAzimuthalAngle():n)
  cam.position.copy(orbit.target).add(diff);orbit.update()
  }
- resize();home(true)
- if(!state.reduced&&!software){cam.position.multiplyScalar(1.14);home()}
+ resize();home(true,true)
+ if(!state.reduced&&!software){cam.position.multiplyScalar(1.14);home(false,true)}
  sync();requestAnimationFrame(tick)
  addEventListener('resize',resize)
  function pose(){
