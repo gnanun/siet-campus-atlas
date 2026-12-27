@@ -13,13 +13,14 @@ with sync_playwright() as w:
  p.on('dialog',lambda e:e.accept())
  p.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok,no){window.fix=ok;window.badFix=no;return 22},clearWatch(){window.cleared=true}}})""")
  p.context.set_offline(True)
- p.goto(Path(sys.argv[1]).resolve().as_uri());p.click('#exploreCampus');p.wait_for_selector('[data-id]')
+ p.goto(Path(sys.argv[1]).resolve().as_uri());p.click('#exploreCampus');p.wait_for_selector('[data-id]',state='attached')
+ p.click('#findPlace')
  for cat in sorted(set(x['kind'] for x in places)):
   p.select_option('#category',cat)
   assert set(p.locator('[data-id]').evaluate_all('els=>els.map(el=>+el.dataset.id)'))==set(x['id'] for x in places if x['kind']==cat)
  p.click('#clear')
  for query in ['road','%_unknown_student_!','unidentified buildings']:
-  p.fill('#query',query);assert p.locator('[data-id]').count()==0 and 'No results' in p.inner_text('main')
+  p.fill('#query',query);assert p.locator('[data-id]').count()==0 and 'No results' in p.inner_text('#hits')
  print('PASS six category sets, roads, invalid and restricted search')
  p.fill('#query','engg');p.keyboard.press('Enter')
  assert p.input_value('#from')=='gps'
@@ -35,9 +36,9 @@ with sync_playwright() as w:
  fix()
  assert p.inner_text('#status')=='Manual preview' and not p.is_visible('#recenter')
  print('PASS GPS default, recenter, watch release, delayed callback rejection')
- p.click('#issue summary');p.fill('textarea','test <a> & "report"');p.click('#lang')
+ p.click('#issue summary');p.fill('textarea','test <a> & "report"');p.click('#others');p.click('#lang')
  assert p.is_visible('textarea') and p.input_value('textarea')=='test <a> & "report"'
- p.click('#lang');p.click('#issue summary')
+ p.click('#others');p.click('#lang');p.click('#issue summary')
  p.locator('main > details:not(#issue) summary').click()
  href=p.locator('a[href*="google.com/maps"]').get_attribute('href')
  assert 'basemap=satellite' in href and 'center=13.375' in href and 'openstreetmap.org' in p.locator('a[href*="openstreetmap.org"]').last.get_attribute('href')
@@ -46,7 +47,7 @@ with sync_playwright() as w:
  p.select_option('#from','32')
  print('PASS per-place report drafts, language switch, use as start, satellite and OSM targets')
  for s in ['#reset','#minus','#plus','#rotate','#compass']:p.click(s)
- p.click('#opts');checks=p.locator('#preferences input')
+ p.click('#others');p.click('#opts');checks=p.locator('#preferences input')
  assert checks.count()==17
  for i in range(17):
   el=checks.nth(i)
@@ -64,7 +65,7 @@ with sync_playwright() as w:
  p.keyboard.press('Escape');p.wait_for_function("document.querySelector('#steps b').innerText.includes('291 m')")
  p.click('#go')
  print('PASS Canvas preview slider, five camera actions, close, restore and stop')
- p.click('#clear');p.click('#opts')
+ p.click('#endRoute');p.click('#others');p.click('#opts')
  for n in range(23):
   item=p.locator('#preferences [data-photo]').nth(n)
   item.click();assert p.locator('#viewer img').evaluate('async i=>{await i.decode();return i.naturalWidth>0}')

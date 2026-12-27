@@ -18,7 +18,7 @@ export function addSuite(ctx){
   journeys:['My routes','ನನ್ನ ಮಾರ್ಗಗಳು','मेरे मार्ग'],
   streets:['Avoid roads','ರಸ್ತೆ ತಪ್ಪಿಸಿ','सड़क टालें'],
   notebook:['Place notebook','ಸ್ಥಳ ಟಿಪ್ಪಣಿಗಳು','स्थान नोटबुक'],
-  week:['Study planner','ಅಧ್ಯಯನ ಯೋಜನೆ','अध्ययन योजना'],
+  week:['Weekly timetable','ಅಧ್ಯಯನ ಯೋಜನೆ','अध्ययन योजना'],
   calendar:['My calendar','ನನ್ನ ಕ್ಯಾಲೆಂಡರ್','मेरा कैलेंडर'],
   focus:['Study timer','ಓದುವ ಸಮಯ','अध्ययन घड़ी'],
   records:['Attendance & tasks','ಹಾಜರಾತಿ','उपस्थिति और कार्य'],
@@ -27,7 +27,7 @@ export function addSuite(ctx){
  }
  Object.assign(links,names)
  const tiles=()=>Object.keys(names).filter(k=>!settings().tiles||settings().tiles.includes(k)).map(k=>btn(k,names[k][state().kn?1:state().hi?2:0])).join('')
- const home=()=>'<section class="newDesk"><div class="stack"><strong>V12</strong>'+btn('identity','Customise')+'</div><div class="deskTiles">'+tiles()+'</div></section>'
+ const home=()=>'<section class="newDesk"><div class="stack"><strong>My shortcuts</strong>'+btn('identity','Customise')+'</div><div class="deskTiles">'+tiles()+'</div></section>'
  const baseClosed=[...data.closed]
  let battery,deadline,mini,animation,lastAlert=''
  function update(){

@@ -13,7 +13,7 @@ with sync_playwright() as pw:
  window.locate=(x,y,accuracy=4,speed=null)=>fix({coords:{latitude:13.378-y/110635,longitude:77.092+x/108320,accuracy,speed},timestamp:Date.now()})
  window.SpeechRecognition=class {start(){this.onresult({results:[[{transcript:'canteen'}]]})}abort(){}}
  Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{const c=document.createElement('canvas');c.width=c.height=90;c.getContext('2d').fillRect(0,0,50,50);return c.captureStream(5)}}})""")
- p.goto(Path(sys.argv[1]).resolve().as_uri());p.click('#exploreCampus');p.wait_for_selector('[data-id]')
+ p.goto(Path(sys.argv[1]).resolve().as_uri());p.click('#exploreCampus');p.wait_for_selector('[data-id]',state='attached')
  def click(selector):p.locator(selector).first.evaluate('el=>el.click()')
  def do(a):click('[data-do="'+a+'"]')
  def tab(a):
@@ -50,7 +50,7 @@ with sync_playwright() as pw:
   p.locator('#floorMap').evaluate('(c,x)=>{let r=c.getBoundingClientRect();c.dispatchEvent(new PointerEvent("pointerdown",{clientX:r.left+r.width*x,clientY:r.top+r.height/2}))}',x)
  add('Lobby','Entrance',.2);add('Lift 0','Lift',.5);click('#join');click('#higher');add('Lift 1','Lift',.5);click('#join');ok('paired' in p.inner_text('#toolStatus'))
  p.select_option('#nodeA','1');click('#join');add('Test room','Room',.8);p.select_option('#nodeA','2');click('#join')
- p.reload();p.wait_for_selector('[data-id]');tab('floors');p.select_option('#block','8');p.select_option('#nodeB','3');click('#find');ok('Lift 1' in p.inner_text('#walkthrough'))
+ p.reload();p.wait_for_selector('[data-id]',state='attached');tab('floors');p.select_option('#block','8');p.select_option('#nodeB','3');click('#find');ok('Lift 1' in p.inner_text('#walkthrough'))
  p.fill('#roomQuery','test room');click('[data-dest="3"]');ok(p.input_value('#nodeB')=='3')
  p.check('#liftOnly');ok('Lift 1' in p.inner_text('#walkthrough'))
  with p.expect_download() as file:click('#exportPlan')
@@ -59,7 +59,7 @@ with sync_playwright() as pw:
  print('PASS indoor draft retained, direct level jump refused, route used paired lifts')
  tab('look');p.select_option('#locale','hi');p.select_option('#theme','light');p.select_option('#sky','night')
  for k in ['smooth','buzz','eco','landmarks']:p.check('#'+k)
- do('apply');do('close');p.fill('#query','अस्पताल');ok(p.locator('[data-id="3"]').count()==1);p.reload();p.wait_for_selector('[data-id]');ok(p.evaluate('document.documentElement.lang')=='hi')
+ do('apply');do('close');(p.is_visible('#query') or p.click('#findPlace'));p.fill('#query','अस्पताल');ok(p.locator('[data-id="3"]').count()==1);p.reload();p.wait_for_selector('[data-id]',state='attached');ok(p.evaluate('document.documentElement.lang')=='hi')
  tab('look');p.select_option('#locale','en');do('apply');do('close')
  click('[data-id="8"]');p.evaluate('locate(760,200)');p.wait_for_timeout(200);p.evaluate('locate(761,200)');click('#go');ok(p.is_visible('#steps'))
  tab('drive');do('parkHere');ok('Parked' in p.inner_text('#hub'));do('findCar');tab('drive');do('eraseCar')

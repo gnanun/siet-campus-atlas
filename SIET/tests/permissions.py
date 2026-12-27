@@ -14,7 +14,7 @@ with sync_playwright() as w:
   p.on('pageerror',lambda e:errors.append(str(e)))
   if url.startswith('http'):
    p.route('**/*',lambda r:r.fulfill(path=html,content_type='text/html',headers=headers or {}))
-  p.goto(url);p.click('#exploreCampus');p.wait_for_selector('[data-id]')
+  p.goto(url);p.click('#exploreCampus');p.wait_for_selector('[data-id]',state='attached')
   assert p.is_visible('#gps') and p.locator('#gps').evaluate('el=>el.getBoundingClientRect().bottom<el.parentElement.getBoundingClientRect().bottom+1')
   return ctx,p
  b=w.chromium.launch(executable_path=os.getenv('CHROME','/usr/bin/chromium'),args=['--no-sandbox','--disable-webgl'])
@@ -23,14 +23,14 @@ with sync_playwright() as w:
   p.click('#gps');expect(p.locator('#status')).to_contain_text('denied',timeout=12000)
   assert platform in p.inner_text('#gpsDetail') and ('local file' in p.inner_text('#gpsDetail'))==url.startswith('file')
   assert not p.is_visible('#recenter') and p.get_attribute('#gps','aria-pressed')=='false'
-  p.click('#lang');assert p.inner_text('#retryGPS').startswith('ಜಿಪಿಎಸ್');p.click('#lang')
+  p.click('#others');p.click('#lang');assert p.inner_text('#retryGPS').startswith('ಜಿಪಿಎಸ್');p.click('#others');p.click('#lang')
   ctx.grant_permissions(['geolocation']);p.click('#retryGPS');ctx.set_geolocation(geo())
   expect(p.locator('#status')).to_contain_text('Too far',timeout=12000)
   assert p.is_visible('#recenter') and '±5 m' in p.inner_text('#gpsDetail')
   def dot():
-   return p.eval_on_selector('#plan',"""c=>[...c.getContext('2d').getImageData((innerWidth/2+(innerWidth<760?0:170)-18)*devicePixelRatio,innerHeight*(innerWidth<760?.32:.51)*devicePixelRatio,1,1).data].slice(0,3)""")
+   return p.eval_on_selector('#plan',"""c=>[...c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data].slice(0,3)""")
   assert dot()==[17,108,239],dot()
-  p.click('[data-id="8"]');assert not p.is_visible('#go')
+  (p.is_visible('#query') or p.click('#findPlace'));p.click('[data-id="8"]');assert not p.is_visible('#go')
   ctx.set_geolocation(geo(760,200,78));expect(p.locator('#status')).to_contain_text('Weak')
   p.click('#recenter');assert dot()==[165,82,0] and not p.is_visible('#go')
   ctx.set_geolocation(geo(760,201,150));expect(p.locator('#recenter')).to_be_hidden()
@@ -40,7 +40,7 @@ with sync_playwright() as w:
   ctx.close()
  for url,headers,message in [('http://atlas.example/',{},'secure page'),('https://atlas.example/',{'Permissions-Policy':'geolocation=()'},'policy')]:
   ctx,p=page(url,'Android',headers,True)
-  p.click('[data-id="8"]');expect(p.locator('#status')).to_contain_text(message)
+  (p.is_visible('#query') or p.click('#findPlace'));p.click('[data-id="8"]');expect(p.locator('#status')).to_contain_text(message)
   assert p.is_visible('#retryGPS') and p.get_attribute('#gps','aria-pressed')=='false'
   p.select_option('#from','32');assert p.is_visible('#go') and not p.is_visible('#gpsHelp')
   print('PASS',message,'and manual fallback')

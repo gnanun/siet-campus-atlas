@@ -24,10 +24,8 @@ export function createMap(canvas,d,s,select){
  let ratio=Math.min(devicePixelRatio,2)
  if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=w*ratio;canvas.height=h*ratio}
  c.setTransform(ratio,0,0,ratio,0,0)
- const focus=document.body.matches('.focusNav,.folded')
- let side=small()||focus?0:340
- ox=(w+side)/2-18;oy=small()&&!focus?h*.32:h*.51
- z=Math.max(.25,Math.min((w-side-56)/800,(h-140)/480))*scale
+ ox=w/2;oy=h/2
+ z=Math.max(.2,Math.min((w-64)/840,(h-60)/500))*scale
  labels=[];hits=[];c.clearRect(0,0,w,h);c.lineJoin='round';c.lineCap='round'
  let visible=d.places.filter(p=>!s.hidden.has(p.kind))
  const poly=p=>p.pts.map(q=>project(q))
@@ -84,7 +82,7 @@ export function createMap(canvas,d,s,select){
  shape(path.map(v=>project(v)),null,color,4,false)
  c.setLineDash([])
  }
- if(!s.hidden.has('entrances')){dot(project(path.at(-1)),7,'#0b1b2e');dot(project(path.at(-1)),5,color)}
+ if(!s.hidden.has('entrances')){const r=Math.min(5,Math.max(2,z*4));dot(project(path.at(-1)),r+1.3,'#0b1b2e');dot(project(path.at(-1)),r,color)}
  }
  if(s.path?.length){
  for(const alt of s.alternatives||[]){
@@ -132,7 +130,7 @@ export function createMap(canvas,d,s,select){
  }
  function fit(pts){
  angle=0;let xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),a=Math.min(...xs),b=Math.max(...xs),u=Math.min(...ys),v=Math.max(...ys)
- fly((a+b)/2,(u+v)/2,Math.max(.45,Math.min(15,(w-(small()?95:450))/(b-a+31)*scale/z,(h*(small()?.38:.76))/(v-u+31)*scale/z)))
+ fly((a+b)/2,(u+v)/2,Math.max(.45,Math.min(15,(w-(small()?75:130))/(b-a+31)*scale/z,(h*.78)/(v-u+31)*scale/z)))
  }
  let pointers=new Map(),moved=false
  canvas.onpointerdown=e=>{anim++;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);moved=pointers.size>1}
@@ -160,6 +158,7 @@ export function createMap(canvas,d,s,select){
  }
  canvas.onwheel=e=>{e.preventDefault();anim++;let old=scale;scale=Math.max(.4,Math.min(48,scale*Math.exp(-e.deltaY*.001)));move((e.clientX-canvas.getBoundingClientRect().left-ox)*(old/scale-1),(e.clientY-canvas.getBoundingClientRect().top-oy)*(old/scale-1));draw()}
  canvas.onkeydown=e=>{let v={ArrowLeft:[45,0],ArrowRight:[-45,0],ArrowDown:[0,-45],ArrowUp:[0,45]}[e.key];if(v){e.preventDefault();move(...v);draw()}}
+ new ResizeObserver(draw).observe(canvas)
  addEventListener('resize',draw)
  function pose(){return {x:cx,y:cy,angle,ppm:z}}
  function restore(v){anim++;draw();cx=v.x;cy=v.y;angle=v.angle;scale*=v.ppm/z;draw()}

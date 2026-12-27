@@ -10,75 +10,65 @@ export const campusGroups=[
  ['Sports & outdoors','Grounds, park & landmarks',[2,6,16,31,27,35,1],'M12 3l-7 9h3l-5 6h18l-5-6h3zM12 18v4'],
  ['Gates & parking','Campus access',[32,33,4],'M3 21V5l18-2v18M3 9h18M8 21v-6h8v6']
 ]
-export function portal(ctx){
- const {api,open,at,btn,actions}=ctx,{s,state,name,esc,places,map,photoURL}=api
+export function portal({api,open}){
+ const {s,map,photoURL}=api
  const $=id=>document.getElementById(id)
- const icon=path=>'<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="'+path+'"/></svg>'
- const home=$('campusHome'),grid=$('schools'),input=$('homeSearch'),hero=$('heroPhoto')
- hero.src=photoURL(14)
- const aside=$('campusPanel'),collapse=$('panelToggle')
- function layout(){
-  if(state().view3)api.twin()?.resize()
-  map.draw()
+ const home=$('campusHome'),more=$('others'),menu=$('otherMenu'),directory=$('directory'),find=$('findPlace')
+ $('heroPhoto').src=photoURL(14)
+ $('schools').innerHTML=campusGroups.map(([title,hint,,path],i)=>
+  '<article class="school" data-school="'+i+'" aria-disabled="true"><i><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="'+path+'"/></svg></i><div><b>'+title+'</b><small>'+hint+'</small></div><span class="soon">Coming soon</span></article>'
+ ).join('')
+ function pop(which){
+  for(const [control,panel] of [[more,menu],[find,directory]]){
+   panel.hidden=panel!==which
+   control.setAttribute('aria-expanded',String(!panel.hidden))
+  }
+  if(which===directory){api.refreshPlaces();$('query').focus()}
  }
- function sidebar(show){
-  document.body.classList.toggle('folded',!show);aside.hidden=!show
-  collapse.setAttribute('aria-expanded',String(show))
-  collapse.setAttribute('aria-label',show?'Close sidebar':'Open sidebar');layout()
- }
- collapse.onclick=()=>sidebar(aside.hidden)
- s.reveal=()=>{if(!home.hidden)change(false);else if(aside.hidden)sidebar(true)}
- const mapItems=[...document.querySelectorAll('body > header,body > aside,body > footer,body > nav,#plan,#viewport')]
- function change(visible){
-  home.hidden=!visible
-  document.body.classList.toggle('atHome',visible)
-  for(const e of mapItems)e.inert=visible
-  if(!visible){sidebar(true);collapse.focus({preventScroll:true})}
-  else{home.scrollTop=0;home.focus({preventScroll:true})}
-  try{sessionStorage.setItem('atlasSurface',visible?'home':'map')}catch{}
- }
- function show(){
-  input.value='';cards();change(true)
- }
- function cards(){
-  $('groupDetail').hidden=true;grid.hidden=false
-  const q=input.value.trim().toLowerCase()
-  grid.innerHTML=campusGroups.map(([title,hint,ids,path],i)=>{
-   const values=ids.map(at).filter(Boolean)
-   if(!values.length||![title,hint,...values.flatMap(p=>[p.name,p.alias,p.hindi,p.kn])].join(' ').toLowerCase().includes(q))return ''
-   return '<button class="school" data-school="'+i+'"><i>'+icon(path)+'</i><span><b>'+title+'</b><small>'+hint+'</small></span><em>↗</em></button>'
-  }).join('')||'<p>No directory matches. Try a college, hostel or gate.</p>'
- }
- function detail(i){
-  const [label,,ids]=campusGroups[i],box=$('groupDetail')
-  box.hidden=false;grid.hidden=true
-  box.innerHTML='<button id="allGroups">← All groups</button><h2>'+label+'</h2>'+ids.map(at).filter(Boolean).map(p=>
-   '<article><b>'+esc(name(p))+'</b><div><button data-locate="'+p.id+'">Directions ↗</button>'+(p.kind==='building'?'<button data-levels="'+p.id+'">Floor studio</button>':'')+'</div></article>').join('')+
-   '<p>Directions lead to estimated outdoor approaches. Floor studio opens your saved diagram or an empty workspace.</p>'
-  $('allGroups').onclick=()=>{input.value='';cards()}
-  box.scrollIntoView({block:'nearest'})
- }
- home.onclick=e=>{
+ s.browse=()=>pop(directory)
+ s.dismiss=()=>pop()
+ more.onclick=()=>pop(menu.hidden?menu:null)
+ find.onclick=()=>pop(directory.hidden?directory:null)
+ $('dismissPlaces').onclick=()=>{pop();find.focus()}
+ menu.addEventListener('click',e=>{
   const b=e.target.closest('button')
   if(!b)return
-  const d=b.dataset
-  if(d.school!=null)detail(+d.school)
-  if(d.locate){change(false);api.choose(at(d.locate))}
-  if(d.levels)ctx.floors(at(d.levels))
-  if(d.page)open(d.page)
+  pop()
+  if(b.dataset.open)open(b.dataset.open)
+  if(!document.querySelector('dialog[open]'))more.focus({preventScroll:true})
+ })
+ document.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('#directory,#otherMenu,#findPlace,#others'))pop()
+ })
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&(!menu.hidden||!directory.hidden)){
+   const target=menu.hidden?find:more
+   pop();target.focus()
+  }
+ })
+ const toggle=$('sheetToggle')
+ toggle.onclick=()=>api.expandTrip($('tripContent').hidden)
+ const controls=document.querySelectorAll('body > header,body > aside,body > footer,body > nav,#plan,#viewport,#otherMenu,#directory')
+ function change(visible){
+  pop()
+  home.hidden=!visible
+  document.body.classList.toggle('atHome',visible)
+  for(const e of controls)e.inert=visible
+  if(visible){home.scrollTop=0;home.focus({preventScroll:true})}
+  else{
+   $('routeBar').focus({preventScroll:true})
+   api.twin()?.resize();map.draw()
+  }
+  try{sessionStorage.setItem('atlasSurface',visible?'home':'map')}catch{}
  }
- input.oninput=cards
- $('homeButton').onclick=show
+ s.reveal=()=>{pop();if(!home.hidden)change(false)}
+ $('homeButton').onclick=()=>change(true)
  $('exploreCampus').onclick=()=>change(false)
- $('homeTools').onclick=()=>open()
- $('homeMap').onclick=()=>change(false)
-
  addEventListener('hashchange',()=>{if(location.hash)change(false)})
  let resume=false
  try{resume=performance.getEntriesByType('navigation')[0]?.type==='reload'&&sessionStorage.getItem('atlasSurface')==='map'}catch{}
  const deep=location.hash.length>1||new URLSearchParams(location.search).get('view')==='map'
- if(resume||deep)change(false);else show()
+ change(!(deep||resume))
  const finish=()=>{$('splash13').hidden=true}
  if(deep||resume)finish();else setTimeout(finish,s.reduced?150:950)
- return {change,show}
 }

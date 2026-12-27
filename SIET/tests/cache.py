@@ -10,10 +10,10 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
   p=b.new_page(viewport=dict(width=1024,height=768))
   p.set_default_timeout(30000)
   err=[];p.on('pageerror',lambda e:err.append(str(e)))
-  p.goto('http://127.0.0.1:18784/');p.click('#exploreCampus');p.wait_for_selector('[data-id]')
+  p.goto('http://127.0.0.1:18784/');p.click('#exploreCampus');p.wait_for_selector('[data-id]',state='attached')
   assert p.evaluate('Promise.race([navigator.serviceWorker.ready.then(()=>true),new Promise(r=>setTimeout(()=>r(false),18000))])')
   p.context.set_offline(True)
-  p.reload();p.wait_for_selector('[data-id]')
+  p.reload();p.wait_for_selector('[data-id]',state='attached')
   assert p.locator('[data-id]').count()==28
   assert p.evaluate("Promise.all(Array.from({length:25},(_,i)=>i+1).filter(i=>![11,24].includes(i)).map(i=>fetch('/photos/-'+String(i).padStart(2,'0')+'.jpg').then(r=>r.ok))).then(rs=>rs.every(Boolean))")
   assert not err,err

@@ -18,13 +18,12 @@
 </section>
 <section id="campusHome" tabindex="-1" hidden aria-label="Campus dashboard">
  <div class="homeWrap">
-  <div class="brandRow"><span class="crest">S</span><div><b>Shridevi</b><small>Group of Institutions</small></div><button id="homeMap">Map</button><button id="homeTools">Tools</button></div>
+  <div class="brandRow"><span class="crest">S</span><div><b>Shridevi</b><small>Group of Institutions</small></div><span class="edition">Campus Atlas</span></div>
   <section class="hero13"><img alt="" id="heroPhoto"><div><small>TUMAKURU &nbsp; / &nbsp; CAMPUS ATLAS</small>
    <h1>Welcome to<br>Shridevi</h1><p>28 places across one campus.</p><button id="exploreCampus">Explore campus <span>↗</span></button></div>
   </section>
-  <div class="homeTabs"><button data-page="guide13">Ask Atlas</button><button data-page="journeys">My routes</button><button data-page="learn13">Study planner</button><button data-page="quest13">Passport</button></div>
-  <div class="directoryRow"><h2>Campus directory</h2><input type="search" placeholder="Find a college or place" aria-label="Find a college or place" id="homeSearch"></div>
-  <div id="schools"></div><section id="groupDetail" hidden></section>
+  <div class="directoryRow"><h2>Campus directory</h2><span>Building guides</span></div>
+  <div id="schools"></div>
   <div class="homeEnd">Shridevi Group of Institutions &nbsp; · &nbsp; Campus Atlas V13</div>
  </div>
 </section>
@@ -35,15 +34,33 @@
  <div id="worldtools"><button id="foot">Walk</button><small id="hint">Drag to orbit · Scroll to zoom</small></div>
  <div id="pad"><button data-move="a">←</button><button data-move="w">↑</button><button data-move="s">↓</button><button data-move="d">→</button></div>
 </section>
-<header><button id="homeButton" aria-label="Campus dashboard">⌂</button><button id="panelToggle" aria-expanded="true" aria-controls="campusPanel" aria-label="Close sidebar">☰</button><b><i>◆</i> SIET <span> / </span> <span data-t>Campus Atlas</span> <small>V13</small></b><button id="lang">ಕನ್ನಡ</button><button id="opts" data-t>Settings</button></header>
-<aside id="campusPanel">
- <div class="row"><button id="tools" aria-label="Campus tools">Tools</button><input type="search" id="query" aria-label="Search places" placeholder="Search places"><button id="clear" aria-label="All places">×</button></div>
- <div id="status" role="status">Loading campus…</div>
- <section id="gpsHelp" hidden aria-label="GPS"><p id="gpsDetail" aria-live="polite"></p><button id="retryGPS" data-t>Retry GPS</button></section>
- <main></main>
+<header id="routeBar" tabindex="-1" aria-label="Campus navigation">
+ <button id="homeButton" aria-label="Campus dashboard" title="Campus dashboard"><span class="monogram">S</span><span>Shridevi<small>Campus Atlas</small></span></button>
+ <label class="pick startPoint"><span data-t>From</span><select id="from"></select></label>
+ <div class="pick endPoint"><label for="to" data-t>To</label><select id="to"></select><button id="findPlace" title="Search places" aria-label="Search places" aria-controls="directory" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button></div>
+ <label class="pick travel"><span>Mode</span><select id="mode"></select></label>
+ <div class="pick camera"><span>View</span><button id="view" title="Switch to 2D" aria-label="Switch to 2D">3D</button><span id="flatOnly" hidden>2D</span></div>
+ <button id="others" aria-controls="otherMenu" aria-expanded="false">More <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+</header>
+<section id="otherMenu" aria-label="More options" hidden>
+ <button id="tools" aria-label="Campus tools">Tools</button>
+ <button data-open="journeys">My routes</button><button data-open="guide13">Ask Atlas</button>
+ <button data-open="field13">GPS &amp; checkpoints</button>
+ <button data-open="look">Appearance &amp; language</button>
+ <button id="lang">Kannada</button><button id="opts" data-t>Settings</button>
+ <button id="reportMenu" data-t>Report an issue</button>
+</section>
+<section id="directory" aria-label="Find a destination" hidden>
+ <div class="row"><input type="search" id="query" aria-label="Search places" placeholder="Search places"><button id="clear" aria-label="All places">↺</button><button id="dismissPlaces" aria-label="Close search">×</button></div>
+ <div id="hits"></div>
+</section>
+<aside id="campusPanel" aria-label="Trip">
+ <div id="tripHead"><div id="status" role="status">Loading campus…</div><button id="sheetToggle" aria-controls="tripContent" aria-expanded="true" hidden>Minimise</button><button id="endRoute" aria-label="Clear destination" title="Clear destination" hidden>×</button></div>
+ <div id="tripContent"><section id="gpsHelp" hidden aria-label="GPS"><p id="gpsDetail" aria-live="polite"></p><button id="retryGPS" data-t>Retry GPS</button></section>
+ <main></main></div>
 </aside>
-<nav>
- <button id="view">2D</button><button aria-label="Fit campus" id="reset">⛶</button>
+<nav aria-label="Map controls">
+ <button aria-label="Fit campus" id="reset"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V3h4m6 0h4v4m0 6v4h-4m-6 0H3v-4"/></svg></button>
  <button aria-label="Zoom in" id="plus">+</button><button aria-label="Zoom out" id="minus">−</button>
  <button aria-label="Rotate" id="rotate">↻</button><button aria-label="Face north" id="compass"><span id="north">↑ N</span></button><button id="recenter" aria-label="Center on location" hidden>◎</button><button id="gps" aria-pressed="false">GPS</button>
 </nav>

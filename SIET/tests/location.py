@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as w:
  p.add_init_script("""Object.defineProperty(navigator,"geolocation",{value:{watchPosition(ok,no){window.fix=ok;window.fail=no;return 1},clearWatch(){window.cleared=true}}})""")
  html=Path(tmp)/'siet.html'
  subprocess.run(['node','standalone.mjs',str(html)],check=True)
- p.goto(html.as_uri());p.click('#exploreCampus');p.wait_for_selector('[data-id]')
+ p.goto(html.as_uri());p.click('#exploreCampus');p.wait_for_selector('[data-id]',state='attached')
  def fix(x,y,acc=4):
   p.evaluate("([x,y,acc])=>fix({coords:{latitude:13.378-y/110635,longitude:77.092+x/108320,accuracy:acc},timestamp:Date.now()})",[x,y,acc])
  def status(s):
@@ -41,12 +41,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as w:
    p.locator('#go').evaluate('el=>el.click()')
    fix(*g['path'][-1]);status('Near estimated entrance')
  print('PASS 30 simulated GPS arrivals, including every secondary door')
- p.click('#clear');p.fill('#query','engg');p.click('[data-id="8"]')
+ (p.is_visible('#query') or p.click('#findPlace'));p.click('#clear');p.fill('#query','engg');(p.is_visible('#query') or p.click('#findPlace'));p.click('[data-id="8"]')
  fix(760,200);p.select_option('#gate','0');p.select_option('#mode','car');p.click('#go')
  fix(*d['places'][4]['gates'][0]['path'][-1]);status('Parking reached')
  fix(520,300);status('Near estimated entrance')
  p.click('#gps');assert p.evaluate('cleared');status('GPS off')
- p.click('#clear');p.select_option('#category','gate');assert p.locator('[data-id]').count()==2
+ (p.is_visible('#query') or p.click('#findPlace'));p.click('#clear');p.select_option('#category','gate');assert p.locator('[data-id]').count()==2
  p.fill('#query','medical college');p.keyboard.press('Enter')
  assert p.locator('#gate option').count()==3
  p.tap('[data-photo="14"]');assert p.locator('#viewer img').evaluate('async el=>{await el.decode();return el.naturalWidth>0}')

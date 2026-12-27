@@ -16,7 +16,7 @@ export function campusTools(api){
  user=read()
  function save(){if(guest)return;try{localStorage.setItem(key,JSON.stringify(user))}catch{notice('Browser storage blocked. Changes last until reload.')}}
  const L=(en,kn,hi)=>state().kn?kn:state().hi?hi:en
- const links={place:['Place & QR','ಸ್ಥಳ ಮತ್ತು ಕ್ಯೂಆರ್','स्थान और QR'],near:['Nearby','ಹತ್ತಿರ','आसपास'],ask:['Ask Atlas','ಪ್ರಶ್ನೆ ಕೇಳಿ','एटलस से पूछें'],trip:['Plan stops','ಪ್ರಯಾಣ','यात्रा योजना'],drive:['Parking','ಪಾರ್ಕಿಂಗ್','पार्किंग'],guide:['Campus tour','ಪರಿಸರ ಪ್ರವಾಸ','परिसर भ्रमण'],scan:['Scan QR','ಸ್ಕ್ಯಾನ್ ಮಾಡಿ','QR स्कैन'],ar:['Camera guide','ಕ್ಯಾಮೆರಾ','कैमरा'],student:['My day','ನನ್ನ ದಿನ','मेरा दिन'],saved:['Saved places','ಉಳಿಸಿದ ಸ್ಥಳ','सहेजे स्थान'],hostel:['Hostels','ವಸತಿ ನಿಲಯ','छात्रावास'],floors:['Floor studio','ಮಹಡಿಗಳು','मंज़िलें'],board:['Notice board','ಸೂಚನೆಗಳು','सूचनाएँ'],safety:['Safety & help','ಸಹಾಯ','सहायता'],location:['Share location','ಸ್ಥಳ ಹಂಚಿಕೆ','स्थान साझा करें'],look:['Map & language','ನಕ್ಷೆ ಮತ್ತು ಭಾಷೆ','मानचित्र और भाषा'],sim:['Route simulator','ಮಾರ್ಗ ಮಾದರಿ','मार्ग मॉडल'],site:['Campus services','ಸೇವೆಗಳು','सेवाएँ']}
+ const links={place:['Place & QR','ಸ್ಥಳ ಮತ್ತು ಕ್ಯೂಆರ್','स्थान और QR'],near:['Nearby','ಹತ್ತಿರ','आसपास'],ask:['Classic search','ಪ್ರಶ್ನೆ ಕೇಳಿ','एटलस से पूछें'],trip:['Plan stops','ಪ್ರಯಾಣ','यात्रा योजना'],drive:['Parking','ಪಾರ್ಕಿಂಗ್','पार्किंग'],guide:['Campus tour','ಪರಿಸರ ಪ್ರವಾಸ','परिसर भ्रमण'],scan:['Scan QR','ಸ್ಕ್ಯಾನ್ ಮಾಡಿ','QR स्कैन'],ar:['Camera guide','ಕ್ಯಾಮೆರಾ','कैमरा'],student:['My day','ನನ್ನ ದಿನ','मेरा दिन'],saved:['Saved places','ಉಳಿಸಿದ ಸ್ಥಳ','सहेजे स्थान'],hostel:['Hostels','ವಸತಿ ನಿಲಯ','छात्रावास'],floors:['Floor studio','ಮಹಡಿಗಳು','मंज़िलें'],board:['Notice board','ಸೂಚನೆಗಳು','सूचनाएँ'],safety:['Safety & help','ಸಹಾಯ','सहायता'],location:['Share location','ಸ್ಥಳ ಹಂಚಿಕೆ','स्थान साझा करें'],look:['Map & language','ನಕ್ಷೆ ಮತ್ತು ಭಾಷೆ','मानचित्र और भाषा'],sim:['Route simulator','ಮಾರ್ಗ ಮಾದರಿ','मार्ग मॉडल'],site:['Campus services','ಸೇವೆಗಳು','सेवाएँ']}
  Object.assign(links,{signals:['GPS & trips','ಜಿಪಿಎಸ್ ಮತ್ತು ಪ್ರಯಾಣ','GPS और यात्रा'],display:['3D controls','3D ನಿಯಂತ್ರಣ','3D नियंत्रण'],shareRoute:['Share route','ಮಾರ್ಗ ಹಂಚಿ','मार्ग साझा करें'],backup:['App & backup','ಆ್ಯಪ್ ಮತ್ತು ನಕಲು','ऐप और बैकअप'],pinMap:['Drop a pin','ಗುರುತು ಇರಿಸಿ','पिन लगाएँ'],insights:['My activity','ನನ್ನ ಚಟುವಟಿಕೆ','मेरी गतिविधि']})
  const title=id=>L(...links[id])
  const icons=['⌖','◎','?','⇢','P','◈','▦','◉','◷','☆','⌂','▤','☷','+','↗','◐','▷','≡','◌','◫','↗','⇩','⊕','◴']
@@ -45,6 +45,7 @@ export function campusTools(api){
  }
  const actions={}
  function open(tab='home'){
+ s.dismiss?.();hub.classList.toggle('library',tab==='home')
  cleanupNow()
  hub.innerHTML='<div class="hubTop">'+(tab==='home'?'<small>SIET &nbsp; / &nbsp; V13</small>':btn('back','‹ '+L('Tools','ಸಾಧನ','साधन')))+btn('close','×','dismiss')+'</div><h2>'+(tab==='home'?L('Campus tools','ಪರಿಸರ ಸಾಧನಗಳು','परिसर साधन'):title(tab))+'</h2><div id="content"></div><output role="status" id="toolStatus"></output>'
  if(!hub.open)hub.showModal()
@@ -53,9 +54,15 @@ export function campusTools(api){
  hub.querySelector('.dismiss').setAttribute('aria-label',L('Close','ಮುಚ್ಚಿ','बंद करें'))
  const content=$('#content')
  if(tab==='home'){
- content.innerHTML='<div class="stack">'+btn('place',s.dest?name(s.dest)+' · QR ↗':L('Find a destination','ಸ್ಥಳ ಹುಡುಕಿ','स्थान खोजें'),'selected')+btn('look','English · ಕನ್ನಡ · हिन्दी')+'</div>'+
+ content.innerHTML='<input id="toolSearch" type="search" placeholder="Find a tool" aria-label="Find a tool"><div id="toolMatches" hidden></div><div id="toolGroups"><div class="stack">'+btn('place',s.dest?name(s.dest)+' · QR ↗':L('Find a destination','ಸ್ಥಳ ಹುಡುಕಿ','स्थान खोजें'),'selected')+btn('look',L('Display & language','ಭಾಷೆ','भाषा'))+'</div>'+
  next.home()+suite.home()+[0,8,14].map((start,i)=>'<h3>'+[L('Explore','ಅನ್ವೇಷಿಸಿ','खोजें'),L('Campus life','ವಿದ್ಯಾರ್ಥಿ ಜೀವನ','छात्र जीवन'),L('Utilities','ಸೌಲಭ್ಯಗಳು','सुविधाएँ')][i]+'</h3><div class="tiles">'+Object.keys(links).slice(start,[8,14,24][i]).map((id,j)=>'<button data-do="'+id+'"><i>'+icons[start+j]+'</i>'+title(id)+'</button>').join('')+'</div>').join('')+
- note((guest?'Guest · ':user.profile?user.profile+' · ':'')+(hosted?'Campus server':'Standalone')+' · '+places.length+' places · '+data.closed.length+' road closures')
+ note((guest?'Guest · ':user.profile?user.profile+' · ':'')+(hosted?'Campus server':'Standalone')+' · '+places.length+' places · '+data.closed.length+' road closures')+'</div>'
+ $('#toolSearch').oninput=e=>{
+  const q=e.target.value.trim().toLowerCase(),results=$('#toolMatches')
+  results.hidden=!q;$('#toolGroups').hidden=!!q
+  const hits=Object.keys(links).filter(k=>links[k].some(n=>n.toLowerCase().includes(q)))
+  results.innerHTML=hits.map(k=>btn(k,title(k),'item')).join('')||note(api.t('No results'))
+ }
  }else Promise.resolve(pages[tab](content)).catch(e=>notice(e.message))
  }
  $('#tools').onclick=()=>open()
@@ -249,7 +256,7 @@ export function campusTools(api){
  if(!group.length)return
  let bar=document.createElement('div');bar.id='legBar'
  bar.innerHTML=btn('route','Leg '+(tripIndex+1)+' / '+group.length)+(tripIndex<group.length-1?btn('next','Next →'):'')+btn('end','End')
- $('aside').insertBefore(bar,$('main'));bar.onclick=e=>{
+ $('#tripContent').insertBefore(bar,$('main'));bar.onclick=e=>{
  let a=e.target.dataset.do
  if(a==='route')open('trip')
  if(a==='next')actions.stage(tripIndex+1)
