@@ -24,7 +24,7 @@ assert.equal(fountain.children[0].count,5)
 state.hidden.add('road')
 frame(0,true)
 const people=actors.children.filter(p=>p.visible).length
-const vehicles=actors.children.length-people
+const vehicles=actors.children.filter(p=>!p.userData.walker).length
 assert(vehicles>0 && people>0)
 frame(1,false)
 assert(!actors.visible && !fountain.children[0].visible)

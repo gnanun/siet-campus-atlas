@@ -1,6 +1,6 @@
 # SIET Campus Atlas
 
-Interactive 2D and 3D campus guide for SIET, Tumakuru. V12 builds on the V11 field-test release. Its outdoor routing network covers 28 public destinations and the Engineering and Medical entrances.
+Interactive 2D and 3D campus guide for SIET, Tumakuru. V13 opens with the Shridevi Group of Institutions dashboard. Its outdoor routing network covers 28 public destinations and the Engineering and Medical entrances.
 
 ## Live campus guide
 
@@ -9,6 +9,10 @@ Interactive 2D and 3D campus guide for SIET, Tumakuru. V12 builds on the V11 fie
 The [publishing workflow](https://github.com/gnanun/siet-campus-atlas/actions/workflows/standalone.yml) runs on each push to `main`. It tests the app, rebuilds the standalone HTML and uploads the verified `index.html`, install manifest, icons and offline worker to GitHub Pages. After deployment it fetches the HTTPS page and compares its checksum with the build. A failed build stops before publication. You can retry from the Actions tab.
 
 The full repository and its history are public. The live page includes the photos and campus map. It does not run the Node server, staff dashboard or shared data services. Use the direct link in a browser and allow location when prompted. When an update is ready, finish your trip before reloading.
+
+## V13
+
+[Browse V13 features and field limitations](SIET/docs/V13.md). Choose **Explore campus** or find an institution and select **Directions** or **Floor studio**. The menu button toggles the map sidebar. The home button returns to the directory. [Go straight to the map](https://gnanun.github.io/siet-campus-atlas/?view=map).
 
 ## V12
 
@@ -20,7 +24,7 @@ The full repository and its history are public. The live page includes the photo
 
 ## Get the current build
 
-- [SIET-V12.html](html/SIET-V12.html) or [all versioned standalone pages](html/). Select **Download raw file** on the file page.
+- [SIET-V13.html](html/SIET-V13.html) or [all versioned standalone pages](html/). Select **Download raw file** on the file page.
 - [Complete source ZIP from main](https://github.com/gnanun/siet-campus-atlas/archive/refs/heads/main.zip). GitHub packages the current branch, including the HTML archive.
 - [Build status](https://github.com/gnanun/siet-campus-atlas/actions/workflows/standalone.yml). After a direct push, wait for the green check before downloading. A failed build leaves the last generated pages in place.
 
@@ -50,6 +54,7 @@ node tests/indoor-graph.mjs
 node tests/v11.mjs
 node tests/animation.mjs
 node tests/v12.mjs
+node tests/v13.mjs
 cd ..
 node scripts/sync.mjs
 node scripts/sync.mjs --check

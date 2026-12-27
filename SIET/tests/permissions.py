@@ -14,7 +14,7 @@ with sync_playwright() as w:
   p.on('pageerror',lambda e:errors.append(str(e)))
   if url.startswith('http'):
    p.route('**/*',lambda r:r.fulfill(path=html,content_type='text/html',headers=headers or {}))
-  p.goto(url);p.wait_for_selector('[data-id]')
+  p.goto(url);p.click('#exploreCampus');p.wait_for_selector('[data-id]')
   assert p.is_visible('#gps') and p.locator('#gps').evaluate('el=>el.getBoundingClientRect().bottom<el.parentElement.getBoundingClientRect().bottom+1')
   return ctx,p
  b=w.chromium.launch(executable_path=os.getenv('CHROME','/usr/bin/chromium'),args=['--no-sandbox','--disable-webgl'])

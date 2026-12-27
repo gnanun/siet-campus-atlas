@@ -13,7 +13,7 @@ with sync_playwright() as pw:
  p.on('dialog',lambda d:d.accept() if accept[0] else d.dismiss())
  p.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok,no){window.gpsFix=ok;window.gpsFail=no;return 1},clearWatch(){}}})
  window.locate=(x,y,accuracy=4,speed=null)=>gpsFix({coords:{latitude:13.378-y/110635,longitude:77.092+x/108320,accuracy,speed},timestamp:Date.now()})""")
- p.goto(html.as_uri());p.wait_for_selector('[data-id]')
+ p.goto(html.as_uri());p.click('#exploreCampus');p.wait_for_selector('[data-id]')
  def loc(x,y,a=4,v=None):
   p.evaluate('a=>locate(...a)',[x,y,a,v])
  def click(id):p.click('#'+id)

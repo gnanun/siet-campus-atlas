@@ -13,7 +13,7 @@ with sync_playwright() as pw:
  window.locate=(x,y,accuracy=4,speed=null)=>fix({coords:{latitude:13.378-y/110635,longitude:77.092+x/108320,accuracy,speed},timestamp:Date.now()})
  window.SpeechRecognition=class {start(){this.onresult({results:[[{transcript:'canteen'}]]})}abort(){}}
  Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{const c=document.createElement('canvas');c.width=c.height=90;c.getContext('2d').fillRect(0,0,50,50);return c.captureStream(5)}}})""")
- p.goto(Path(sys.argv[1]).resolve().as_uri());p.wait_for_selector('[data-id]')
+ p.goto(Path(sys.argv[1]).resolve().as_uri());p.click('#exploreCampus');p.wait_for_selector('[data-id]')
  def click(selector):p.locator(selector).first.evaluate('el=>el.click()')
  def do(a):click('[data-do="'+a+'"]')
  def tab(a):

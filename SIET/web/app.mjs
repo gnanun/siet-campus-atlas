@@ -53,6 +53,7 @@ const photoURL=n=>{
  return pack?.photos[file]||'/photos/'+file
 }
 function switchWorld(on){
+ s.reveal?.()
  let pose=view3?twin.pose():overview.pose()
  closeTour()
  view3=!!on&&!!twin
@@ -124,7 +125,7 @@ function setStatus(x){
  }
  $('#status').textContent=t(x)
 }
-function stop(){monitor.reset();s.paused=false;recover=false;zoomTurn='';s.guiding=false;handoff.reset();pendingWalk=false;closeTour();s.completed=null;active=false;progress=bad=0;last='';$('#turn').hidden=true;hapticKey='';window.speechSynthesis?.cancel()}
+function stop(){if(active)tools?.next.finish();monitor.reset();s.paused=false;recover=false;zoomTurn='';s.guiding=false;handoff.reset();pendingWalk=false;closeTour();s.completed=null;active=false;progress=bad=0;last='';$('#turn').hidden=true;hapticKey='';window.speechSynthesis?.cancel()}
 function list(){
  s.dropPin=null;s.alternatives=[]
  if(statusReached||status==='GPS required for live progress'){statusReached=false;setStatus(from!=='gps'?'Manual preview':s.loc?'GPS':'Select a destination')}
@@ -281,6 +282,7 @@ function exitPanel(){
  return '<section id="exitBox"><label>'+header+' '+summary+'<select id="exitChoice">'+options(items,exitStart?.choice||'')+'</select></label>'+(note?'<p>'+note+'</p>':'')+'</section>'
 }
 function choose(p){
+ s.reveal?.()
  if(document.body.classList.contains('needsUpdate'))return
  if(!p||p.restricted||['road','boundary'].includes(p.kind))return
  if(tools?.door()&&tools.door().id!==p.id)tools.clearDoor()
@@ -402,6 +404,7 @@ function render(){
  }
 }
 function begin(){
+ s.reveal?.()
  if(exitStart)return
  closeTour()
  requested=false
@@ -409,6 +412,7 @@ function begin(){
  if(from==='gps'&&(!s.loc||Date.now()-lastFix>25000)){requested=true;track();return}
  if(from==='gps'&&!confirm(t(mode==='chair'?'Unverified wheelchair route. Ramps, steps, slopes and kerbs have not been surveyed.':'Route includes estimates. Confirm access on site.')))return
  if(from==='gps'){returnPoint=[...s.path[0]];monitor.remember(returnPoint);monitor.lock(s.stayAwake)}
+ if(from==='gps')tools.next.start()
  tools.suite.log();active=true;s.guiding=true;map.draw();fitRoute();render();if(from==='gps')$('aside').scrollTop=0;if(!pack&&navigator.onLine!==false)post('count',{id:s.dest.id}).catch(()=>{})
  if(from!=='gps')setStatus('GPS required for live progress')
 }
@@ -462,7 +466,7 @@ function steps(done=progress,preview=false,silent=false){
  if(s.landmarks){const original=msg;msg=item=>original(item)+esc(tools.landmark(along(s.path,item[0])))}
  $('#steps').innerHTML='<progress max="1" value="'+done/length(s.path)+'"></progress><b>'+measure(rem)+' · '+duration(minutes(s.path,index,done))+(exitStart?'':' · '+t('Arrival')+' '+new Date(Date.now()+minutes(s.path,index,done)*60000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))+'</b><p>'+t('Upcoming turns')+'<br>'+up.map(msg).join('<br>')+'</p>'
  if(active&&!preview){
-  monitor.update(rem,length(s.path),minutes(s.path,index,done),!s.paused&&from==='gps')
+  tools?.next.step(done,up[0]);monitor.update(rem,length(s.path),minutes(s.path,index,done),!s.paused&&from==='gps')
   if(s.paused){monitor.hold();$('#turn').hidden=true;return}
   if(from==='gps'&&s.autoZoom&&up.length&&up[0][0]-done<24&&zoomTurn!==String(up[0][0])&&!s.reduced&&s.loc){
    zoomTurn=String(up[0][0]);map.fit([s.loc,along(s.path,Math.min(length(s.path),done+34))])
@@ -471,7 +475,7 @@ function steps(done=progress,preview=false,silent=false){
  if((!active&&!preview)||!up.length)return
  $('#turn').hidden=false;$('#turn').textContent=msg(up[0])
  if(preview||silent)return
- let key=up[0].join('/')+(up[0][0]-done<20)
+ let key=up[0].join('/')+(up[0][0]-done<(s.v13?.adaptive?(leg?43:13):20))
  if(s.buzz&&key!==hapticKey&&from==='gps'){navigator.vibrate?.([60,45,60]);hapticKey=key}
  if(voice&&key!==last&&window.speechSynthesis){let utter=new SpeechSynthesisUtterance(msg(up[0]).replace(' m',kn?' ಮೀಟರ್':' metres'));utter.rate=s.v12?.rate??1;utter.volume=s.v12?.volume??1;utter.lang=hi?'hi-IN':kn?'kn-IN':'en-IN';speechSynthesis.speak(utter);last=key}
 }
@@ -492,7 +496,7 @@ function showHelp(code){
  text.push(msg('Open the campus page directly in a browser. If still blocked, the site owner must allow geolocation.','ನಕ್ಷೆಯನ್ನು ನೇರವಾಗಿ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ತೆರೆಯಿರಿ. ಇನ್ನೂ ಸಮಸ್ಯೆ ಇದ್ದರೆ ಸೈಟ್ ನಿರ್ವಾಹಕರು ಸ್ಥಳಕ್ಕೆ ಅನುಮತಿ ನೀಡಬೇಕು.'))
  }
  if(code==='insecure'||(['denied','unavailable'].includes(code)&&localFile)){
- text.push(localFile?msg('This is a local file. If no prompt appears, open the HTTPS version or run it on localhost on this device.','ಇದು ಸ್ಥಳೀಯ ಫೈಲ್. ಅನುಮತಿ ಕೇಳದಿದ್ದರೆ HTTPS ಅಥವಾ ಈ ಸಾಧನದ localhost ಬಳಸಿ.'):msg('Open V12 over HTTPS or localhost on this device. A plain HTTP link to another computer cannot request location.','ಈ ಸಾಧನದಲ್ಲಿ HTTPS ಅಥವಾ localhost ಬಳಸಿ. ಬೇರೆ ಕಂಪ್ಯೂಟರಿನ HTTP ವಿಳಾಸದಲ್ಲಿ ಸ್ಥಳ ಸಿಗುವುದಿಲ್ಲ.'))
+ text.push(localFile?msg('This is a local file. If no prompt appears, open the HTTPS version or run it on localhost on this device.','ಇದು ಸ್ಥಳೀಯ ಫೈಲ್. ಅನುಮತಿ ಕೇಳದಿದ್ದರೆ HTTPS ಅಥವಾ ಈ ಸಾಧನದ localhost ಬಳಸಿ.'):msg('Open V13 over HTTPS or localhost on this device. A plain HTTP link to another computer cannot request location.','ಈ ಸಾಧನದಲ್ಲಿ HTTPS ಅಥವಾ localhost ಬಳಸಿ. ಬೇರೆ ಕಂಪ್ಯೂಟರಿನ HTTP ವಿಳಾಸದಲ್ಲಿ ಸ್ಥಳ ಸಿಗುವುದಿಲ್ಲ.'))
  }
  if(['denied','unavailable','timeout','weak','stale'].includes(code)){
  if(android)text.push(msg('Turn on Location. In Android, allow your browser to use precise location while using the app.','ಸ್ಥಳ ಆನ್ ಮಾಡಿ. ಆ್ಯಪ್ ಬಳಸುವಾಗ ಬ್ರೌಸರ್‌ಗೆ ನಿಖರ ಸ್ಥಳದ ಅನುಮತಿ ನೀಡಿ.'))
@@ -563,6 +567,7 @@ function track(focus=false){
  const filtered=p.map((v,i)=>v*(1-w)+priorFix.p[i]*w)
  if(clearLine(p,filtered,data)&&canStartHere(data,p,accuracy,parked?'walk':mode,strict)&&canStartHere(data,filtered,accuracy,parked?'walk':mode,strict))p=filtered
  }
+ tools?.next.boundary(p,accuracy)
  if(!inside(p,data.places.find(p=>p.kind==='boundary').pts))return lost('Outside campus','outside')
  const first=!s.position
  priorFix={p,at:timestamp,a:accuracy};s.position=p;s.accuracy=accuracy;lastFix=timestamp;$('#recenter').hidden=false
@@ -571,6 +576,7 @@ function track(focus=false){
  if(focusNext||(first&&!active&&(!s.dest||accuracy>25||!reachable))){
  focusNext=false;closeTour();map.fit([p])
  }
+ if(!s.paused)tools?.next.observe(p,timestamp,accuracy)
  if(!s.paused)field.observe(p,timestamp,accuracy,active)
  if(active&&!s.paused&&s.v12?.spin&&field.state.heading!=null&&!s.reduced&&accuracy<=16)map.heading(field.state.heading)
  if(accuracy>25)return lost('Weak GPS','weak',true)
@@ -602,7 +608,7 @@ function track(focus=false){
   if(next.paths.length){index=0;plan();active=true;monitor.lock(s.stayAwake);render();fitRoute();setStatus('GPS restored')}
   else{setStatus('No connected route');return}
  }
- if(!leg?.walk.length&&dist(p,route.b.point)<5&&coords.accuracy<=6&&clearLine(p,route.b.point,data)){
+ if(!leg?.walk.length&&dist(p,route.b.point)<(s.v13?.arrival||5)&&coords.accuracy<=6&&clearLine(p,route.b.point,data)){
  finishTrip();return
  }
  if(s.path.length<2||length(s.path)<=1){
@@ -612,7 +618,7 @@ function track(focus=false){
  let es=edges([leg?leg.drive:s.path]),near=snap(p,es)
  if(near.d>Math.max(10,coords.accuracy)||!clearLine(p,near.point,data)){
  field.advance(progress,progress,s.path,true)
- if(++bad>=2){monitor.deviation(s.dest,near.d);index=0;plan();setStatus('Route changed');if(s.path&&length(s.path)>1){active=true;monitor.lock(s.stayAwake);render();fitRoute()}}
+ if(++bad>=2){tools?.next.off();monitor.deviation(s.dest,near.d);index=0;plan();setStatus('Route changed');if(s.path&&length(s.path)>1){active=true;monitor.lock(s.stayAwake);render();fitRoute()}}
  return
  }
  bad=0
@@ -682,17 +688,17 @@ btn('reset',map.home);btn('gps',()=>{
 })
 q.oninput=()=>{category='';list()};q.onkeydown=e=>{if(e.key==='Enter')$('.item')?.click()}
 list();setStatus('Select a destination')
-tools=campusTools({field,twin:()=>twin,pickPath:i=>{if(route?.paths[i]&&i!==index){index=i;plan();fitRoute()}},data,places,s,esc,name,options,post,pack,map,choose,photoURL,view:on=>switchWorld(on),
+tools=campusTools({field,pinAt:point=>{s.reveal?.();switchWorld(false);setPin(point)},twin:()=>twin,pickPath:i=>{if(route?.paths[i]&&i!==index){index=i;plan();fitRoute()}},data,places,s,esc,name,options,post,pack,map,choose,photoURL,view:on=>switchWorld(on),
  state:()=>({from,mode,strict,active,watch,lastFix,origin:origin(),kn,hi,leg,route,index,view3,progress}),
  language:lang=>{hi=lang==='hi';kn=lang==='kn';refreshLanguage($('#issue')?.open)},
- locate:()=>{if(from!=='gps'){from='gps';if(s.dest)plan()}if(watch==null)track(true)},
+ locate:()=>{s.reveal?.();if(from!=='gps'){from='gps';if(s.dest)plan()}if(watch==null)track(true)},
  preview:()=>{if(s.path&&$('#steps'))tour()},
  manual:openRoute,t,
  liveRoute:(b,m)=>{from='gps';mode=m;choose(b);if(watch==null)track()},
  pin:()=>{switchWorld(false);s.dropPin=setPin;setStatus('Tap the map near a path')},
  fly:()=>{if(!twin||s.reduced)return false;switchWorld(true);twin.flyover();return true},
  monitor,settingsKey:prefsKey,languageCode:()=>hi?'hi':kn?'kn':'en',
- startAt:p=>{stopTracking();from=String(p.id);category='';list();setStatus('Select a destination')},
+ startAt:p=>{s.reveal?.();stopTracking();from=String(p.id);category='';list();setStatus('Select a destination')},
  reset:()=>{$('#clear').click()},searchText:text=>{q.value=text;q.dispatchEvent(new Event('input'))},
  runTrip:(a,b)=>journey(data,a,b,strict,'walk'),
  refresh:()=>{if(s.dest){plan();fitRoute()}else list()},
@@ -711,4 +717,4 @@ monitor.attach(tools)
 if(!pack&&navigator.onLine!==false)post('count',{}).catch(()=>{})
 if(!pack&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
 }
-start().catch(e=>{console.error(e);document.getElementById('status').textContent='Unable to open campus · Reload to retry / ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ'})
+start().catch(e=>{console.error(e);document.getElementById('splash13').hidden=true;document.getElementById('status').textContent='Unable to open campus · Reload to retry / ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ'})

@@ -1,8 +1,9 @@
-# SIET Campus Atlas V12
+# SIET Campus Atlas V13
 27 December 2026 · Field-test build
 
-Open **index.html** at the top level of the ZIP. **Tools** beside the search bar opens the visitor workspace. The existing map, 28 public places, two perimeter gates, 23 photos, five routing modes, settings and manual starts are available from the original controls.
+Open **index.html** at the top level of the ZIP. Select **Explore campus**. **Tools** beside the search bar opens the visitor workspace. The existing map, 28 public places, two perimeter gates, 23 photos, five routing modes, settings and manual starts are available from the original controls.
 
+- [V13 features and testing](docs/V13.md) covers the institutions dashboard, 100 additions and field limitations.
 - [V12 changes and testing](docs/V12.md) covers the 100-item upgrade and field limitations.
 - [V11 features and checks](docs/V11.md) covers navigation, the campus simulation, floor tools, language options and offline access.
 - [V10 feature guide](docs/V10-features.md) lists the 62 requested items, limitations, and Floor studio.

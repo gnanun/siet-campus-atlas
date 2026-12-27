@@ -22,7 +22,7 @@ with sync_playwright() as w:
  })()""")
  p.on("console",lambda msg:print(msg.text[:450]) if msg.type in ("warning","error") and "GPU stall" not in msg.text else None)
  p.context.set_offline(True)
- p.goto(Path(sys.argv[1]).resolve().as_uri());p.wait_for_selector('body.virtual .placeTag:not([hidden])')
+ p.goto(Path(sys.argv[1]).resolve().as_uri());p.click('#exploreCampus');p.wait_for_selector('body.virtual .placeTag:not([hidden])')
  def sample(name):
   p.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))')
   print(name,p.evaluate('window.frame'),flush=True)

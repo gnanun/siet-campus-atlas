@@ -1,3 +1,4 @@
+import {permittedLink,edit13} from './design.mjs'
 import {floorExtensions,indoorMeasure} from './studio.mjs'
 import {levelView,components} from './levels.mjs'
 // Plans are independent of the outdoor KML and never inferred from model heights.
@@ -9,6 +10,7 @@ export function floorPath(plan,a,b,liftOnly=false){
  for(const pair of plan.links)if(pair.includes(last)){
  const to=pair.find(x=>x!==last)
  const src=plan.nodes[last],dst=plan.nodes[to]
+ if(dst&&!permittedLink(plan,src,dst))continue
  if(dst&&src.kind==='Stairs'&&((src.dir==='Up'&&dst.floor<src.floor)||(src.dir==='Down'&&dst.floor>src.floor)))continue
  if(to==null||seen.has(to)||liftOnly&&plan.nodes[to].kind==='Stairs')continue
  seen.add(to);queue.push([...path,to])
@@ -23,7 +25,7 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
  const past=[],future=[],backgrounds=new Map()
  let repaint,checkpoint='',drawing=false,sceneMode=false,spacing=1.5,linkStart=null,playToken=0
  function load(){
- tools.mode=tools.first=null;past.length=future.length=0;linkStart=null;playToken++
+ tools.pts=tools.proposed=[];tools.mode=tools.first=null;past.length=future.length=0;linkStart=null;playToken++
  plan={nodes:[],links:[]};path=[];drawing=false;floor=start=end=0;stamp=''
  try{if(connection?.id===building.id&&guest&&connection.plan)plan=check(connection.plan);else if(!guest&&localStorage.getItem(store()))plan=check(JSON.parse(localStorage.getItem(store())))}catch{}
  checkpoint=JSON.stringify(plan)
@@ -43,6 +45,8 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
  if(!Array.isArray(p.nodes)||!Array.isArray(p.links)||p.nodes.length>500||p.links.length>2000||p.nodes.some(n=>!kinds.includes(n.kind)||typeof n.label!=='string'||!n.label.trim()||n.label.length>80||!Number.isInteger(n.floor)||n.floor< -5||n.floor>60||![n.x,n.y].every(v=>Number.isFinite(v)&&v>=0&&v<=1)))throw Error('Invalid plan')
  if(p.walls&&(!Array.isArray(p.walls)||p.walls.length>2000||p.walls.some(w=>![w.a,w.b].every(pt=>pt&&Number.isFinite(pt.x)&&Number.isFinite(pt.y)))))throw Error('Invalid walls')
  if(p.guides&&(typeof p.guides!=='object'||Object.values(p.guides).some(g=>!g||!Object.values(g).every(Number.isFinite))))throw Error('Invalid calibration')
+ if(p.zones&&(!Array.isArray(p.zones)||p.zones.some(z=>!Array.isArray(z.pts)||z.pts.length<3||z.pts.some(p=>![p.x,p.y].every(Number.isFinite)))))throw Error('Invalid polygon')
+ if(p.annotations&&!Array.isArray(p.annotations))throw Error('Invalid annotations')
  for(let edge of p.links){
  if(!Array.isArray(edge)||edge.length!==2||edge.some(i=>!Number.isInteger(i)||!p.nodes[i])||edge[0]===edge[1])throw Error('Invalid connection')
  let [a,b]=edge.map(i=>p.nodes[i])
@@ -83,6 +87,8 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
  openLevel:i=>{end=i;floor=nodes[i].floor;path=[];render()},
  restore:p=>{try{plan=check(p);start=end=0;floor=plan.nodes[0]?.floor||0;save()}catch(e){notice(e.message)}}})
  const bgKey=store()+'.'+floor
+ const design=edit13({$,plan,floor,tools,building,esc,save,notice,download,backgrounds,bgKey,render,draw,autoLabel,nodeIndex:end,
+ indices:()=>[start,end],getPath:floorPath,replace:p=>{plan=check(p);start=end=0;tools.pts=[];tools.proposed=[];tools.mode=tools.first=null;save()}})
  canvas.hidden=!!sceneMode;canvas.style.display=sceneMode?'none':'block';$('modelPanel').hidden=!sceneMode
  $('toggle3').onclick=()=>{sceneMode=!sceneMode;render()}
  $('undo').onclick=()=>rewind(past,future);$('redo').onclick=()=>rewind(future,past)
@@ -116,10 +122,10 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
    if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>8000000)throw Error('Use PNG, JPEG or WebP under 8 MB.')
    const bitmap=await createImageBitmap(f,{resizeWidth:1200})
    if(!canvas.isConnected){bitmap.close();return}
-   backgrounds.get(bgKey)?.close();backgrounds.set(bgKey,bitmap);draw()
+   backgrounds.get(bgKey)?.close?.();backgrounds.set(bgKey,bitmap);draw()
   }catch(e){notice(e.message)}
  }
- $('eraseImage').onclick=()=>{backgrounds.get(bgKey)?.close();backgrounds.delete(bgKey);draw()}
+ $('eraseImage').onclick=()=>{backgrounds.get(bgKey)?.close?.();backgrounds.delete(bgKey);draw()}
  repaint=draw
  const xy=n=>[n.x*800,n.y*460]
  function draw(){
@@ -129,20 +135,21 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
  }
  ctx.clearRect(0,0,800,460)
  const bg=backgrounds.get(bgKey)
- if(bg){
+ if(bg&&tools.layers.image!==false){
  const g=plan.guides?.[floor]||{},scale=(g.scale||100)/100
  ctx.save();ctx.globalAlpha=.67;ctx.translate(400+(g.x||0),230+(g.y||0));ctx.rotate((g.rotation||0)*Math.PI/180);ctx.scale(scale,scale);ctx.drawImage(bg,-400,-230,800,460);ctx.restore()
  }
- for(const wall of plan.walls||[])if(wall.floor===floor){
+ for(const wall of plan.walls||[])if(wall.floor===floor&&tools.layers.walls!==false){
  ctx.strokeStyle='#e1e6ff';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(...xy(wall.a));ctx.lineTo(...xy(wall.b));ctx.stroke()
  }
  ctx.fillStyle='#6f9eab';for(let x=20;x<800;x+=40)for(let y=20;y<460;y+=40)ctx.fillRect(x,y,2,2)
- for(let [a,b] of plan.links)if(nodes[a].floor===floor&&nodes[b].floor===floor){
- ctx.beginPath();ctx.moveTo(...xy(nodes[a]));ctx.lineTo(...xy(nodes[b]));ctx.strokeStyle=path.includes(a)&&path.includes(b)&&Math.abs(path.indexOf(a)-path.indexOf(b))===1?'#49ffbb':'#808da8';ctx.lineWidth=8;ctx.stroke()
+ design.paint(ctx)
+ for(let [a,b] of plan.links)if(tools.layers.links!==false&&nodes[a].floor===floor&&nodes[b].floor===floor){
+ ctx.beginPath();ctx.moveTo(...xy(nodes[a]));ctx.lineTo(...xy(nodes[b]));ctx.strokeStyle=!permittedLink(plan,nodes[a],nodes[b])?'#ff4343':path.includes(a)&&path.includes(b)&&Math.abs(path.indexOf(a)-path.indexOf(b))===1?'#49ffbb':'#808da8';ctx.lineWidth=8;ctx.stroke()
  }
  ctx.font='bold 22px system-ui';ctx.textAlign='center'
  nodes.forEach((n,i)=>{
- if(n.floor!==floor)return
+ if(n.floor!==floor||tools.layers.symbols===false)return
  let [x,y]=xy(n);ctx.fillStyle=path.includes(i)?'#6affca':n.kind==='Room'?'#f7ca72':'#97cfff'
  ctx.save();ctx.translate(x,y);ctx.rotate((+n.rot||0)*Math.PI/180)
  if(!path.includes(i)){if(n.kind==='Door')ctx.fillStyle='#ff8457';if(/^#[a-f0-9]{6}$/i.test(n.tint))ctx.fillStyle=n.tint}
@@ -189,12 +196,12 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
   }
   requestAnimationFrame(frame)
  }
- function change(n){tools.mode=tools.first=null;linkStart=null;floor=Math.max(-5,Math.min(60,n));render();if(path.length)trace()}
+ function change(n){tools.pts=[];tools.proposed=[];tools.mode=tools.first=null;linkStart=null;floor=Math.max(-5,Math.min(60,n));render();if(path.length)trace()}
  $('block').onchange=e=>{building=buildings.find(p=>p.id==e.target.value);load()}
  $('outdoor').onclick=()=>route(building)
  $('lower').onclick=()=>change(floor-1);$('higher').onclick=()=>change(floor+1)
  function resetTrace(){playToken++;path=[];$('walkthrough').textContent='';draw()}
- $('nodeA').onchange=e=>{start=+e.target.value;resetTrace()};$('nodeB').onchange=e=>{end=+e.target.value;resetTrace()}
+ $('nodeA').onchange=e=>{start=+e.target.value;resetTrace()};$('nodeB').onchange=e=>{end=+e.target.value;resetTrace();render()}
  $('find').onclick=trace
  $('roomQuery').oninput=e=>{
  const q=e.target.value.toLowerCase().trim()
@@ -205,6 +212,7 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
  canvas.onpointerdown=e=>{
  if(!$('draft').open||sceneMode)return
  let pt=mouse(e)
+ if(design.tap(pt))return
  if(tools.mode==='wall'){
   if(!tools.first){tools.first=pt;notice('Tap the second endpoint');return}
   if((plan.walls||[]).length>=2000)return notice('Wall limit reached')

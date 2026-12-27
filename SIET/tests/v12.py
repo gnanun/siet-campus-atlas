@@ -15,7 +15,7 @@ with sync_playwright() as engine:
   p.on('console',lambda e:errors.append(e.text[:300]) if e.type=='error' and 'WebGL context' not in e.text else None)
   p.add_init_script('''Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok){window.testPosition=ok;return 5},clearWatch(){}}})
   window.emitFix=(x,ago)=>testPosition({coords:{latitude:13.378-200/110635,longitude:77.092+x/108320,accuracy:4},timestamp:Date.now()-ago})''')
-  p.goto(url);p.wait_for_selector('[data-id]')
+  p.goto(url);p.click('#exploreCampus');p.wait_for_selector('[data-id]')
   return p
  b=browser(False);p=setup(b,390)
  def click(q):p.locator(q).first.evaluate('x=>x.click()')

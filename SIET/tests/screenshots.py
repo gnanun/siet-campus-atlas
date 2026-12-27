@@ -9,7 +9,7 @@ with sync_playwright() as w:
  p.set_default_timeout(180000)
  p.on('pageerror',lambda e:print('ERROR',e,flush=True))
  p.context.set_offline(True)
- p.goto(Path(sys.argv[1]).resolve().as_uri());p.wait_for_selector('body.virtual .placeTag:not([hidden])')
+ p.goto(Path(sys.argv[1]).resolve().as_uri());p.click('#exploreCampus');p.wait_for_selector('body.virtual .placeTag:not([hidden])')
  print('Chromium',b.version,flush=True)
  def shot(name):
   p.wait_for_timeout(360)

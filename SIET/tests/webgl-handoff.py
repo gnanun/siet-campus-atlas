@@ -15,7 +15,7 @@ with TemporaryDirectory() as t,sync_playwright() as pw:
   p.add_init_script("""const provider=navigator.geolocation,watch=provider.watchPosition.bind(provider)
   window.fixes=[]
   provider.watchPosition=(ok,no,options)=>watch(p=>{fixes.push([Math.round((p.coords.longitude-77.092)*108320),Date.now()-p.timestamp]);ok(p)},e=>{fixes.push(['error',e.code]);no(e)},options)""")
-  p.goto('http://127.0.0.1:18873/');p.wait_for_selector('body.virtual .placeTag:not([hidden])')
+  p.goto('http://127.0.0.1:18873/');p.click('#exploreCampus');p.wait_for_selector('body.virtual .placeTag:not([hidden])')
   assert p.evaluate("!!document.querySelector('#world').getContext('webgl2')")
   print('PASS software WebGL app initialized on desktop')
   p.click('#view');p.wait_for_selector('#plan')

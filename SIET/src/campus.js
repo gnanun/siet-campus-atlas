@@ -1,3 +1,4 @@
+import {environment13} from './atmosphere.js'
 import {effects,traveller} from './environment.js'
 import {motionLayer} from './motion.js'
 // World axes are east, height and south in the KML's local metric frame.
@@ -780,6 +781,8 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  }
  }
  const animate=motionLayer({scene,groups,data,state,network,paved,dist,vec,unit,arcs,canopies:[foliageMat,leafMat]})
+ const sky13=environment13({scene,state,cam,groups,road,lawn,leafMat,foliageMat,blocks,vec,network:{base:network.base,data}})
+ let bench=null,detailQueue=[],progressive=false
  const climate=effects({groups,scene,cam,sky,hemi,sun,gpu,state,lamps,water,road,glow,network:{base:network.base,data}})
  gpu.localClippingEnabled=true
  const slice=new T.Plane(new V(0,-1,0),7)
@@ -854,6 +857,20 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  const blue=new T.MeshBasicMaterial({color:0x0669ff})
  const outline=new T.MeshBasicMaterial({color:0xffffff})
  function sync(){
+ const o=state.v13||{}
+ const fov=+o.fov||47
+ if(fov!==cam.fov){cam.fov=fov;cam.updateProjectionMatrix()}
+ if(progressive!==!!o.progressive){
+  progressive=!!o.progressive
+  detailQueue=groups.building.children.filter(m=>m.isInstancedMesh&&m.userData.batched).sort((a,b)=>{
+   for(const m of [a,b])if(!m.boundingSphere)m.computeBoundingSphere()
+   return a.boundingSphere.center.distanceTo(cam.position)-b.boundingSphere.center.distanceTo(cam.position)
+  })
+  for(const obj of detailQueue)obj.userData.waiting=progressive
+  if(!progressive)detailQueue=[]
+ }
+ sky13(performance.now()*.001,!state.eco&&!state.reduced)
+ 
  sky.visible=!state.night;scene.background=state.night?new T.Color(0x081832):null
  hemi.intensity=state.night?.79:1.51;hemi.color.setHex(state.night?0x93b9ff:0xf1f7ff)
  sun.intensity=state.night?.33:state.cloudy?1.21:2.32
@@ -902,7 +919,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  orbit.addEventListener('start',()=>{flight=null;panStart=arrival=0})
  function resize(){
  if(!canvas.clientWidth)return
- gpu.setPixelRatio(quality*(software?Math.min(1,900/canvas.clientWidth):Math.min(1.5,devicePixelRatio)))
+ gpu.setPixelRatio(Math.min(quality,state.v13?.quality||1)*(software?Math.min(1,900/canvas.clientWidth):Math.min(1.5,devicePixelRatio)))
  gpu.setSize(canvas.clientWidth,canvas.clientHeight,false)
  cam.aspect=canvas.clientWidth/canvas.clientHeight;cam.updateProjectionMatrix();dirty=true
  }
@@ -1030,7 +1047,13 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  if(gl.isContextLost())return
  requestAnimationFrame(tick)
  let dt=Math.min(.1,(time-previous)/1000);previous=time
- if(view.hidden||document.hidden)return
+ if(view.hidden||document.hidden||document.body.classList.contains('atHome'))return
+ if(bench)dirty=true
+ if(detailQueue.length){
+  for(const obj of detailQueue.splice(0,3))obj.userData.waiting=false
+  dirty=true
+ }
+ 
  if(arrival){
   const f=Math.min(1,(time-arrival)/4300)
   const a=.78-1.65*f
@@ -1047,7 +1070,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  if(time-lastAnim>(software?170:45)){
   lastAnim=time
   const move=!state.eco&&!state.reduced&&state.motion!==false
-  if(move||dirty||time-solarTick>30000){animate(time/1000,move);climate(time/1000,move);dirty=true;solarTick=time}
+  if(move||dirty||time-solarTick>30000){animate(time/1000,move);sky13(time/1000,move);climate(time/1000,move);dirty=true;solarTick=time}
  }
  if(flight){
  let t=Math.min(1,(time-flight.start)/760),u=t*t*t*(10+t*(-15+6*t))
@@ -1088,7 +1111,10 @@ window.startCampus=function(data,state,select,photoURL,geometry){
   while(behind.length()>1&&!clearLine([pose.x,pose.z],[pose.x+behind.x,pose.z+behind.z],data))behind.multiplyScalar(.75)
   cam.position.add(behind);cam.lookAt(pose.clone().add(new V(-Math.sin(yaw)*1.7,-.55,-Math.cos(yaw)*1.7)))
  }else person(null)
+ for(const item of groups.building.children)if(item.userData.batched&&!fine.includes(item)&&!midRange.includes(item))item.visible=!item.userData.waiting
+ for(const item of detailQueue)item.visible=false
  gpu.render(scene,cam);labels()
+ if(bench&&++bench.frames>=18){const r=bench;bench=null;r.done(Math.max(1,Math.round(18000/Math.max(1,time-r.start))))}
  if(capture){
   capture=false
   canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='SIET-view.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)})
@@ -1147,5 +1173,13 @@ window.startCampus=function(data,state,select,photoURL,geometry){
   capture=true
  }
  let capture=false
- return {lens,bookmark,recall,snapshot,flyover,pose,restore,follow,sync,resize,home:()=>home(),fit,rotate,heading(h){rotate(null);rotate(-h*Math.PI/180)},zoom(k){if(ground)step(k>1?1:-1,0);else{flight=null;cam.position.sub(orbit.target).divideScalar(k).add(orbit.target);orbit.update()}},get angle(){return ground?yaw:orbit.getAzimuthalAngle()},get ground(){return ground}}
+ function speedTilt(speed){
+  if(ground||flight||panStart||arrival)return
+  const arm=cam.position.clone().sub(orbit.target)
+  const target= new T.Spherical().setFromVector3(arm)
+  target.phi=.32+Math.min(.74,speed*.095)
+  cam.position.copy(orbit.target).add(arm.setFromSpherical(target));orbit.update();dirty=true
+ }
+ function benchmark(done){bench={start:performance.now(),frames:0,done};dirty=true}
+ return {benchmark,speedTilt,lens,bookmark,recall,snapshot,flyover,pose,restore,follow,sync,resize,home:()=>home(),fit,rotate,heading(h){rotate(null);rotate(-h*Math.PI/180)},zoom(k){if(ground)step(k>1?1:-1,0);else{flight=null;cam.position.sub(orbit.target).divideScalar(k).add(orbit.target);orbit.update()}},get angle(){return ground?yaw:orbit.getAzimuthalAngle()},get ground(){return ground}}
 }
