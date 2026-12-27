@@ -46,6 +46,11 @@ with TemporaryDirectory() as root,sync_playwright() as engine:
   tab('near');p.select_option('#walkingLimit','10');p.select_option('#kindFilter','gate')
   p.wait_for_selector('#nearList button',timeout=30000)
   assert 'min' in p.inner_text('#nearList')
+  p.select_option('#distanceType','direct')
+  p.wait_for_selector('#nearList button')
+  assert p.is_disabled('#walkingLimit') and 'min' not in p.inner_text('#nearList')
+  do('close')
+  for i in range(5):tab('near');do('close')
  def nav():
   reset();click('[data-id="8"]');p.evaluate('gpsAt(760,200)');click('#go')
   assert '%' in p.inner_text('#completion')
@@ -85,6 +90,30 @@ with TemporaryDirectory() as root,sync_playwright() as engine:
   tab('backup')
   with p.expect_download() as f:do('exportPrefs')
   assert json.loads(f.value.path().read_text())['format']=='SIET-settings-1'
+ def profiles():
+  reset();tab('look')
+  for lang in ['kn','hi','en']:
+   p.select_option('#locale',lang);do('apply')
+   p.wait_for_function("lang=>document.documentElement.lang===lang",arg=lang)
+   assert p.input_value('#locale')==lang
+  do('close');tab('backup')
+  with p.expect_download() as f:do('exportPrefs')
+  profile=json.loads(f.value.path().read_text())
+  profile['display'].update(dict(contrast=True,hi=True))
+  with p.expect_navigation():
+   p.set_input_files('#restorePrefs',{'name':'prefs.json','mimeType':'application/json','buffer':json.dumps(profile).encode()})
+  p.wait_for_selector('html[lang="hi"] body.contrast [data-id]')
+  reset();tab('student')
+  date=p.evaluate("()=>{const d=new Date(Date.now()+300000);return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}")
+  p.fill('#subject','Lab');p.fill('#when',date);do('addEvent')
+  with p.expect_download() as f:do('ics')
+  calendar=f.value.path().read_bytes()
+  reset();tab('student')
+  p.set_input_files('#calendarFile',{'name':'lab.ics','mimeType':'text/calendar','buffer':calendar})
+  p.wait_for_function("document.querySelector('#toolStatus').textContent.includes('Imported 1')")
+  p.check('#remind');p.fill('#buffer','15');do('reminders')
+  p.wait_for_selector('#depart:not([hidden])')
+  assert 'Lab' in p.inner_text('#depart')
  def offline():
   reset();p.wait_for_function('!!navigator.serviceWorker.controller')
   assert p.locator('link[rel=manifest]').count()==1
@@ -93,6 +122,13 @@ with TemporaryDirectory() as root,sync_playwright() as engine:
    p.reload();p.wait_for_selector('[data-id]')
    assert p.locator('[data-id]').count()==28
   finally:ctx.set_offline(False)
+  worker=Path(root)/'siet-campus-atlas/offline.js'
+  worker.write_text(worker.read_text()+'\n// Simulate the next release')
+  p.evaluate('async()=>{await (await navigator.serviceWorker.ready).update()}')
+  p.wait_for_selector('#revision:not([hidden])',timeout=20000)
+  with p.expect_navigation():click('#revision')
+  p.wait_for_selector('[data-id]')
+  assert p.locator('[data-id]').count()==28
  def visual():
   browser=engine.chromium.launch(executable_path=os.environ['CHROME'],args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
   q=browser.new_page(viewport={'width':1060,'height':700});observe(q)
@@ -104,7 +140,7 @@ with TemporaryDirectory() as root,sync_playwright() as engine:
   hit('#tools');hit('[data-do=display]');hit('[data-do=panorama]')
   q.wait_for_timeout(1000);assert q.is_visible('#world')
   hit('#reset');hit('#view');assert q.is_visible('#plan');browser.close()
- for fn in [search,nav,floor,planner,offline,visual]:check(fn.__name__,fn)
+ for fn in [search,nav,floor,planner,profiles,offline,visual]:check(fn.__name__,fn)
  print('Browser failures',failures,errors,flush=True)
  b.close();server.shutdown()
  assert not failures and not errors

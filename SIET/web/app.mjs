@@ -700,7 +700,7 @@ tools=campusTools({data,places,s,esc,name,options,post,pack,map,choose,photoURL,
 if(saved.hi===true){hi=true;refreshLanguage(false)}else if(saved.kn===true)$('#lang').click()
 monitor.attach(tools)
  translateInterface(()=>hi?'hi':kn?'kn':'en',t)
- installAtlas(pack,s)
+ installAtlas(pack,s,t)
  tools.launch()
 if(!pack&&navigator.onLine!==false)post('count',{}).catch(()=>{})
 if(!pack&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})

@@ -1,6 +1,7 @@
-SIET Campus Atlas V10 | Field-test build | 26 December 2026
+SIET Campus Atlas V11 | Field-test build | 27 December 2026
 
-Extract all files first. This is a local copy. No public website was created.
+Open https://gnanun.github.io/siet-campus-atlas/ for GPS, installation and offline caching.
+Extract all files first if you downloaded the source archive.
 
 QUICK START
 Open index.html in a browser. Tap Tools beside the search bar.
@@ -8,7 +9,7 @@ For routes without GPS, select a destination and change From to either main gate
 Use Tools > Floor studio to draw or import a real building diagram.
 Print campus location cards from SIET/docs/SIET-QR-Sheet.html.
 The full Node server, Android project and setup instructions are in SIET.
-Read SIET/docs/V10-features.md for all 62 items and their limitations.
+Read SIET/docs/V11.md for the new features and field-test limitations.
 
 ANDROID
 1. Enable device Location. In Android Settings, open Apps > Chrome > Permissions > Location.

@@ -341,7 +341,7 @@ export function campusTools(api){
  actions.revoke=async()=>{let old=share;clearShare();open('location');if(old)await call('beacon',{...old,action:'stop'})}
  actions.beacon=async()=>{
  if(!freshPoint())throw Error('Enable GPS and wait for a fresh campus fix.')
- if(!isSecureContext)throw Error('Open the campus server over HTTPS.');if(!confirm('Share your approximate campus location with anyone who has the link for up to 15 minutes?'))return
+ if(!isSecureContext)throw Error('Open the campus server over HTTPS.');if(!confirm(api.t('Share your approximate campus location with anyone who has the link for up to 15 minutes?')))return
  if(share)return
  share=await call('beacon',{action:'start'})
  const update=async()=>{

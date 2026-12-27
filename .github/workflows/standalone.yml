@@ -31,6 +31,7 @@ jobs:
           npm test
           node tests/indoor-graph.mjs
           node tests/v11.mjs
+          node tests/animation.mjs
       - name: Build and verify the standalone pages
         id: sync
         run: |

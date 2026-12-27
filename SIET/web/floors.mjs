@@ -87,7 +87,7 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
   if(!input||!nodes[end]||+input===end)return notice('Select an indoor entrance and a different destination.')
   const entry=+input,gate=+$('door').value
   if(!floorPath(plan,entry,end,avoidStairs).length||building.gates[gate]?.closed)return notice('No connection recorded.')
-  if(confirm('Confirm the matching door. Indoor tracking is manual.'))route(building,{id:building.id,start:entry,end,gate,avoidStairs,plan})
+  if(confirm(t('Confirm the matching door. Indoor tracking is manual.')))route(building,{id:building.id,start:entry,end,gate,avoidStairs,plan})
  }
  $('drawCorridor').onclick=()=>{drawing=!drawing;$('draft').open=true;linkStart=null;$('drawCorridor').setAttribute('aria-pressed',drawing)}
  $('dragRoom').ondragstart=e=>e.dataTransfer.setData('text/plain','SIET-room')
@@ -190,14 +190,14 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
  canvas.onpointerup=canvas.onpointercancel=()=>{if(drag>=0){drag=-1;save();$('draft').open=true}}
  $('join').onclick=()=>{if(plan.links.some(l=>l.includes(start)&&l.includes(end)))return;plan.links.push([start,end]);try{save()}catch(e){plan.links.pop();notice(e.message)}}
  $('unlink').onclick=()=>{plan.links=plan.links.filter(l=>!l.includes(start)||!l.includes(end));save()}
- $('removeNode').onclick=()=>{if(!nodes[end]||!confirm('Remove this point and its links?'))return;plan.links=plan.links.filter(l=>!l.includes(end)).map(l=>l.map(i=>i>end?i-1:i));nodes.splice(end,1);start=end=0;save()}
+ $('removeNode').onclick=()=>{if(!nodes[end]||!confirm(t('Remove this point and its links?')))return;plan.links=plan.links.filter(l=>!l.includes(end)).map(l=>l.map(i=>i>end?i-1:i));nodes.splice(end,1);start=end=0;save()}
  $('exportPlan').onclick=()=>download('SIET-'+building.id+'-floors.json',JSON.stringify({...plan,building:building.id}))
- const replace=text=>{let p=check(JSON.parse(text));if(p.building!=null&&p.building!==building.id)throw Error('Wrong building');if(nodes.length&&!confirm('Replace the local draft?'))return false;plan=p;start=end=0;floor=nodesLevel();save();return true}
+ const replace=text=>{let p=check(JSON.parse(text));if(p.building!=null&&p.building!==building.id)throw Error('Wrong building');if(nodes.length&&!confirm(t('Replace the local draft?')))return false;plan=p;start=end=0;floor=nodesLevel();save();return true}
  const nodesLevel=()=>plan.nodes[0]?.floor??0
  $('importPlan').onchange=async e=>{try{const file=e.target.files[0];if(file.size>200000)throw Error('File too large');replace(await file.text())}catch(e){notice(e.message)}}
  if(hosted){
  $('loadPlan').onclick=async()=>{try{const r=await call('floor',{place:building.id});if(!r)return notice('No campus plan published yet.');if(canvas.isConnected&&replace(r.body))stamp=r.stamp}catch(e){notice(e.message)}}
- $('publishPlan').onclick=async()=>{try{if(!nodes.length||!confirm('Publish this unverified plan to visitors?'))return;stamp=await call('publish-floor',{place:building.id,body:JSON.stringify(plan),stamp});notice('Campus draft published')}catch(e){notice(e.message)}}
+ $('publishPlan').onclick=async()=>{try{if(!nodes.length||!confirm(t('Publish this unverified plan to visitors?')))return;stamp=await call('publish-floor',{place:building.id,body:JSON.stringify(plan),stamp});notice('Campus draft published')}catch(e){notice(e.message)}}
  }
  draw()
  }

@@ -1,4 +1,4 @@
-export function installAtlas(pack,s){
+export function installAtlas(pack,s,t){
  if(!pack||location.port==="8765"||!['https:','http:'].includes(location.protocol)||!isSecureContext)return
  const manifest=document.createElement('link')
  manifest.rel='manifest';manifest.href='./app.webmanifest';document.head.append(manifest)
@@ -17,7 +17,7 @@ export function installAtlas(pack,s){
   s.offlineStatus='Update ready'
   rev.hidden=false;rev.textContent='Update ready · reload'
   rev.onclick=()=>{
-   if(!confirm('Reload and end the current trip?'))return
+   if(!confirm(t('Reload and end the current trip?')))return
    navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true})
    worker.waiting?.postMessage('activate')
   }

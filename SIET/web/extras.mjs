@@ -60,7 +60,7 @@ export function extendTools(ctx){
    '<h3>Frequent arrivals</h3>'+list(visited,p=>' × '+log.visits[p.id])+
    '<h3>Most opened</h3>'+list(opened.slice(0,5),p=>' × '+log.picks[p.id])+btn('clearActivity','Reset activity')
  }
- actions.clearActivity=()=>{if(confirm('Clear local activity and learned pace?')){delete user().activity;save();open('insights')}}
+ actions.clearActivity=()=>{if(confirm(api.t('Clear local activity and learned pace?'))){delete user().activity;save();open('insights')}}
  const folders=()=>user().folders??=[]
  enhance('saved',c=>{
   c.insertAdjacentHTML('beforeend','<h3>Folders</h3>'+field('folderName','New folder')+btn('makeFolder','Create')+
@@ -73,7 +73,7 @@ export function extendTools(ctx){
  }
  for(const act of ['folderAdd','folderDrop','folderDelete'])actions[act]=i=>{
   const f=folders()[i],id=+$('inFolder'+i).value
-  if(act==='folderDelete'){if(!confirm('Delete folder?'))return;folders().splice(i,1)}
+  if(act==='folderDelete'){if(!confirm(api.t('Delete folder?')))return;folders().splice(i,1)}
   else if(act==='folderDrop')f.ids=f.ids.filter(x=>x!==id)
   else if(!f.ids.includes(id)){f.ids.push(id);if(!user().favs.includes(id))user().favs.push(id)}
   save();open('saved')
@@ -91,15 +91,18 @@ export function extendTools(ctx){
    if(!from){dest.innerHTML=note('Select a start or wait for GPS')+btn('gpsOn','Enable GPS');return}
    dest.textContent='Calculating…'
    const found=[]
-   $('walkingLimit').disabled=$('distanceType').value==='direct'
+   const direct=$('distanceType').value==='direct',kind=$('kindFilter').value
+   const photos=$('photoOnly').checked,saved=$('favOnly').checked
+   $('walkingLimit').disabled=direct
    for(const p of places){
     if(!dest.isConnected||token!==serial)return
-    if(p.id===from.id||$('kindFilter').value&&p.kind!==$('kindFilter').value||$('photoOnly').checked&&!p.photos.length||$('favOnly').checked&&!user().favs.includes(p.id))continue
-    const m=$('distanceType').value==='direct'?dist(Array.isArray(from)?from:ctx.point(from),ctx.point(p)):walk(from,p),minutes=Math.ceil(m/monitor.pace())
-    if(isFinite(m)&&($('distanceType').value==='direct'||!limit||minutes<=limit))found.push({p,m,minutes})
+    if(p.id===from.id||kind&&p.kind!==kind||photos&&!p.photos.length||saved&&!user().favs.includes(p.id))continue
+    const m=direct?dist(Array.isArray(from)?from:ctx.point(from),ctx.point(p)):walk(from,p),minutes=Math.ceil(m/monitor.pace())
+    if(isFinite(m)&&(direct||!limit||minutes<=limit))found.push({p,m,minutes})
     if(found.length%3===0)await new Promise(r=>setTimeout(r,0))
    }
-   dest.innerHTML=found.sort((a,b)=>a.m-b.m).map(({p,m,minutes})=>btn('nearGo:'+p.id,name(p)+' · '+Math.round(m)+' m'+($('distanceType').value==='direct'?'':' · '+minutes+' min'),'item')).join('')||note('No results')
+   if(!dest.isConnected||token!==serial)return
+   dest.innerHTML=found.sort((a,b)=>a.m-b.m).map(({p,m,minutes})=>btn('nearGo:'+p.id,name(p)+' · '+Math.round(m)+' m'+(direct?'':' · '+minutes+' min'),'item')).join('')||note('No results')
   }
   c.onchange=show;show()
  }
@@ -188,7 +191,7 @@ export function extendTools(ctx){
     for(const [k,v] of Object.entries({theme:['light','dark'],palette:['classic','forest','coast','sand'],sky:['day','night','sunrise','sunset','auto']}))if(v.includes(obj.prefs[k]))p[k]=obj.prefs[k]
     const d=clean(obj.display,['kn','hi','heading','voice','large','contrast','reduced'])
     d.hidden=Array.isArray(obj.display.hidden)?obj.display.hidden.filter(k=>typeof k==='string'):[]
-    if(!confirm('Restore preferences and reload?'))return
+    if(!confirm(api.t('Restore preferences and reload?')))return
     localStorage.setItem(api.settingsKey,JSON.stringify(d));Object.assign(prefs(),p);save();location.reload()
    }catch(err){notice(err.message)}
   }
