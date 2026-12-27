@@ -12,7 +12,7 @@ The full repository and its history are public. The live page includes the photo
 
 ## V13
 
-[Browse V13 features and field limitations](SIET/docs/V13.md). Choose **Explore campus** or find an institution and select **Directions** or **Floor studio**. The menu button toggles the map sidebar. The home button returns to the directory. [Go straight to the map](https://gnanun.github.io/siet-campus-atlas/?view=map).
+[Browse V13 features and field limitations](SIET/docs/V13.md). Choose **Explore campus** for the navigation bar and map. Use **More → Tools** for the searchable workspace. Institution cards are coming soon. [Go straight to the map](https://gnanun.github.io/siet-campus-atlas/?view=map).
 
 ## V12
 

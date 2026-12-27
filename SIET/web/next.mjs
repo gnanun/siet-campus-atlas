@@ -31,7 +31,7 @@ export function nextTools(ctx){
  for(const [k,v] of Object.entries(names))links[k]=[v,v,v]
  const controls=outdoor(sub)
  learning(sub)
- const home=()=>'<h3>V13 workspace</h3><div class="v13tiles">'+Object.entries(names).map(([k,v])=>btn(k,v)).join('')+'</div>'
+ const home=()=>'<h3>Quick tools</h3><div class="v13tiles">'+Object.entries(names).map(([k,v])=>btn(k,v)).join('')+'</div>'
  let last=null,conversation=[],recorder,pathFrame
  const point=p=>approach(p,edges(data.lines)).point
  const shortcuts=()=>pref().shortcuts??=[]

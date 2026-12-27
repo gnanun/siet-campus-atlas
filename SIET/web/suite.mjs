@@ -27,7 +27,7 @@ export function addSuite(ctx){
  }
  Object.assign(links,names)
  const tiles=()=>Object.keys(names).filter(k=>!settings().tiles||settings().tiles.includes(k)).map(k=>btn(k,names[k][state().kn?1:state().hi?2:0])).join('')
- const home=()=>'<section class="newDesk"><div class="stack"><strong>V12</strong>'+btn('identity','Customise')+'</div><div class="deskTiles">'+tiles()+'</div></section>'
+ const home=()=>'<section class="newDesk"><div class="stack"><strong>My shortcuts</strong>'+btn('identity','Customise')+'</div><div class="deskTiles">'+tiles()+'</div></section>'
  const baseClosed=[...data.closed]
  let battery,deadline,mini,animation,lastAlert=''
  function update(){

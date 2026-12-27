@@ -29,12 +29,12 @@ with TemporaryDirectory() as root,sync_playwright() as engine:
  p.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok,no){window.fix=ok;window.fail=no;return 1},clearWatch(){}}})
  window.gpsAt=(x,y,accuracy=4)=>fix({coords:{latitude:13.378-y/110635,longitude:77.092+x/108320,accuracy},timestamp:Date.now()})""")
  def reset():
-  p.goto(url);p.click('#exploreCampus');p.reload();p.wait_for_selector('[data-id]');p.evaluate('localStorage.clear()');p.reload();p.wait_for_selector('[data-id]')
+  p.goto(url);p.click('#exploreCampus');p.reload();p.wait_for_selector('[data-id]',state='attached');p.evaluate('localStorage.clear()');p.reload();p.wait_for_selector('[data-id]',state='attached')
  def click(q):p.locator(q).first.evaluate('b=>b.click()')
  def do(k):click('[data-do="'+k+'"]')
  def tab(k):click('#tools');do(k)
  def search():
-  reset();p.fill('#query','enginering');assert p.locator('[data-id="8"]').count()
+  reset();(p.is_visible('#query') or p.click('#findPlace'));p.fill('#query','enginering');assert p.locator('[data-id="8"]').count()
   tab('ask');p.fill('#askText','from Engineering to Hospital');do('pair:8-3')
   assert p.input_value('#from')=='8' and p.input_value('#to')=='3'
   click('#reverse');assert p.input_value('#from')=='3'
@@ -102,7 +102,7 @@ with TemporaryDirectory() as root,sync_playwright() as engine:
   profile['display'].update(dict(contrast=True,hi=True))
   with p.expect_navigation():
    p.set_input_files('#restorePrefs',{'name':'prefs.json','mimeType':'application/json','buffer':json.dumps(profile).encode()})
-  p.wait_for_selector('html[lang="hi"] body.contrast [data-id]')
+  p.wait_for_selector('html[lang="hi"] body.contrast #from')
   reset();tab('student')
   date=p.evaluate("()=>{const d=new Date(Date.now()+300000);return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}")
   p.fill('#subject','Lab');p.fill('#when',date);do('addEvent')
@@ -119,7 +119,7 @@ with TemporaryDirectory() as root,sync_playwright() as engine:
   assert p.locator('link[rel=manifest]').count()==1
   ctx.set_offline(True)
   try:
-   p.reload();p.wait_for_selector('[data-id]')
+   p.reload();p.wait_for_selector('[data-id]',state='attached')
    assert p.locator('[data-id]').count()==28
   finally:ctx.set_offline(False)
   worker=Path(root)/'siet-campus-atlas/offline.js'
@@ -127,7 +127,7 @@ with TemporaryDirectory() as root,sync_playwright() as engine:
   p.evaluate('async()=>{await (await navigator.serviceWorker.ready).update()}')
   p.wait_for_selector('#revision:not([hidden])',timeout=20000)
   with p.expect_navigation():click('#revision')
-  p.wait_for_selector('[data-id]')
+  p.wait_for_selector('[data-id]',state='attached')
   assert p.locator('[data-id]').count()==28
  def visual():
   browser=engine.chromium.launch(executable_path=os.environ['CHROME'],args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'])

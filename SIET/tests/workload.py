@@ -27,6 +27,6 @@ with sync_playwright() as w:
   p.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))')
   print(name,p.evaluate('window.frame'),flush=True)
  sample('Campus')
- p.click('[data-id="8"]');p.select_option('#from','32');p.click('#foot');p.wait_for_selector('.walking')
+ (p.is_visible('#query') or p.click('#findPlace'));p.click('[data-id="8"]');p.select_option('#from','32');p.click('#foot');p.wait_for_selector('.walking')
  sample('Engineering ground')
  b.close()

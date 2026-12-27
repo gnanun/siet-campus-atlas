@@ -12,14 +12,14 @@ with sync_playwright() as w:
   p.on('pageerror',lambda e:errors.append(str(e)));p.on('dialog',lambda d:d.accept())
   p.add_init_script("""window.watches=0; Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok,no){window.fix=ok;window.fail=no;return ++watches},clearWatch(){window.cleared=true}}})
   window.placeGPS=(x,y,a=5)=>fix({coords:{latitude:13.378-y/110635,longitude:77.092+x/108320,accuracy:a},timestamp:Date.now()})""")
-  p.goto(url);p.click('#exploreCampus');p.wait_for_selector('[data-id]')
+  p.goto(url);p.click('#exploreCampus');p.wait_for_selector('[data-id]',state='attached')
   if webgl:p.wait_for_selector('body.virtual .placeTag:not([hidden])')
   def put(x=520,y=320,acc=5):
    p.evaluate('pos=>placeGPS(...pos)',[x,y,acc])
   if webgl:
-   p.click('#gps');put();p.click('[data-id="5"]')
+   p.click('#gps');put();(p.is_visible('#query') or p.click('#findPlace'));p.click('[data-id="5"]')
   else:
-   p.click('[data-id="5"]');put()
+   (p.is_visible('#query') or p.click('#findPlace'));p.click('[data-id="5"]');put()
   assert p.is_visible('#exitBox') and p.input_value('#exitChoice')=='8-0'
   assert p.input_value('#from')=='gps' and p.get_attribute('#gps','aria-pressed')=='true'
   assert p.locator('[data-path]').count()==2 and not p.is_visible('#go')
@@ -34,7 +34,7 @@ with sync_playwright() as w:
   put(519,319,48)
   assert p.input_value('#exitChoice')=='8-1' and p.is_visible('#preview') and not p.is_visible('#go')
   p.click('[data-path="1"]');assert '532 m' in p.inner_text('#exitBox')
-  p.click('#lang');assert 'ಇಂಜಿ' in p.inner_text('#exitChoice');p.click('#lang')
+  p.click('#others');p.click('#lang');assert 'ಇಂಜಿ' in p.inner_text('#exitChoice');p.click('#others');p.click('#lang')
   p.select_option('#to','8');assert 'Same building' in p.inner_text('#status') and not p.locator('[data-path]').count()
   p.select_option('#to','5');assert p.is_visible('#preview')
   p.evaluate('fail({code:3})')
@@ -44,7 +44,7 @@ with sync_playwright() as w:
   assert p.evaluate('watches')==1 and p.evaluate('!window.cleared')
   print('PASS exit change, alternatives, Kannada, weak reading, same building, timeout, fresh path handoff',webgl,flush=True)
   if not webgl:
-   put();p.click('#opts');assert p.locator('#preferences input').nth(5).is_disabled() and p.is_visible('#surveyLimit')
+   put();p.click('#others');p.click('#opts');assert p.locator('#preferences input').nth(5).is_disabled() and p.is_visible('#surveyLimit')
    p.keyboard.press('Escape')
    assert p.locator('[data-path]').count()
    for mode in ['car','bike','cycle','chair','walk']:

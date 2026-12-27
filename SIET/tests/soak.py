@@ -7,7 +7,7 @@ with sync_playwright() as w:
  p=b.new_page(viewport={'width':1270,'height':768},reduced_motion='reduce')
  p.set_default_timeout(30000);errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)))
- p.context.set_offline(True);p.goto(Path(sys.argv[1]).resolve().as_uri());p.click('#exploreCampus');p.wait_for_selector('[data-id]')
+ p.context.set_offline(True);p.goto(Path(sys.argv[1]).resolve().as_uri());p.click('#exploreCampus');p.wait_for_selector('[data-id]',state='attached')
  session=p.context.new_cdp_session(p)
  def report():
   session.send('HeapProfiler.collectGarbage')

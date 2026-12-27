@@ -27,14 +27,29 @@ with sync_playwright() as engine:
  def do(k):click('[data-do="'+k+'"]')
  def tab(k):click('#tools');do(k)
  b,p=start(375)
- p.click('[data-school="0"]')
- assert p.locator('[data-locate]').count()==3
- p.click('[data-locate="7"]')
+ assert p.locator('#campusHome :is(a,button,input,select)').count()==1
+ for card in p.locator('[data-school]').all():
+  assert 'Coming soon' in card.inner_text() and card.get_attribute('aria-disabled')=='true'
+  card.hover();card.click();assert p.is_visible('#campusHome') and p.is_hidden('#hub')
+ def shot():
+  if os.getenv('GITHUB_REF_NAME')=='v13-validation':
+   print('ATLAS13_SHOT_'+base64.b64encode(p.screenshot(type='jpeg',quality=40)).decode())
+ p.click('#exploreCampus')
+ assert p.input_value('#from')=='gps' and p.input_value('#to')==''
+ assert p.is_hidden('#directory') and p.is_hidden('#otherMenu')
+ shot()
+ p.select_option('#from','32');p.select_option('#mode','cycle');p.select_option('#to','7')
+ assert p.input_value('#to')=='7' and p.input_value('#mode')=='cycle'
+ p.click('#findPlace');p.fill('#query','hospital');p.keyboard.press('Escape')
  assert p.input_value('#to')=='7'
- p.click('#panelToggle');assert not p.is_visible('#campusPanel')
- p.click('#panelToggle');assert p.is_visible('#campusPanel')
+ p.click('#sheetToggle');assert not p.is_visible('#tripContent')
+ p.click('#sheetToggle');assert p.is_visible('#tripContent')
+ p.click('#endRoute');p.select_option('#from','gps');p.select_option('#mode','walk')
  p.click('#homeButton');p.click('#exploreCampus')
- print('PASS V13 mobile dashboard and sidebar')
+ p.click('#others');p.click('#tools');p.fill('#toolSearch','floor')
+ assert p.is_visible('#toolMatches [data-do="floors"]')
+ do('close')
+ print('PASS V13 coming soon cards, navbar, search, minimised trip and More menu')
  tab('guide13');p.fill('#question13','Engineering to MBA to Hospital');do('answer13')
  assert p.locator('[data-do="multi13:8-9-3"]').count()==1
  p.fill('#question13','nearby');do('answer13');assert p.locator('#results13 button').count()>=3
@@ -65,7 +80,7 @@ with sync_playwright() as engine:
  tab('test13');do('run13');p.wait_for_function("document.querySelector('#checks13').innerText.includes('Photos')")
  report=p.inner_text('#checks13');assert report.count('Pass')>=4 and 'Fail' not in report,report
  print('PASS V13 assistant, image, coordinates, study, passport and system checks')
- p.goto(url);p.fill('#homeSearch','Hospital');p.click('[data-school="2"]');p.click('[data-levels="3"]')
+ p.goto(url);p.click('#exploreCampus');p.select_option('#to','3');p.click('#others');p.click('#tools');p.fill('#toolSearch','floor');p.click('#toolMatches [data-do="floors"]')
  assert p.input_value('#block')=='3'
  click('#advanced13 summary');click('[data-edit="bulk"]')
  assert p.locator('#nodeA option').count()>=5
@@ -78,6 +93,8 @@ with sync_playwright() as engine:
  b,p=start(1280,True)
  p.click('#exploreCampus')
  p.wait_for_selector('body.virtual .placeTag:not([hidden])',timeout=45000)
+ shot();p.click('#others');shot();p.click('#tools');shot();do('close')
+ p.select_option('#from','32');p.select_option('#to','8');shot()
  tab('scene13')
  for k in ['fog','wind','wild','puddles','progressive','split']:p.check('#'+k)
  p.select_option('#crowd13','8');do('style13')

@@ -20,17 +20,17 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
    p=ctx.new_page();errors=[];external=[];p.on('pageerror',lambda e:(print('JS error',e),errors.append(str(e))));p.set_default_timeout(140000)
    p.on('request',lambda r:external.append(r.url) if r.url.startswith('http') and not r.url.startswith(base) else None)
    p.on('dialog',lambda popup:popup.accept())
-   p.goto(base);p.click('#exploreCampus');p.wait_for_selector('[data-id]');p.wait_for_selector('body.virtual .placeTag:not([hidden])')
+   p.goto(base);p.click('#exploreCampus');p.wait_for_selector('[data-id]',state='attached');p.wait_for_selector('body.virtual .placeTag:not([hidden])')
    print(width,'load ms',p.evaluate('performance.getEntriesByType("navigation")[0].loadEventEnd'),'heap MB',p.evaluate('performance.memory.usedJSHeapSize/1e6'),flush=True)
    assert p.locator('[data-id]').count()==28
    assert p.evaluate("!!document.querySelector('#world').getContext('webgl2')")
    assert 'Select' in p.inner_text('#status')
    print('loaded',flush=True);shot('aerial'+str(width))
-   p.click('[data-id="8"]');ctx.set_geolocation(geo(760,200));p.wait_for_selector('#go');assert p.input_value('#from')=='gps'
+   (p.is_visible('#query') or p.click('#findPlace'));p.click('[data-id="8"]');ctx.set_geolocation(geo(760,200));p.wait_for_selector('#go');assert p.input_value('#from')=='gps'
    assert p.locator('main h2').inner_text()=='Engineering'
    p.click('#foot');p.wait_for_selector('.walking')
    p.keyboard.down('w');p.wait_for_timeout(390);p.keyboard.up('w');shot('ground'+str(width));p.click('#foot')
-   p.click('#clear');p.fill('#query','engg');p.click('[data-id="8"]')
+   (p.is_visible('#query') or p.click('#findPlace'));p.click('#clear');p.fill('#query','engg');(p.is_visible('#query') or p.click('#findPlace'));p.click('[data-id="8"]')
    p.select_option('#from','32');assert p.get_attribute('#gps','aria-pressed')=='false';p.wait_for_selector('#go');assert p.locator('[data-path]').count()==2
    p.click('#go');p.click('#preview')
    assert p.locator('#tour').is_visible()
@@ -54,8 +54,8 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
    print('PASS preview forward, rewind, play, endpoint and restore',width,flush=True)
    print('selected',flush=True);p.click('#view');assert p.locator('[data-path]').count()>=1
    assert p.is_visible('#plan');p.click('#view');p.wait_for_selector('body.virtual #world');p.click('#view')
-   print('views',flush=True);p.click('#opts');p.locator('#preferences input').nth(10).uncheck();p.locator('#preferences input').nth(10).check();p.keyboard.press('Escape')
-   p.click('#lang');assert 'ಇಂಜಿ' in p.locator('main h2').inner_text();p.click('#lang')
+   print('views',flush=True);p.click('#others');p.click('#opts');p.locator('#preferences input').nth(10).uncheck();p.locator('#preferences input').nth(10).check();p.keyboard.press('Escape')
+   p.click('#others');p.click('#lang');assert 'ಇಂಜಿ' in p.locator('main h2').inner_text();p.click('#others');p.click('#lang')
    print('settings',flush=True);p.select_option('#from','23');p.click('#go');assert p.is_visible('#turn');p.click('#go')
    p.select_option('#mode','chair');assert p.is_visible('#go');assert 'unverified wheelchair' in p.inner_text('main').lower()
    for mode in ['car','bike','cycle']:
@@ -98,13 +98,13 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
   assert p.request.post(base+'/api/save',data={'rev':2,'data':{}}).status==400
   p.click('#out');p.wait_for_selector('form input');assert p.request.post(base+'/api/dashboard',data={}).status==403
   print('PASS report queue, admin edit, denied access, invalid login, malformed update and logout',flush=True)
-  p.close();p=b.new_page();p.set_default_timeout(45000);p.on('pageerror',lambda e:print('App error',e));p.goto(base+'/');p.wait_for_selector('[data-id]');p.evaluate('navigator.serviceWorker.ready.then(()=>true)');p.context.set_offline(True);p.reload();p.wait_for_selector('body.virtual .placeTag:not([hidden])')
+  p.close();p=b.new_page();p.set_default_timeout(45000);p.on('pageerror',lambda e:print('App error',e));p.goto(base+'/');p.wait_for_selector('[data-id]',state='attached');p.evaluate('navigator.serviceWorker.ready.then(()=>true)');p.context.set_offline(True);p.reload();p.wait_for_selector('body.virtual .placeTag:not([hidden])')
   assert p.evaluate("Promise.all([1,13,14,18,25].map(n=>fetch('/photos/-'+String(n).padStart(2,'0')+'.jpg').then(r=>r.ok))).then(x=>x.every(Boolean))")
   print('PASS offline PWA map and cached facade and gallery images',flush=True)
   p.close()
   target=Path(tmp)/'atlas.html'
   subprocess.run(['node','standalone.mjs',str(target)],check=True)
-  p=b.new_page();p.set_default_timeout(140000);p.context.set_offline(True);p.goto(target.as_uri());p.click('#exploreCampus');p.wait_for_selector('body.virtual .placeTag:not([hidden])');p.fill('#query','engineering');p.click('[data-id="8"]');p.click('#foot');p.wait_for_selector('.walking')
+  p=b.new_page();p.set_default_timeout(140000);p.context.set_offline(True);p.goto(target.as_uri());p.click('#exploreCampus');p.wait_for_selector('body.virtual .placeTag:not([hidden])');p.fill('#query','engineering');(p.is_visible('#query') or p.click('#findPlace'));p.click('[data-id="8"]');p.click('#foot');p.wait_for_selector('.walking')
   print('PASS local HTML WebGL offline search and ground view',flush=True)
   p.context.set_offline(False);p.click('#issue summary');p.fill('#endpoint',base);p.fill('#issue textarea','Standalone');p.click('#report');p.wait_for_selector('text=Sent for review')
   print('PASS standalone to local SQLite reporting',flush=True)

@@ -17,8 +17,8 @@ with sync_playwright() as w:
   p.screenshot(path=out/(name+'.png'))
   print(name,p.inner_text('#turn') if p.is_visible('#turn') else '',flush=True)
  def select(i):
-  p.click('#clear')
-  p.click('[data-id="'+str(i)+'"]')
+  (p.is_visible('#query') or p.click('#findPlace'));p.click('#clear')
+  (p.is_visible('#query') or p.click('#findPlace'));p.click('[data-id="'+str(i)+'"]')
  def drag(dx,dy):
   p.mouse.move(865,490);p.mouse.down();p.mouse.move(865+dx,490+dy);p.mouse.up()
  def distance(m):

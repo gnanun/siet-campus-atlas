@@ -222,7 +222,7 @@ body.thumb:not(.focusNav) footer{display:none}
 #splash13 div:before{content:"";display:block;height:100%;background:#008378;transform-origin:left;animation:ready13 1s ease both}
 @keyframes ready13{from{transform:scaleX(.07)}to{transform:scaleX(1)}}
 .homeWrap{max-width:1150px;margin:auto;padding:24px clamp(16px,4vw,46px) 36px}
-.brandRow,.directoryRow,.homeTabs,#groupDetail article{display:flex;align-items:center;gap:10px}
+.brandRow,.directoryRow{display:flex;align-items:center;gap:10px}
 .brandRow{margin:0 0 22px}.brandRow div{margin-right:auto;line-height:1.16}.brandRow b{font-size:23px;font-weight:750;letter-spacing:-1px}
 #campusHome .crest{display:grid;place-items:center;background:#006259;color:white;width:44px;height:46px;border-radius:14px 14px 22px 22px;font:italic bold 32px Georgia}
 #campusHome small{display:block;color:#516d7a;font-size:13px;margin-top:4px}
@@ -238,20 +238,13 @@ body #campusHome button:hover{background:white;border-color:#92ccc3;box-shadow:0
 #campusHome .hero13 p{font-size:16px;color:#345761;margin:8px 0 22px}
 body #campusHome #exploreCampus{background:#00675f;color:white;border:0;border-radius:14px;padding:14px 19px;box-shadow:0 7px 16px #00605624}
 #exploreCampus span{padding-left:23px}
-.homeTabs{margin:18px 0 32px;flex-wrap:wrap}
-#campusHome .homeTabs button{border-radius:34px;font-size:14px}
 .directoryRow{justify-content:space-between;margin-bottom:16px}
 .directoryRow h2,#groupDetail h2{font-size:clamp(21px,3vw,28px);margin:0;letter-spacing:-.035em}
-#campusHome #homeSearch{width:min(37%,284px);font-weight:400;cursor:text;border-color:#dce7ec}
 #schools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 #campusHome .school{display:flex;text-align:left;gap:14px;align-items:center;min-height:112px;border-radius:21px;padding:21px 17px}
 .school i{background:#d6f3ea;color:#087569;display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:16px}
 .school:nth-child(3n+2) i{background:#e5ebff;color:#485bbb}.school:nth-child(3n) i{background:#fce8e1;color:#b85433}
 .school b{font-size:17px;letter-spacing:-.025em;line-height:1.25}
-.school em{color:#587080;font-style:normal;margin-left:auto;align-self:flex-start}
-#groupDetail{background:#ffffffc9;border-radius:20px;padding:22px}#groupDetail h2{margin:18px 0}
-#groupDetail article{justify-content:space-between;flex-wrap:wrap;padding:14px 0;border-top:1px solid #dbe7eb}
-#groupDetail article button{margin:3px}
 .homeEnd{margin:32px 0 10px;text-align:center;color:#547081;font-size:13px}
 body[data-theme=light]:not(.contrast) :is(header,aside,nav,dialog,footer){background:#f9fcfff0;backdrop-filter:blur(24px) saturate(135%);border:1px solid #ffffffca;box-shadow:0 12px 34px #072c4421}
 body[data-theme=light]:not(.contrast) :is(.row,.hubTop,#gpsHelp,#turn,#depart,.card,#signalReadout,#liveActions div,#surveyLimit,.tracking,#legBar){background:#edf6f9;color:#173850}
@@ -262,13 +255,10 @@ body[data-theme=light]:not(.contrast) :is(#exitChoice,#walk output,#turn){backgr
 body[data-theme=light]:not(.contrast) dialog::backdrop{background:#13344a59;backdrop-filter:blur(5px)}
 body[data-theme=light]:not(.contrast) #hub .hubTop{background:#f8fcff}
 body.atHome #viewport,body.atHome #plan{visibility:hidden}
-body.folded #viewport{left:12px}
-body.folded #turn{left:50%;transform:translateX(-50%);max-width:66vw}
-#panelToggle,#homeButton{min-width:39px;font-size:18px;line-height:1.2}
 #hub .v13tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 #hub .v13tiles button{text-align:left;min-height:52px}
 @media(max-width:920px){#schools{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:759px){body.folded #viewport{bottom:4px;left:4px}body.folded nav{max-height:calc(100dvh - 150px)}body.folded.thumb nav{bottom:64px}
+@media(max-width:759px){
  header b span,header b i{display:none}header b{font-size:11px}#homeButton,#panelToggle{min-width:31px;padding:6px}header{gap:4px}}
 @media(max-width:620px){
  .homeWrap{padding-top:17px}.brandRow{gap:6px;margin-bottom:17px}
@@ -278,13 +268,10 @@ body.folded #turn{left:50%;transform:translateX(-50%);max-width:66vw}
  .hero13 img{width:100%;object-position:58% 45%;transform:scale(1.4)}
  .hero13:after{background:linear-gradient(90deg,#e1f4edf7,#e1f4edc9 50%,#e1f4ed1a),linear-gradient(#e1f4edaa,transparent 60%)}
  #campusHome .hero13 p{font-size:13px;max-width:150px}#campusHome .hero13 small{font-size:9px;letter-spacing:1.45px}
- #campusHome .homeTabs{gap:6px;display:grid;grid-template-columns:1fr 1fr;margin:12px 0 24px}
- #campusHome .homeTabs button{font-size:13px;padding:10px 6px}
  .directoryRow{align-items:stretch;flex-direction:column}#campusHome #homeSearch{width:100%;font-size:16px}
  #schools{gap:10px}#campusHome .school{position:relative;display:block;padding:15px;min-height:140px}
  .school i{width:37px;height:37px;margin-bottom:11px;border-radius:12px}.school i svg{width:21px}
  .school b{font-size:15px}#campusHome .school small{font-size:12px;line-height:1.36}
- .school em{position:absolute;right:14px;top:12px}
 }
 @media(prefers-reduced-motion:reduce){#splash13 div:before{animation:none}}
 
@@ -315,4 +302,143 @@ body.reader13 :is(button,summary){min-height:44px}
  body:has(#sign13)>:not(#sign13){display:none!important}
  #sign13 article{page-break-after:always;color:#16374a;font-size:26pt;padding:10%}
 }
+
+/* Dashboard previews and the map workspace */
+.edition,.directoryRow>span{font-size:13px;color:#506b77;font-weight:550}
+.edition{padding:8px 15px;border-radius:30px;background:#ffffffad}
+.directoryRow{margin:30px 0 16px}
+#campusHome .school{background:#ffffffb8;border:1px solid white;box-shadow:0 5px 20px #153e5710;cursor:default;align-items:flex-start;transition:transform .2s,border-color .2s,box-shadow .2s}
+.school .soon{display:inline-block;margin:11px 0 0;padding:4px 9px;border-radius:20px;font-size:11px;font-weight:650;color:#47616d;background:#eaf1f5}
+#campusHome .school:hover{transform:translateY(-3px);border-color:#9ccac3;box-shadow:0 12px 24px #16424a16}
+.school:hover .soon{background:#d8f4ed;color:#056253}
+@media(max-width:759px){
+ .directoryRow{flex-direction:row;align-items:center;margin:22px 0 12px}
+ .directoryRow>span{display:none}
+ #campusHome .school{display:flex;flex-direction:column;gap:8px;padding:14px;min-height:180px}
+ .school i{margin:0}.school .soon{margin-top:auto}
+ .edition{font-size:11px;padding:6px 10px}
+}
+@media(prefers-reduced-motion:reduce){#campusHome .school{transition:none;transform:none}}
+body{--bar:92px;--dock:64px;--surface:#102537f5;--ink:#f4fcff;--muted:#add1df;--soft:#ffffff10;--rule:#ffffff20;--accent:#86ebcf;--lift:0 8px 30px #061b3214}
+body[data-theme=light]:not(.contrast){--surface:#ffffffed;--ink:#142f3b;--muted:#506b75;--soft:#eff6f6;--rule:#dce9e9;--accent:#00675f;background:#ecf3f4}
+body.routing{--dock:clamp(174px,27dvh,252px)}
+body.compactTrip{--dock:66px}
+body:not(.routing):has(#gpsHelp:not([hidden])),body:not(.routing):has(#issue[open]){--dock:min(31dvh,230px)}
+#routeBar,#campusPanel,#directory,#otherMenu{position:fixed;background:var(--surface);color:var(--ink);backdrop-filter:blur(24px);box-shadow:var(--lift);border:1px solid var(--rule);border-radius:21px}
+body #routeBar{inset:10px 12px auto;padding:8px 12px;max-height:none;height:72px;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.14fr) minmax(110px,.65fr) 72px auto;gap:8px;z-index:17}
+#routeBar .pick{position:relative;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:5px 12px;min-width:0;margin:0;line-height:1.2;border-left:1px solid var(--rule);height:48px}
+#routeBar .pick>:is(span,label){font-size:11px;text-transform:uppercase;letter-spacing:1.1px;font-weight:700;color:var(--muted);margin:0}
+#routeBar .pick:is(.startPoint,.endPoint)>:first-child:before{content:'';display:inline-block;width:6px;height:6px;vertical-align:1px;margin-right:6px;border-radius:50%;border:2px solid var(--accent)}
+#routeBar .pick.endPoint>label:before{border-radius:3px;background:var(--accent)}
+body #routeBar :is(select,button),body #otherMenu button,body #tripHead button{background:none;border:0;color:var(--ink);border-radius:10px;font-weight:620;cursor:pointer}
+#routeBar :is(select,button){font-size:14px;padding:0;line-height:1.4}
+#routeBar select{white-space:nowrap;text-overflow:ellipsis;min-height:23px;color-scheme:light;border-radius:0}
+#routeBar select option{color:#152e3c;background:white}
+#routeBar .pick:focus-within{background:var(--soft);border-radius:10px}
+#routeBar #homeButton{display:flex;align-items:center;text-align:left;gap:10px;padding:0 16px 0 0;line-height:1.2;font-size:18px;font-weight:730;letter-spacing:-.5px}
+#homeButton small{display:block;margin-top:3px;color:var(--muted);font-size:11px;letter-spacing:.2px;font-weight:550}
+.monogram{display:grid;place-items:center;width:40px;height:42px;background:#00675f;color:white;font:italic bold 28px Georgia;border-radius:13px 13px 21px 21px}
+#routeBar .pick.endPoint{padding-right:48px}
+#routeBar #findPlace{position:absolute;right:3px;display:grid;place-items:center;width:36px;height:36px;background:var(--soft);color:var(--accent)}
+#routeBar .camera{align-items:center;padding:3px}
+#routeBar #view,#routeBar #flatOnly{min-height:23px;font-size:14px;letter-spacing:0;font-weight:700;color:var(--accent)}
+#view:after{content:' ⇄';font-weight:400}
+#routeBar #others{display:flex;align-items:center;justify-content:center;gap:7px;background:#00675f;color:white;padding:12px 18px;border-radius:14px}
+#routeBar #others:hover,#routeBar #others[aria-expanded=true]{background:#004d48}
+#directory,#otherMenu{z-index:19;top:var(--bar);padding:12px;max-height:calc(100dvh - var(--bar) - 10px);overflow:auto}
+#otherMenu{right:12px;width:min(264px,94vw)}
+#otherMenu button{display:flex;justify-content:space-between;text-align:left;width:100%;padding:11px 14px;font-size:14px}
+#otherMenu button:after{content:'›';font-size:17px;color:var(--accent);line-height:1}
+#otherMenu #tools,#otherMenu button:hover,#directory .item:hover{background:var(--soft);color:var(--accent)}
+#directory{left:50%;transform:translateX(-50%);width:min(445px,96vw);display:flex;flex-direction:column;gap:10px}
+#hits{overflow:auto;min-height:0}
+#hits .item,#directory .row button{background:var(--soft);border:1px solid var(--rule);color:var(--ink)}
+#directory .row{background:none}
+#directory input{font-size:16px}
+body:not(.focusNav,.photo13) #viewport{top:var(--bar);left:12px;bottom:var(--dock)}
+body:not(.focusNav) #plan{position:fixed;left:0;top:var(--bar);height:calc(100dvh - var(--bar) - var(--dock))}
+body.focusNav #plan{position:fixed;inset:0;height:100dvh}
+body:not(.focusNav) nav{top:calc(var(--bar) + 10px);bottom:auto;right:22px;max-height:calc(100dvh - var(--bar) - var(--dock) - 20px);z-index:4;gap:4px;border-radius:18px;padding:6px;scrollbar-width:thin}
+body:not(.focusNav) nav button{padding:6px 3px;min-width:39px;min-height:36px}
+body:not(.focusNav) nav #gps{order:-2}
+body:not(.focusNav) nav #recenter{order:-1}
+body:not(.focusNav) footer{left:16px;right:auto;bottom:calc(var(--dock) + 5px);padding:6px 11px;font-size:11px}
+body:not(.focusNav) #turn{top:calc(var(--bar) + 10px);left:50%;transform:translateX(-50%);max-width:calc(100vw - 152px);z-index:3}
+body #campusPanel{top:auto;bottom:10px;left:50%;transform:translateX(-50%);margin:0;width:min(720px,calc(100% - 24px));max-height:calc(var(--dock) - 16px);height:auto;overflow:hidden;display:flex;flex-direction:column;z-index:6;padding:0}
+body:not(.routing):has(#gpsHelp[hidden]):not(:has(#issue[open])) #campusPanel{width:max-content;max-width:94vw}
+#tripHead{display:flex;align-items:center;gap:6px;padding:6px 14px;min-height:40px;flex:none}
+#tripHead #status{margin:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;flex:1;font-weight:600;font-size:13px;color:var(--accent)}
+#tripHead #status:before{content:'';display:inline-block;margin-right:8px;width:7px;height:7px;border-radius:50%;background:currentColor}
+#tripHead button{padding:4px 7px;font-size:12px}
+#tripHead #endRoute{font-size:20px;line-height:1}
+#tripContent{overflow:auto;min-height:0;scrollbar-width:thin;padding:0 16px;scroll-padding:6px}
+#tripContent main{padding-bottom:13px}
+body:not(.routing) #tripContent main:not(:has(#issue[open])){display:none}
+#tripContent .routeSummary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--rule);padding:10px 0}
+.routeSummary>div{flex:1;min-width:130px}
+.routeSummary h2{font-size:19px;line-height:1.2;margin:0}
+#tripContent .routeSummary button{width:auto;margin:0;font-size:14px;font-weight:600}
+#tripContent .item{min-height:40px}
+#tripContent .warn{font-size:12px}
+#tripContent #gpsHelp{margin:0 0 6px}
+#tripContent #gpsHelp p{margin:4px 0}
+body:not(.focusNav) #hud13{left:20px;bottom:calc(var(--dock) + 10px)}
+body:not(.focusNav) #overview13{bottom:calc(var(--dock) + 9px)}
+#hub.library{width:min(750px,95vw)}
+#hub.library #toolSearch{margin:0 0 14px;padding:13px 15px;font-size:16px}
+#hub #toolGroups :is(.tiles,.deskTiles,.v13tiles){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+body #hub #toolGroups :is(.tiles,.deskTiles,.v13tiles) button{display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:55px;height:auto;line-height:1.25;overflow-wrap:anywhere;text-align:left;font-size:14px;font-weight:600;padding:12px;margin:0;border-radius:14px;background:var(--soft);color:var(--ink);border:1px solid var(--rule)}
+#hub #toolGroups :is(.v13tiles,.deskTiles) button:after{content:'↗';color:var(--accent)}
+#hub #toolGroups :is(.tiles,.deskTiles,.v13tiles) button:hover{border-color:var(--accent)}
+#hub #toolGroups .newDesk{margin:15px 0;background:none;border:0;padding:0}
+#hub #toolGroups .newDesk strong{color:var(--muted)}
+#hub #toolGroups .newDesk .stack{justify-content:space-between}
+#hub #toolGroups .tiles i{font-size:17px}
+@media(max-width:960px){
+ #homeButton>span:last-child{display:none}
+ #routeBar #homeButton{padding:0}
+ #routeBar .pick{padding:4px 8px}
+}
+@media(max-width:759px){
+ body{--bar:130px;--dock:58px}
+ body.routing{--dock:min(33dvh,258px)}
+ body #routeBar{inset:5px 5px auto;padding:6px 8px;height:118px;grid-template-columns:auto minmax(0,1fr) 59px auto;grid-template-rows:47px 50px;gap:6px 3px;border-radius:17px}
+ #routeBar .pick{padding:3px 6px;font-size:13px;height:44px}
+ #routeBar .startPoint{grid-column:1/3;grid-row:2;border:0}
+ #routeBar .endPoint{grid-column:3/5;grid-row:2}
+ #routeBar .travel{grid-column:2;grid-row:1}
+ #routeBar .camera{grid-column:3;grid-row:1}
+ #routeBar #homeButton{padding-right:4px}
+ #routeBar #others{padding:10px 9px;font-size:13px;gap:2px}
+ #routeBar .monogram{width:34px;height:36px;font-size:25px}
+ #routeBar :is(select,button){font-size:13px}
+ #routeBar .pick.endPoint{padding-right:36px}
+ #routeBar #findPlace{width:30px;height:34px;right:0}
+ #routeBar .pick>:is(span,label){font-size:10px}
+ #routeBar #view{font-size:13px}
+ body:not(.focusNav,.photo13) #viewport{left:5px;right:5px;border-radius:15px}
+ body:not(.focusNav) nav{right:10px;top:calc(var(--bar) + 6px);gap:3px;padding:4px}
+ body:not(.focusNav) nav button{min-width:34px;font-size:12px;min-height:32px}
+ body:not(.focusNav) footer{font-size:9px;left:7px;padding:3px 6px}
+ body #campusPanel{bottom:5px;border-radius:16px;width:calc(100% - 10px);max-height:calc(var(--dock) - 10px)}
+ #tripContent{padding:0 11px}
+ #tripHead{padding:5px 10px}
+ .routeSummary h2{font-size:16px}
+ #hub #toolGroups :is(.tiles,.deskTiles,.v13tiles){grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.thumb:not(.focusNav) nav{bottom:calc(var(--dock) + 5px);top:auto;right:2vw}
+ body.thumb:not(.focusNav,.photo13) #viewport{bottom:calc(var(--dock) + 58px)}
+ body.split13:not(.focusNav,.photo13) #viewport{bottom:calc(32dvh + var(--dock))}
+ body.split13:not(.focusNav) #overview13{top:auto;bottom:var(--dock);max-height:30dvh}
+}
+@media(max-height:480px) and (min-width:560px){
+ body{--bar:68px;--dock:55px}
+ body #routeBar{height:58px;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) 85px 54px auto;grid-template-rows:44px;gap:1px;padding:5px 7px}
+ #routeBar .pick{grid-column:auto;grid-row:auto;border-left:1px solid var(--rule)}
+ body.routing{--dock:35dvh}
+}
+
+body.focusNav :is(#routeBar,#campusPanel,#otherMenu,#directory){display:none}
+body.atHome :is(#routeBar,#campusPanel,#otherMenu,#directory,#turn,#tripAlert,#hud13,#nudge13,#overview13,#navExit,#revision,#depart,#credits){visibility:hidden}
+#tripContent #issue[open]{padding-bottom:6px}
+#routeBar .pick>select:focus-visible{outline:2px solid var(--accent)}
 

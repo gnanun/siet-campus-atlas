@@ -45,6 +45,7 @@ export function campusTools(api){
  }
  const actions={}
  function open(tab='home'){
+ s.dismiss?.();hub.classList.toggle('library',tab==='home')
  cleanupNow()
  hub.innerHTML='<div class="hubTop">'+(tab==='home'?'<small>SIET &nbsp; / &nbsp; V13</small>':btn('back','‹ '+L('Tools','ಸಾಧನ','साधन')))+btn('close','×','dismiss')+'</div><h2>'+(tab==='home'?L('Campus tools','ಪರಿಸರ ಸಾಧನಗಳು','परिसर साधन'):title(tab))+'</h2><div id="content"></div><output role="status" id="toolStatus"></output>'
  if(!hub.open)hub.showModal()
@@ -53,9 +54,15 @@ export function campusTools(api){
  hub.querySelector('.dismiss').setAttribute('aria-label',L('Close','ಮುಚ್ಚಿ','बंद करें'))
  const content=$('#content')
  if(tab==='home'){
- content.innerHTML='<div class="stack">'+btn('place',s.dest?name(s.dest)+' · QR ↗':L('Find a destination','ಸ್ಥಳ ಹುಡುಕಿ','स्थान खोजें'),'selected')+btn('look','English · ಕನ್ನಡ · हिन्दी')+'</div>'+
+ content.innerHTML='<input id="toolSearch" type="search" placeholder="Find a tool" aria-label="Find a tool"><div id="toolMatches" hidden></div><div id="toolGroups"><div class="stack">'+btn('place',s.dest?name(s.dest)+' · QR ↗':L('Find a destination','ಸ್ಥಳ ಹುಡುಕಿ','स्थान खोजें'),'selected')+btn('look','English · ಕನ್ನಡ · हिन्दी')+'</div>'+
  next.home()+suite.home()+[0,8,14].map((start,i)=>'<h3>'+[L('Explore','ಅನ್ವೇಷಿಸಿ','खोजें'),L('Campus life','ವಿದ್ಯಾರ್ಥಿ ಜೀವನ','छात्र जीवन'),L('Utilities','ಸೌಲಭ್ಯಗಳು','सुविधाएँ')][i]+'</h3><div class="tiles">'+Object.keys(links).slice(start,[8,14,24][i]).map((id,j)=>'<button data-do="'+id+'"><i>'+icons[start+j]+'</i>'+title(id)+'</button>').join('')+'</div>').join('')+
- note((guest?'Guest · ':user.profile?user.profile+' · ':'')+(hosted?'Campus server':'Standalone')+' · '+places.length+' places · '+data.closed.length+' road closures')
+ note((guest?'Guest · ':user.profile?user.profile+' · ':'')+(hosted?'Campus server':'Standalone')+' · '+places.length+' places · '+data.closed.length+' road closures')+'</div>'
+ $('#toolSearch').oninput=e=>{
+  const q=e.target.value.trim().toLowerCase(),results=$('#toolMatches')
+  results.hidden=!q;$('#toolGroups').hidden=!!q
+  const hits=Object.keys(links).filter(k=>links[k].some(n=>n.toLowerCase().includes(q)))
+  results.innerHTML=hits.map(k=>btn(k,title(k),'item')).join('')||note(api.t('No results'))
+ }
  }else Promise.resolve(pages[tab](content)).catch(e=>notice(e.message))
  }
  $('#tools').onclick=()=>open()
@@ -249,7 +256,7 @@ export function campusTools(api){
  if(!group.length)return
  let bar=document.createElement('div');bar.id='legBar'
  bar.innerHTML=btn('route','Leg '+(tripIndex+1)+' / '+group.length)+(tripIndex<group.length-1?btn('next','Next →'):'')+btn('end','End')
- $('aside').insertBefore(bar,$('main'));bar.onclick=e=>{
+ $('#tripContent').insertBefore(bar,$('main'));bar.onclick=e=>{
  let a=e.target.dataset.do
  if(a==='route')open('trip')
  if(a==='next')actions.stage(tripIndex+1)

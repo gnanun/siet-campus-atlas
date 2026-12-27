@@ -19,7 +19,7 @@ with TemporaryDirectory() as t,sync_playwright() as pw:
   assert p.evaluate("!!document.querySelector('#world').getContext('webgl2')")
   print('PASS software WebGL app initialized on desktop')
   p.click('#view');p.wait_for_selector('#plan')
-  p.click('[data-id="8"]');p.select_option('#from','23')
+  (p.is_visible('#query') or p.click('#findPlace'));p.click('[data-id="8"]');p.select_option('#from','23')
   for mode in ['car','bike','cycle']:
    p.select_option('#mode',mode);p.click('#go');assert 'Park and walk' in p.inner_text('#steps');p.click('#go')
   p.select_option('#mode','walk');p.select_option('#from','gps')

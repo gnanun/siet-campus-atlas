@@ -11,13 +11,13 @@ with sync_playwright() as w:
  errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)))
  p.goto(Path(sys.argv[1]).resolve().as_uri());p.click('#exploreCampus')
- p.wait_for_selector('[data-id]')
+ p.wait_for_selector('[data-id]',state='attached')
  assert len(items)==p.locator('[data-id]').count()==28
  total=alts=0
  for start in (32,33):
   for item in items:
    if item['id']==start:continue
-   p.click('#clear')
+   p.click('#findPlace');p.click('#clear')
    p.fill('#query',item['name'])
    p.click('[data-id="%s"]'%item['id'])
    p.select_option('#from',str(start))

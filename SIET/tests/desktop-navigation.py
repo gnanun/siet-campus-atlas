@@ -15,8 +15,8 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
    ctx=b.new_context(viewport=dict(width=width,height=height),permissions=['geolocation'],geolocation=geo(760,200),reduced_motion='reduce',is_mobile=width<500,has_touch=width<500)
    p=ctx.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)));p.set_default_timeout(20000)
    p.on('dialog',lambda popup:popup.accept())
-   p.goto(base);p.click('#exploreCampus');p.wait_for_selector('[data-id]')
-   p.click('[data-id="8"]');p.select_option('#from','23')
+   p.goto(base);p.click('#exploreCampus');p.wait_for_selector('[data-id]',state='attached')
+   (p.is_visible('#query') or p.click('#findPlace'));p.click('[data-id="8"]');p.select_option('#from','23')
    for mode in ['car','bike','cycle']:
     p.select_option('#mode',mode);p.click('#go');assert 'Park and walk' in p.inner_text('#steps');p.click('#go')
    p.select_option('#mode','walk');p.select_option('#from','gps');ctx.set_geolocation(geo(760.1,200))

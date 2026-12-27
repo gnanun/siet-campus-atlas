@@ -16,7 +16,7 @@ with TemporaryDirectory() as tmp,sync_playwright() as w:
   p.on('pageerror',lambda e:print(str(e)))
   p.on('console',lambda m:print(m.text[:350]) if m.type=='error' else None)
   for n,url in enumerate([base,target.as_uri()]):
-   p.goto(url);p.click('#exploreCampus');p.wait_for_selector('[data-id]');p.fill('#query','Medical College');p.click('[data-id="21"]')
+   p.goto(url);p.click('#exploreCampus');p.wait_for_selector('[data-id]',state='attached');p.fill('#query','Medical College');(p.is_visible('#query') or p.click('#findPlace'));p.click('[data-id="21"]')
    p.click('#issue summary')
    if n:p.fill('#endpoint',base)
    p.fill('#issue textarea','test report '+str(n));p.click('#report');p.wait_for_selector('text=Sent for review')

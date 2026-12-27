@@ -15,7 +15,7 @@ with sync_playwright() as engine:
   p.on('console',lambda e:errors.append(e.text[:300]) if e.type=='error' and 'WebGL context' not in e.text else None)
   p.add_init_script('''Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok){window.testPosition=ok;return 5},clearWatch(){}}})
   window.emitFix=(x,ago)=>testPosition({coords:{latitude:13.378-200/110635,longitude:77.092+x/108320,accuracy:4},timestamp:Date.now()-ago})''')
-  p.goto(url);p.click('#exploreCampus');p.wait_for_selector('[data-id]')
+  p.goto(url);p.click('#exploreCampus');p.wait_for_selector('[data-id]',state='attached')
   return p
  b=browser(False);p=setup(b,390)
  def click(q):p.locator(q).first.evaluate('x=>x.click()')
@@ -62,13 +62,13 @@ with sync_playwright() as engine:
   assert dl.value.path().read_bytes().startswith(b'%PDF')
  def personal():
   tab('notebook');p.select_option('#myPlace','8');p.fill('#nickname12','WorkshopXYZ');do('writeNote');do('close')
-  p.fill('#query','WorkshopXYZ');assert p.locator('[data-id="8"]').count()
+  (p.is_visible('#query') or p.click('#findPlace'));p.fill('#query','WorkshopXYZ');assert p.locator('[data-id="8"]').count()
   tab('navigator');p.check('#arrows');p.check('#heat');do('navSave')
   tab('device');p.select_option('#vision','purple');do('access12')
   assert json.loads(file('report12'))['version']==12
   tab('identity');backup=file('backup12');assert json.loads(backup)['type']=='SIET-12'
   with p.expect_navigation():p.set_input_files('#restore12',dict(name='profile.json',mimeType='application/json',buffer=backup))
-  p.wait_for_selector('[data-id]');p.fill('#query','WorkshopXYZ');assert p.locator('[data-id="8"]').count()
+  p.wait_for_selector('[data-id]',state='attached');(p.is_visible('#query') or p.click('#findPlace'));p.fill('#query','WorkshopXYZ');assert p.locator('[data-id="8"]').count()
   assert p.evaluate("!!localStorage.getItem('atlas.active')")
  def navigation():
   click('#clear');click('[data-id="8"]')
@@ -89,10 +89,10 @@ with sync_playwright() as engine:
   p.wait_for_function("document.querySelector('#toolStatus').textContent.includes('Unsupported')")
   p.fill('#profile12','New profile')
   with p.expect_navigation():do('create12')
-  p.wait_for_selector('[data-id]');p.fill('#query','WorkshopXYZ');assert not p.locator('[data-id]').count()
+  p.wait_for_selector('[data-id]',state='attached');(p.is_visible('#query') or p.click('#findPlace'));p.fill('#query','WorkshopXYZ');assert not p.locator('[data-id]').count()
   tab('identity')
   with p.expect_navigation():do('switchTo:default')
-  p.wait_for_selector('[data-id]');p.fill('#query','WorkshopXYZ');assert p.locator('[data-id="8"]').count()
+  p.wait_for_selector('[data-id]',state='attached');(p.is_visible('#query') or p.click('#findPlace'));p.fill('#query','WorkshopXYZ');assert p.locator('[data-id="8"]').count()
   tab('scan');p.fill('#scanText','SIETROOM:8:0:Door%200-01');do('parse')
   assert p.input_value('#block')=='8' and p.input_value('#nodeA')=='0'
  def visuals():
