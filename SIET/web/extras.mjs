@@ -120,7 +120,7 @@ export function extendTools(ctx){
   else api.manual(at(a),at(b),mode)
   return true
  }
- const webURL=()=>location.protocol==='https:'||!api.pack?location.origin+location.pathname:'https://gnanun.github.io/siet-campus-atlas/'
+ const webURL=()=>['https:','http:'].includes(location.protocol)||!api.pack?location.origin+location.pathname:'https://gnanun.github.io/siet-campus-atlas/'
  pages.shareRoute=c=>{
   c.innerHTML=sel('sendA',[['gps','Recipient GPS'],...places.map(p=>[p.id,name(p)])],state().from==='gps'?'gps':origin(),'From')+picker('sendB',target(),'To')+
    sel('sendMode',modes.map(m=>[m,m==='chair'?'Wheelchair · unverified':m]),state().mode,'Travel mode')+

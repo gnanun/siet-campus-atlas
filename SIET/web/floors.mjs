@@ -20,7 +20,7 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
  let repaint,checkpoint='',drawing=false,sceneMode=false,spacing=1.5,linkStart=null,playToken=0
  function load(){
  past.length=future.length=0;linkStart=null;playToken++
- plan={nodes:[],links:[]};path=[];floor=start=end=0;stamp=''
+ plan={nodes:[],links:[]};path=[];drawing=false;floor=start=end=0;stamp=''
  try{if(connection?.id===building.id&&connection.plan)plan=check(connection.plan);else if(!guest&&localStorage.getItem(store()))plan=check(JSON.parse(localStorage.getItem(store())))}catch{}
  checkpoint=JSON.stringify(plan)
  if(connection?.id===building.id&&plan.nodes[connection.start]&&plan.nodes[connection.end]){
@@ -88,7 +88,7 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
   if(!floorPath(plan,entry,end,avoidStairs).length||building.gates[gate]?.closed)return notice('No connection recorded.')
   if(confirm('Confirm the matching door. Indoor tracking is manual.'))route(building,{id:building.id,start:entry,end,gate,avoidStairs,plan})
  }
- $('drawCorridor').onclick=()=>{drawing=!drawing;linkStart=null;$('drawCorridor').setAttribute('aria-pressed',drawing)}
+ $('drawCorridor').onclick=()=>{drawing=!drawing;$('draft').open=true;linkStart=null;$('drawCorridor').setAttribute('aria-pressed',drawing)}
  $('dragRoom').ondragstart=e=>e.dataTransfer.setData('text/plain','SIET-room')
  canvas.ondragover=e=>e.preventDefault()
  canvas.ondrop=e=>{e.preventDefault();if(e.dataTransfer.getData('text/plain')==='SIET-room'&&nodes.length<500){
@@ -129,6 +129,7 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
  $('liftOnly').checked=avoidStairs
  $('liftOnly').onchange=e=>{avoidStairs=e.target.checked;if(path.length)trace()}
  function trace(){
+ playToken++
  if(start===end||!nodes[start]||!nodes[end])return notice('Select two different points.')
  path=floorPath(plan,start,end,$('liftOnly').checked);draw()
  $('walkthrough').innerHTML=path.length?path.map(i=>'<button data-level="'+nodes[i].floor+'">L'+nodes[i].floor+' · '+esc(nodes[i].label)+'</button>').join(' → '):'No connection recorded.'
@@ -159,7 +160,7 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
  $('block').onchange=e=>{building=buildings.find(p=>p.id==e.target.value);load()}
  $('outdoor').onclick=()=>route(building)
  $('lower').onclick=()=>change(floor-1);$('higher').onclick=()=>change(floor+1)
- function resetTrace(){path=[];$('walkthrough').textContent='';draw()}
+ function resetTrace(){playToken++;path=[];$('walkthrough').textContent='';draw()}
  $('nodeA').onchange=e=>{start=+e.target.value;resetTrace()};$('nodeB').onchange=e=>{end=+e.target.value;resetTrace()}
  $('find').onclick=trace
  $('roomQuery').oninput=e=>{
@@ -169,7 +170,7 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
  $('roomResults').onclick=e=>{if(e.target.dataset.dest){end=+e.target.dataset.dest;floor=nodes[end].floor;path=[];render();if(start!==end)trace()}}
  const mouse=e=>{let b=canvas.getBoundingClientRect();return {x:Math.min(.98,Math.max(.02,(e.clientX-b.left)/b.width)),y:Math.min(.95,Math.max(.05,(e.clientY-b.top)/b.height))}}
  canvas.onpointerdown=e=>{
- if(!$('draft').open)return
+ if(!$('draft').open||sceneMode)return
  let pt=mouse(e)
  drag=nodes.findIndex(n=>n.floor===floor&&Math.hypot((n.x-pt.x)*800,(n.y-pt.y)*460)<22)
  if(drawing){

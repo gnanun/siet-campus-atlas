@@ -41,7 +41,7 @@ with TemporaryDirectory() as root,sync_playwright() as engine:
   click('#sendRoute');href=p.get_attribute('#routeLink','href')
   assert '#route=3,8,walk' in href
   assert p.evaluate("document.querySelector('#qr').width>80")
-  do('close');p.goto(href);p.reload();p.wait_for_selector('#from')
+  assert href.startswith(url);do('close');p.goto(href);p.reload();p.wait_for_selector('#from')
   assert p.input_value('#from')=='3' and p.input_value('#to')=='8'
   tab('near');p.select_option('#walkingLimit','10');p.select_option('#kindFilter','gate')
   p.wait_for_selector('#nearList button',timeout=30000)

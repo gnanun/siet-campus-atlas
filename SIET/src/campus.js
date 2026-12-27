@@ -813,7 +813,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  })
  canvas.addEventListener('pointerleave',()=>{hovered=null;highlight()})
  canvas.addEventListener('pointerdown',()=>{panStart=0})
- 
+
  const routes=new T.Group();scene.add(routes)
  const pin=document.createElement('span')
  pin.id='gpsPin';pin.hidden=true;view.append(pin)

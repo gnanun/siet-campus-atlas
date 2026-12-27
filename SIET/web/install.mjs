@@ -1,5 +1,5 @@
 export function installAtlas(pack,s){
- if(!pack||!['https:','http:'].includes(location.protocol)||!isSecureContext)return
+ if(!pack||location.port==="8765"||!['https:','http:'].includes(location.protocol)||!isSecureContext)return
  const manifest=document.createElement('link')
  manifest.rel='manifest';manifest.href='./app.webmanifest';document.head.append(manifest)
  let prompt,worker

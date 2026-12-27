@@ -169,4 +169,3 @@ body.needsUpdate #revision{font-weight:bold}
 #hub #signalReadout strong{font-size:1.22em}
 #revision[hidden],#depart[hidden]{display:none}
 @media(max-width:440px){#hub .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#hub .tiles button{min-height:68px}}
-
