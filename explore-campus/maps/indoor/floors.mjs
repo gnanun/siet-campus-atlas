@@ -1,3 +1,4 @@
+import {workshop} from './workshop.mjs'
 import {permittedLink,edit13} from './design.mjs'
 import {floorExtensions,indoorMeasure} from './studio.mjs'
 import {levelView,components} from './levels.mjs'
@@ -89,6 +90,7 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
  const bgKey=store()+'.'+floor
  const design=edit13({$,plan,floor,tools,building,esc,save,notice,download,backgrounds,bgKey,render,draw,autoLabel,nodeIndex:end,
  indices:()=>[start,end],getPath:floorPath,replace:p=>{plan=check(p);start=end=0;tools.pts=[];tools.proposed=[];tools.mode=tools.first=null;save()}})
+ workshop({c,$,canvas,floor,plan,esc,store,guest,notice,replace:(p,l)=>{plan=check(p);start=end=0;floor=l;tools.pts=[];tools.proposed=[];tools.mode=tools.first=null;save()}})
  canvas.hidden=!!sceneMode;canvas.style.display=sceneMode?'none':'block';$('modelPanel').hidden=!sceneMode
  $('toggle3').onclick=()=>{sceneMode=!sceneMode;render()}
  $('undo').onclick=()=>rewind(past,future);$('redo').onclick=()=>rewind(future,past)
@@ -145,7 +147,7 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
  ctx.fillStyle='#6f9eab';for(let x=20;x<800;x+=40)for(let y=20;y<460;y+=40)ctx.fillRect(x,y,2,2)
  design.paint(ctx)
  for(let [a,b] of plan.links)if(tools.layers.links!==false&&nodes[a].floor===floor&&nodes[b].floor===floor){
- ctx.beginPath();ctx.moveTo(...xy(nodes[a]));ctx.lineTo(...xy(nodes[b]));ctx.strokeStyle=!permittedLink(plan,nodes[a],nodes[b])?'#ff4343':path.includes(a)&&path.includes(b)&&Math.abs(path.indexOf(a)-path.indexOf(b))===1?'#49ffbb':'#808da8';ctx.lineWidth=8;ctx.stroke()
+ ctx.beginPath();ctx.moveTo(...xy(nodes[a]));ctx.lineTo(...xy(nodes[b]));ctx.strokeStyle=!permittedLink(plan,nodes[a],nodes[b])?'#ff4343':path.includes(a)&&path.includes(b)&&Math.abs(path.indexOf(a)-path.indexOf(b))===1?'#49ffbb':'#808da8';ctx.lineWidth=Math.max(2,Math.min(32,+plan.corridorWidth||8));ctx.stroke()
  }
  ctx.font='bold 22px system-ui';ctx.textAlign='center'
  nodes.forEach((n,i)=>{

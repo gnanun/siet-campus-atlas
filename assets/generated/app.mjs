@@ -1,4 +1,1010 @@
 (() => {
+  var __create = Object.create;
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __getProtoOf = Object.getPrototypeOf;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __commonJS = (cb, mod) => function __require() {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key2 of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key2) && key2 !== except)
+          __defProp(to, key2, { get: () => from[key2], enumerable: !(desc = __getOwnPropDesc(from, key2)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+    // If the importer is in node compatibility mode or this is not an ESM
+    // file that has been converted to a CommonJS file using a Babel-
+    // compatible transform (i.e. "__esModule" has not been set), then set
+    // "default" to the CommonJS "module.exports" for node compatibility.
+    isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+    mod
+  ));
+
+  // frontend/components/QRCode/QRMode.js
+  var require_QRMode = __commonJS({
+    "frontend/components/QRCode/QRMode.js"(exports, module) {
+      module.exports = {
+        MODE_NUMBER: 1 << 0,
+        MODE_ALPHA_NUM: 1 << 1,
+        MODE_8BIT_BYTE: 1 << 2,
+        MODE_KANJI: 1 << 3
+      };
+    }
+  });
+
+  // frontend/components/QRCode/QR8bitByte.js
+  var require_QR8bitByte = __commonJS({
+    "frontend/components/QRCode/QR8bitByte.js"(exports, module) {
+      var QRMode = require_QRMode();
+      function QR8bitByte(data) {
+        this.mode = QRMode.MODE_8BIT_BYTE;
+        this.data = data;
+      }
+      QR8bitByte.prototype = {
+        getLength: function() {
+          return this.data.length;
+        },
+        write: function(buffer) {
+          for (var i = 0; i < this.data.length; i++) {
+            buffer.put(this.data.charCodeAt(i), 8);
+          }
+        }
+      };
+      module.exports = QR8bitByte;
+    }
+  });
+
+  // frontend/components/QRCode/QRMath.js
+  var require_QRMath = __commonJS({
+    "frontend/components/QRCode/QRMath.js"(exports, module) {
+      var QRMath = {
+        glog: function(n) {
+          if (n < 1) {
+            throw new Error("glog(" + n + ")");
+          }
+          return QRMath.LOG_TABLE[n];
+        },
+        gexp: function(n) {
+          while (n < 0) {
+            n += 255;
+          }
+          while (n >= 256) {
+            n -= 255;
+          }
+          return QRMath.EXP_TABLE[n];
+        },
+        EXP_TABLE: new Array(256),
+        LOG_TABLE: new Array(256)
+      };
+      for (i = 0; i < 8; i++) {
+        QRMath.EXP_TABLE[i] = 1 << i;
+      }
+      var i;
+      for (i = 8; i < 256; i++) {
+        QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4] ^ QRMath.EXP_TABLE[i - 5] ^ QRMath.EXP_TABLE[i - 6] ^ QRMath.EXP_TABLE[i - 8];
+      }
+      var i;
+      for (i = 0; i < 255; i++) {
+        QRMath.LOG_TABLE[QRMath.EXP_TABLE[i]] = i;
+      }
+      var i;
+      module.exports = QRMath;
+    }
+  });
+
+  // frontend/components/QRCode/QRPolynomial.js
+  var require_QRPolynomial = __commonJS({
+    "frontend/components/QRCode/QRPolynomial.js"(exports, module) {
+      var QRMath = require_QRMath();
+      function QRPolynomial(num, shift) {
+        if (num.length === void 0) {
+          throw new Error(num.length + "/" + shift);
+        }
+        var offset = 0;
+        while (offset < num.length && num[offset] === 0) {
+          offset++;
+        }
+        this.num = new Array(num.length - offset + shift);
+        for (var i = 0; i < num.length - offset; i++) {
+          this.num[i] = num[i + offset];
+        }
+      }
+      QRPolynomial.prototype = {
+        get: function(index) {
+          return this.num[index];
+        },
+        getLength: function() {
+          return this.num.length;
+        },
+        multiply: function(e) {
+          var num = new Array(this.getLength() + e.getLength() - 1);
+          for (var i = 0; i < this.getLength(); i++) {
+            for (var j = 0; j < e.getLength(); j++) {
+              num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i)) + QRMath.glog(e.get(j)));
+            }
+          }
+          return new QRPolynomial(num, 0);
+        },
+        mod: function(e) {
+          if (this.getLength() - e.getLength() < 0) {
+            return this;
+          }
+          var ratio = QRMath.glog(this.get(0)) - QRMath.glog(e.get(0));
+          var num = new Array(this.getLength());
+          for (var i = 0; i < this.getLength(); i++) {
+            num[i] = this.get(i);
+          }
+          for (var x = 0; x < e.getLength(); x++) {
+            num[x] ^= QRMath.gexp(QRMath.glog(e.get(x)) + ratio);
+          }
+          return new QRPolynomial(num, 0).mod(e);
+        }
+      };
+      module.exports = QRPolynomial;
+    }
+  });
+
+  // frontend/components/QRCode/QRMaskPattern.js
+  var require_QRMaskPattern = __commonJS({
+    "frontend/components/QRCode/QRMaskPattern.js"(exports, module) {
+      module.exports = {
+        PATTERN000: 0,
+        PATTERN001: 1,
+        PATTERN010: 2,
+        PATTERN011: 3,
+        PATTERN100: 4,
+        PATTERN101: 5,
+        PATTERN110: 6,
+        PATTERN111: 7
+      };
+    }
+  });
+
+  // frontend/components/QRCode/QRUtil.js
+  var require_QRUtil = __commonJS({
+    "frontend/components/QRCode/QRUtil.js"(exports, module) {
+      var QRMode = require_QRMode();
+      var QRPolynomial = require_QRPolynomial();
+      var QRMath = require_QRMath();
+      var QRMaskPattern = require_QRMaskPattern();
+      var QRUtil = {
+        PATTERN_POSITION_TABLE: [
+          [],
+          [6, 18],
+          [6, 22],
+          [6, 26],
+          [6, 30],
+          [6, 34],
+          [6, 22, 38],
+          [6, 24, 42],
+          [6, 26, 46],
+          [6, 28, 50],
+          [6, 30, 54],
+          [6, 32, 58],
+          [6, 34, 62],
+          [6, 26, 46, 66],
+          [6, 26, 48, 70],
+          [6, 26, 50, 74],
+          [6, 30, 54, 78],
+          [6, 30, 56, 82],
+          [6, 30, 58, 86],
+          [6, 34, 62, 90],
+          [6, 28, 50, 72, 94],
+          [6, 26, 50, 74, 98],
+          [6, 30, 54, 78, 102],
+          [6, 28, 54, 80, 106],
+          [6, 32, 58, 84, 110],
+          [6, 30, 58, 86, 114],
+          [6, 34, 62, 90, 118],
+          [6, 26, 50, 74, 98, 122],
+          [6, 30, 54, 78, 102, 126],
+          [6, 26, 52, 78, 104, 130],
+          [6, 30, 56, 82, 108, 134],
+          [6, 34, 60, 86, 112, 138],
+          [6, 30, 58, 86, 114, 142],
+          [6, 34, 62, 90, 118, 146],
+          [6, 30, 54, 78, 102, 126, 150],
+          [6, 24, 50, 76, 102, 128, 154],
+          [6, 28, 54, 80, 106, 132, 158],
+          [6, 32, 58, 84, 110, 136, 162],
+          [6, 26, 54, 82, 110, 138, 166],
+          [6, 30, 58, 86, 114, 142, 170]
+        ],
+        G15: 1 << 10 | 1 << 8 | 1 << 5 | 1 << 4 | 1 << 2 | 1 << 1 | 1 << 0,
+        G18: 1 << 12 | 1 << 11 | 1 << 10 | 1 << 9 | 1 << 8 | 1 << 5 | 1 << 2 | 1 << 0,
+        G15_MASK: 1 << 14 | 1 << 12 | 1 << 10 | 1 << 4 | 1 << 1,
+        getBCHTypeInfo: function(data) {
+          var d = data << 10;
+          while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= QRUtil.G15 << QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15);
+          }
+          return (data << 10 | d) ^ QRUtil.G15_MASK;
+        },
+        getBCHTypeNumber: function(data) {
+          var d = data << 12;
+          while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= QRUtil.G18 << QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18);
+          }
+          return data << 12 | d;
+        },
+        getBCHDigit: function(data) {
+          var digit = 0;
+          while (data !== 0) {
+            digit++;
+            data >>>= 1;
+          }
+          return digit;
+        },
+        getPatternPosition: function(typeNumber) {
+          return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+        },
+        getMask: function(maskPattern, i, j) {
+          switch (maskPattern) {
+            case QRMaskPattern.PATTERN000:
+              return (i + j) % 2 === 0;
+            case QRMaskPattern.PATTERN001:
+              return i % 2 === 0;
+            case QRMaskPattern.PATTERN010:
+              return j % 3 === 0;
+            case QRMaskPattern.PATTERN011:
+              return (i + j) % 3 === 0;
+            case QRMaskPattern.PATTERN100:
+              return (Math.floor(i / 2) + Math.floor(j / 3)) % 2 === 0;
+            case QRMaskPattern.PATTERN101:
+              return i * j % 2 + i * j % 3 === 0;
+            case QRMaskPattern.PATTERN110:
+              return (i * j % 2 + i * j % 3) % 2 === 0;
+            case QRMaskPattern.PATTERN111:
+              return (i * j % 3 + (i + j) % 2) % 2 === 0;
+            default:
+              throw new Error("bad maskPattern:" + maskPattern);
+          }
+        },
+        getErrorCorrectPolynomial: function(errorCorrectLength) {
+          var a = new QRPolynomial([1], 0);
+          for (var i = 0; i < errorCorrectLength; i++) {
+            a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0));
+          }
+          return a;
+        },
+        getLengthInBits: function(mode, type) {
+          if (1 <= type && type < 10) {
+            switch (mode) {
+              case QRMode.MODE_NUMBER:
+                return 10;
+              case QRMode.MODE_ALPHA_NUM:
+                return 9;
+              case QRMode.MODE_8BIT_BYTE:
+                return 8;
+              case QRMode.MODE_KANJI:
+                return 8;
+              default:
+                throw new Error("mode:" + mode);
+            }
+          } else if (type < 27) {
+            switch (mode) {
+              case QRMode.MODE_NUMBER:
+                return 12;
+              case QRMode.MODE_ALPHA_NUM:
+                return 11;
+              case QRMode.MODE_8BIT_BYTE:
+                return 16;
+              case QRMode.MODE_KANJI:
+                return 10;
+              default:
+                throw new Error("mode:" + mode);
+            }
+          } else if (type < 41) {
+            switch (mode) {
+              case QRMode.MODE_NUMBER:
+                return 14;
+              case QRMode.MODE_ALPHA_NUM:
+                return 13;
+              case QRMode.MODE_8BIT_BYTE:
+                return 16;
+              case QRMode.MODE_KANJI:
+                return 12;
+              default:
+                throw new Error("mode:" + mode);
+            }
+          } else {
+            throw new Error("type:" + type);
+          }
+        },
+        getLostPoint: function(qrCode) {
+          var moduleCount = qrCode.getModuleCount();
+          var lostPoint = 0;
+          var row = 0;
+          var col = 0;
+          for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount; col++) {
+              var sameCount = 0;
+              var dark = qrCode.isDark(row, col);
+              for (var r = -1; r <= 1; r++) {
+                if (row + r < 0 || moduleCount <= row + r) {
+                  continue;
+                }
+                for (var c = -1; c <= 1; c++) {
+                  if (col + c < 0 || moduleCount <= col + c) {
+                    continue;
+                  }
+                  if (r === 0 && c === 0) {
+                    continue;
+                  }
+                  if (dark === qrCode.isDark(row + r, col + c)) {
+                    sameCount++;
+                  }
+                }
+              }
+              if (sameCount > 5) {
+                lostPoint += 3 + sameCount - 5;
+              }
+            }
+          }
+          for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+              var count = 0;
+              if (qrCode.isDark(row, col)) count++;
+              if (qrCode.isDark(row + 1, col)) count++;
+              if (qrCode.isDark(row, col + 1)) count++;
+              if (qrCode.isDark(row + 1, col + 1)) count++;
+              if (count === 0 || count === 4) {
+                lostPoint += 3;
+              }
+            }
+          }
+          for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+              if (qrCode.isDark(row, col) && !qrCode.isDark(row, col + 1) && qrCode.isDark(row, col + 2) && qrCode.isDark(row, col + 3) && qrCode.isDark(row, col + 4) && !qrCode.isDark(row, col + 5) && qrCode.isDark(row, col + 6)) {
+                lostPoint += 40;
+              }
+            }
+          }
+          for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+              if (qrCode.isDark(row, col) && !qrCode.isDark(row + 1, col) && qrCode.isDark(row + 2, col) && qrCode.isDark(row + 3, col) && qrCode.isDark(row + 4, col) && !qrCode.isDark(row + 5, col) && qrCode.isDark(row + 6, col)) {
+                lostPoint += 40;
+              }
+            }
+          }
+          var darkCount = 0;
+          for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+              if (qrCode.isDark(row, col)) {
+                darkCount++;
+              }
+            }
+          }
+          var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+          lostPoint += ratio * 10;
+          return lostPoint;
+        }
+      };
+      module.exports = QRUtil;
+    }
+  });
+
+  // frontend/components/QRCode/QRErrorCorrectLevel.js
+  var require_QRErrorCorrectLevel = __commonJS({
+    "frontend/components/QRCode/QRErrorCorrectLevel.js"(exports, module) {
+      module.exports = {
+        L: 1,
+        M: 0,
+        Q: 3,
+        H: 2
+      };
+    }
+  });
+
+  // frontend/components/QRCode/QRRSBlock.js
+  var require_QRRSBlock = __commonJS({
+    "frontend/components/QRCode/QRRSBlock.js"(exports, module) {
+      var QRErrorCorrectLevel = require_QRErrorCorrectLevel();
+      function QRRSBlock(totalCount, dataCount) {
+        this.totalCount = totalCount;
+        this.dataCount = dataCount;
+      }
+      QRRSBlock.RS_BLOCK_TABLE = [
+        // L
+        // M
+        // Q
+        // H
+        // 1
+        [1, 26, 19],
+        [1, 26, 16],
+        [1, 26, 13],
+        [1, 26, 9],
+        // 2
+        [1, 44, 34],
+        [1, 44, 28],
+        [1, 44, 22],
+        [1, 44, 16],
+        // 3
+        [1, 70, 55],
+        [1, 70, 44],
+        [2, 35, 17],
+        [2, 35, 13],
+        // 4		
+        [1, 100, 80],
+        [2, 50, 32],
+        [2, 50, 24],
+        [4, 25, 9],
+        // 5
+        [1, 134, 108],
+        [2, 67, 43],
+        [2, 33, 15, 2, 34, 16],
+        [2, 33, 11, 2, 34, 12],
+        // 6
+        [2, 86, 68],
+        [4, 43, 27],
+        [4, 43, 19],
+        [4, 43, 15],
+        // 7		
+        [2, 98, 78],
+        [4, 49, 31],
+        [2, 32, 14, 4, 33, 15],
+        [4, 39, 13, 1, 40, 14],
+        // 8
+        [2, 121, 97],
+        [2, 60, 38, 2, 61, 39],
+        [4, 40, 18, 2, 41, 19],
+        [4, 40, 14, 2, 41, 15],
+        // 9
+        [2, 146, 116],
+        [3, 58, 36, 2, 59, 37],
+        [4, 36, 16, 4, 37, 17],
+        [4, 36, 12, 4, 37, 13],
+        // 10		
+        [2, 86, 68, 2, 87, 69],
+        [4, 69, 43, 1, 70, 44],
+        [6, 43, 19, 2, 44, 20],
+        [6, 43, 15, 2, 44, 16],
+        // 11
+        [4, 101, 81],
+        [1, 80, 50, 4, 81, 51],
+        [4, 50, 22, 4, 51, 23],
+        [3, 36, 12, 8, 37, 13],
+        // 12
+        [2, 116, 92, 2, 117, 93],
+        [6, 58, 36, 2, 59, 37],
+        [4, 46, 20, 6, 47, 21],
+        [7, 42, 14, 4, 43, 15],
+        // 13
+        [4, 133, 107],
+        [8, 59, 37, 1, 60, 38],
+        [8, 44, 20, 4, 45, 21],
+        [12, 33, 11, 4, 34, 12],
+        // 14
+        [3, 145, 115, 1, 146, 116],
+        [4, 64, 40, 5, 65, 41],
+        [11, 36, 16, 5, 37, 17],
+        [11, 36, 12, 5, 37, 13],
+        // 15
+        [5, 109, 87, 1, 110, 88],
+        [5, 65, 41, 5, 66, 42],
+        [5, 54, 24, 7, 55, 25],
+        [11, 36, 12],
+        // 16
+        [5, 122, 98, 1, 123, 99],
+        [7, 73, 45, 3, 74, 46],
+        [15, 43, 19, 2, 44, 20],
+        [3, 45, 15, 13, 46, 16],
+        // 17
+        [1, 135, 107, 5, 136, 108],
+        [10, 74, 46, 1, 75, 47],
+        [1, 50, 22, 15, 51, 23],
+        [2, 42, 14, 17, 43, 15],
+        // 18
+        [5, 150, 120, 1, 151, 121],
+        [9, 69, 43, 4, 70, 44],
+        [17, 50, 22, 1, 51, 23],
+        [2, 42, 14, 19, 43, 15],
+        // 19
+        [3, 141, 113, 4, 142, 114],
+        [3, 70, 44, 11, 71, 45],
+        [17, 47, 21, 4, 48, 22],
+        [9, 39, 13, 16, 40, 14],
+        // 20
+        [3, 135, 107, 5, 136, 108],
+        [3, 67, 41, 13, 68, 42],
+        [15, 54, 24, 5, 55, 25],
+        [15, 43, 15, 10, 44, 16],
+        // 21
+        [4, 144, 116, 4, 145, 117],
+        [17, 68, 42],
+        [17, 50, 22, 6, 51, 23],
+        [19, 46, 16, 6, 47, 17],
+        // 22
+        [2, 139, 111, 7, 140, 112],
+        [17, 74, 46],
+        [7, 54, 24, 16, 55, 25],
+        [34, 37, 13],
+        // 23
+        [4, 151, 121, 5, 152, 122],
+        [4, 75, 47, 14, 76, 48],
+        [11, 54, 24, 14, 55, 25],
+        [16, 45, 15, 14, 46, 16],
+        // 24
+        [6, 147, 117, 4, 148, 118],
+        [6, 73, 45, 14, 74, 46],
+        [11, 54, 24, 16, 55, 25],
+        [30, 46, 16, 2, 47, 17],
+        // 25
+        [8, 132, 106, 4, 133, 107],
+        [8, 75, 47, 13, 76, 48],
+        [7, 54, 24, 22, 55, 25],
+        [22, 45, 15, 13, 46, 16],
+        // 26
+        [10, 142, 114, 2, 143, 115],
+        [19, 74, 46, 4, 75, 47],
+        [28, 50, 22, 6, 51, 23],
+        [33, 46, 16, 4, 47, 17],
+        // 27
+        [8, 152, 122, 4, 153, 123],
+        [22, 73, 45, 3, 74, 46],
+        [8, 53, 23, 26, 54, 24],
+        [12, 45, 15, 28, 46, 16],
+        // 28
+        [3, 147, 117, 10, 148, 118],
+        [3, 73, 45, 23, 74, 46],
+        [4, 54, 24, 31, 55, 25],
+        [11, 45, 15, 31, 46, 16],
+        // 29
+        [7, 146, 116, 7, 147, 117],
+        [21, 73, 45, 7, 74, 46],
+        [1, 53, 23, 37, 54, 24],
+        [19, 45, 15, 26, 46, 16],
+        // 30
+        [5, 145, 115, 10, 146, 116],
+        [19, 75, 47, 10, 76, 48],
+        [15, 54, 24, 25, 55, 25],
+        [23, 45, 15, 25, 46, 16],
+        // 31
+        [13, 145, 115, 3, 146, 116],
+        [2, 74, 46, 29, 75, 47],
+        [42, 54, 24, 1, 55, 25],
+        [23, 45, 15, 28, 46, 16],
+        // 32
+        [17, 145, 115],
+        [10, 74, 46, 23, 75, 47],
+        [10, 54, 24, 35, 55, 25],
+        [19, 45, 15, 35, 46, 16],
+        // 33
+        [17, 145, 115, 1, 146, 116],
+        [14, 74, 46, 21, 75, 47],
+        [29, 54, 24, 19, 55, 25],
+        [11, 45, 15, 46, 46, 16],
+        // 34
+        [13, 145, 115, 6, 146, 116],
+        [14, 74, 46, 23, 75, 47],
+        [44, 54, 24, 7, 55, 25],
+        [59, 46, 16, 1, 47, 17],
+        // 35
+        [12, 151, 121, 7, 152, 122],
+        [12, 75, 47, 26, 76, 48],
+        [39, 54, 24, 14, 55, 25],
+        [22, 45, 15, 41, 46, 16],
+        // 36
+        [6, 151, 121, 14, 152, 122],
+        [6, 75, 47, 34, 76, 48],
+        [46, 54, 24, 10, 55, 25],
+        [2, 45, 15, 64, 46, 16],
+        // 37
+        [17, 152, 122, 4, 153, 123],
+        [29, 74, 46, 14, 75, 47],
+        [49, 54, 24, 10, 55, 25],
+        [24, 45, 15, 46, 46, 16],
+        // 38
+        [4, 152, 122, 18, 153, 123],
+        [13, 74, 46, 32, 75, 47],
+        [48, 54, 24, 14, 55, 25],
+        [42, 45, 15, 32, 46, 16],
+        // 39
+        [20, 147, 117, 4, 148, 118],
+        [40, 75, 47, 7, 76, 48],
+        [43, 54, 24, 22, 55, 25],
+        [10, 45, 15, 67, 46, 16],
+        // 40
+        [19, 148, 118, 6, 149, 119],
+        [18, 75, 47, 31, 76, 48],
+        [34, 54, 24, 34, 55, 25],
+        [20, 45, 15, 61, 46, 16]
+      ];
+      QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+        var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+        if (rsBlock === void 0) {
+          throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+        }
+        var length2 = rsBlock.length / 3;
+        var list = [];
+        for (var i = 0; i < length2; i++) {
+          var count = rsBlock[i * 3 + 0];
+          var totalCount = rsBlock[i * 3 + 1];
+          var dataCount = rsBlock[i * 3 + 2];
+          for (var j = 0; j < count; j++) {
+            list.push(new QRRSBlock(totalCount, dataCount));
+          }
+        }
+        return list;
+      };
+      QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+        switch (errorCorrectLevel) {
+          case QRErrorCorrectLevel.L:
+            return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+          case QRErrorCorrectLevel.M:
+            return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+          case QRErrorCorrectLevel.Q:
+            return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+          case QRErrorCorrectLevel.H:
+            return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+          default:
+            return void 0;
+        }
+      };
+      module.exports = QRRSBlock;
+    }
+  });
+
+  // frontend/components/QRCode/QRBitBuffer.js
+  var require_QRBitBuffer = __commonJS({
+    "frontend/components/QRCode/QRBitBuffer.js"(exports, module) {
+      function QRBitBuffer() {
+        this.buffer = [];
+        this.length = 0;
+      }
+      QRBitBuffer.prototype = {
+        get: function(index) {
+          var bufIndex = Math.floor(index / 8);
+          return (this.buffer[bufIndex] >>> 7 - index % 8 & 1) == 1;
+        },
+        put: function(num, length2) {
+          for (var i = 0; i < length2; i++) {
+            this.putBit((num >>> length2 - i - 1 & 1) == 1);
+          }
+        },
+        getLengthInBits: function() {
+          return this.length;
+        },
+        putBit: function(bit) {
+          var bufIndex = Math.floor(this.length / 8);
+          if (this.buffer.length <= bufIndex) {
+            this.buffer.push(0);
+          }
+          if (bit) {
+            this.buffer[bufIndex] |= 128 >>> this.length % 8;
+          }
+          this.length++;
+        }
+      };
+      module.exports = QRBitBuffer;
+    }
+  });
+
+  // frontend/components/QRCode/index.js
+  var require_QRCode = __commonJS({
+    "frontend/components/QRCode/index.js"(exports, module) {
+      var QR8bitByte = require_QR8bitByte();
+      var QRUtil = require_QRUtil();
+      var QRPolynomial = require_QRPolynomial();
+      var QRRSBlock = require_QRRSBlock();
+      var QRBitBuffer = require_QRBitBuffer();
+      function QRCode(typeNumber, errorCorrectLevel) {
+        this.typeNumber = typeNumber;
+        this.errorCorrectLevel = errorCorrectLevel;
+        this.modules = null;
+        this.moduleCount = 0;
+        this.dataCache = null;
+        this.dataList = [];
+      }
+      QRCode.prototype = {
+        addData: function(data) {
+          var newData = new QR8bitByte(data);
+          this.dataList.push(newData);
+          this.dataCache = null;
+        },
+        isDark: function(row, col) {
+          if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+            throw new Error(row + "," + col);
+          }
+          return this.modules[row][col];
+        },
+        getModuleCount: function() {
+          return this.moduleCount;
+        },
+        make: function() {
+          if (this.typeNumber < 1) {
+            var typeNumber = 1;
+            for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+              var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+              var buffer = new QRBitBuffer();
+              var totalDataCount = 0;
+              for (var i = 0; i < rsBlocks.length; i++) {
+                totalDataCount += rsBlocks[i].dataCount;
+              }
+              for (var x = 0; x < this.dataList.length; x++) {
+                var data = this.dataList[x];
+                buffer.put(data.mode, 4);
+                buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber));
+                data.write(buffer);
+              }
+              if (buffer.getLengthInBits() <= totalDataCount * 8)
+                break;
+            }
+            this.typeNumber = typeNumber;
+          }
+          this.makeImpl(false, this.getBestMaskPattern());
+        },
+        makeImpl: function(test, maskPattern) {
+          this.moduleCount = this.typeNumber * 4 + 17;
+          this.modules = new Array(this.moduleCount);
+          for (var row = 0; row < this.moduleCount; row++) {
+            this.modules[row] = new Array(this.moduleCount);
+            for (var col = 0; col < this.moduleCount; col++) {
+              this.modules[row][col] = null;
+            }
+          }
+          this.setupPositionProbePattern(0, 0);
+          this.setupPositionProbePattern(this.moduleCount - 7, 0);
+          this.setupPositionProbePattern(0, this.moduleCount - 7);
+          this.setupPositionAdjustPattern();
+          this.setupTimingPattern();
+          this.setupTypeInfo(test, maskPattern);
+          if (this.typeNumber >= 7) {
+            this.setupTypeNumber(test);
+          }
+          if (this.dataCache === null) {
+            this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+          }
+          this.mapData(this.dataCache, maskPattern);
+        },
+        setupPositionProbePattern: function(row, col) {
+          for (var r = -1; r <= 7; r++) {
+            if (row + r <= -1 || this.moduleCount <= row + r) continue;
+            for (var c = -1; c <= 7; c++) {
+              if (col + c <= -1 || this.moduleCount <= col + c) continue;
+              if (0 <= r && r <= 6 && (c === 0 || c === 6) || 0 <= c && c <= 6 && (r === 0 || r === 6) || 2 <= r && r <= 4 && 2 <= c && c <= 4) {
+                this.modules[row + r][col + c] = true;
+              } else {
+                this.modules[row + r][col + c] = false;
+              }
+            }
+          }
+        },
+        getBestMaskPattern: function() {
+          var minLostPoint = 0;
+          var pattern = 0;
+          for (var i = 0; i < 8; i++) {
+            this.makeImpl(true, i);
+            var lostPoint = QRUtil.getLostPoint(this);
+            if (i === 0 || minLostPoint > lostPoint) {
+              minLostPoint = lostPoint;
+              pattern = i;
+            }
+          }
+          return pattern;
+        },
+        createMovieClip: function(target_mc, instance_name, depth) {
+          var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+          var cs = 1;
+          this.make();
+          for (var row = 0; row < this.modules.length; row++) {
+            var y = row * cs;
+            for (var col = 0; col < this.modules[row].length; col++) {
+              var x = col * cs;
+              var dark = this.modules[row][col];
+              if (dark) {
+                qr_mc.beginFill(0, 100);
+                qr_mc.moveTo(x, y);
+                qr_mc.lineTo(x + cs, y);
+                qr_mc.lineTo(x + cs, y + cs);
+                qr_mc.lineTo(x, y + cs);
+                qr_mc.endFill();
+              }
+            }
+          }
+          return qr_mc;
+        },
+        setupTimingPattern: function() {
+          for (var r = 8; r < this.moduleCount - 8; r++) {
+            if (this.modules[r][6] !== null) {
+              continue;
+            }
+            this.modules[r][6] = r % 2 === 0;
+          }
+          for (var c = 8; c < this.moduleCount - 8; c++) {
+            if (this.modules[6][c] !== null) {
+              continue;
+            }
+            this.modules[6][c] = c % 2 === 0;
+          }
+        },
+        setupPositionAdjustPattern: function() {
+          var pos = QRUtil.getPatternPosition(this.typeNumber);
+          for (var i = 0; i < pos.length; i++) {
+            for (var j = 0; j < pos.length; j++) {
+              var row = pos[i];
+              var col = pos[j];
+              if (this.modules[row][col] !== null) {
+                continue;
+              }
+              for (var r = -2; r <= 2; r++) {
+                for (var c = -2; c <= 2; c++) {
+                  if (Math.abs(r) === 2 || Math.abs(c) === 2 || r === 0 && c === 0) {
+                    this.modules[row + r][col + c] = true;
+                  } else {
+                    this.modules[row + r][col + c] = false;
+                  }
+                }
+              }
+            }
+          }
+        },
+        setupTypeNumber: function(test) {
+          var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+          var mod;
+          for (var i = 0; i < 18; i++) {
+            mod = !test && (bits >> i & 1) === 1;
+            this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+          }
+          for (var x = 0; x < 18; x++) {
+            mod = !test && (bits >> x & 1) === 1;
+            this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+          }
+        },
+        setupTypeInfo: function(test, maskPattern) {
+          var data = this.errorCorrectLevel << 3 | maskPattern;
+          var bits = QRUtil.getBCHTypeInfo(data);
+          var mod;
+          for (var v = 0; v < 15; v++) {
+            mod = !test && (bits >> v & 1) === 1;
+            if (v < 6) {
+              this.modules[v][8] = mod;
+            } else if (v < 8) {
+              this.modules[v + 1][8] = mod;
+            } else {
+              this.modules[this.moduleCount - 15 + v][8] = mod;
+            }
+          }
+          for (var h = 0; h < 15; h++) {
+            mod = !test && (bits >> h & 1) === 1;
+            if (h < 8) {
+              this.modules[8][this.moduleCount - h - 1] = mod;
+            } else if (h < 9) {
+              this.modules[8][15 - h - 1 + 1] = mod;
+            } else {
+              this.modules[8][15 - h - 1] = mod;
+            }
+          }
+          this.modules[this.moduleCount - 8][8] = !test;
+        },
+        mapData: function(data, maskPattern) {
+          var inc = -1;
+          var row = this.moduleCount - 1;
+          var bitIndex = 7;
+          var byteIndex = 0;
+          for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+            if (col === 6) col--;
+            while (true) {
+              for (var c = 0; c < 2; c++) {
+                if (this.modules[row][col - c] === null) {
+                  var dark = false;
+                  if (byteIndex < data.length) {
+                    dark = (data[byteIndex] >>> bitIndex & 1) === 1;
+                  }
+                  var mask = QRUtil.getMask(maskPattern, row, col - c);
+                  if (mask) {
+                    dark = !dark;
+                  }
+                  this.modules[row][col - c] = dark;
+                  bitIndex--;
+                  if (bitIndex === -1) {
+                    byteIndex++;
+                    bitIndex = 7;
+                  }
+                }
+              }
+              row += inc;
+              if (row < 0 || this.moduleCount <= row) {
+                row -= inc;
+                inc = -inc;
+                break;
+              }
+            }
+          }
+        }
+      };
+      QRCode.PAD0 = 236;
+      QRCode.PAD1 = 17;
+      QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+        var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+        var buffer = new QRBitBuffer();
+        for (var i = 0; i < dataList.length; i++) {
+          var data = dataList[i];
+          buffer.put(data.mode, 4);
+          buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber));
+          data.write(buffer);
+        }
+        var totalDataCount = 0;
+        for (var x = 0; x < rsBlocks.length; x++) {
+          totalDataCount += rsBlocks[x].dataCount;
+        }
+        if (buffer.getLengthInBits() > totalDataCount * 8) {
+          throw new Error("code length overflow. (" + buffer.getLengthInBits() + ">" + totalDataCount * 8 + ")");
+        }
+        if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+          buffer.put(0, 4);
+        }
+        while (buffer.getLengthInBits() % 8 !== 0) {
+          buffer.putBit(false);
+        }
+        while (true) {
+          if (buffer.getLengthInBits() >= totalDataCount * 8) {
+            break;
+          }
+          buffer.put(QRCode.PAD0, 8);
+          if (buffer.getLengthInBits() >= totalDataCount * 8) {
+            break;
+          }
+          buffer.put(QRCode.PAD1, 8);
+        }
+        return QRCode.createBytes(buffer, rsBlocks);
+      };
+      QRCode.createBytes = function(buffer, rsBlocks) {
+        var offset = 0;
+        var maxDcCount = 0;
+        var maxEcCount = 0;
+        var dcdata = new Array(rsBlocks.length);
+        var ecdata = new Array(rsBlocks.length);
+        for (var r = 0; r < rsBlocks.length; r++) {
+          var dcCount = rsBlocks[r].dataCount;
+          var ecCount = rsBlocks[r].totalCount - dcCount;
+          maxDcCount = Math.max(maxDcCount, dcCount);
+          maxEcCount = Math.max(maxEcCount, ecCount);
+          dcdata[r] = new Array(dcCount);
+          for (var i = 0; i < dcdata[r].length; i++) {
+            dcdata[r][i] = 255 & buffer.buffer[i + offset];
+          }
+          offset += dcCount;
+          var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+          var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+          var modPoly = rawPoly.mod(rsPoly);
+          ecdata[r] = new Array(rsPoly.getLength() - 1);
+          for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+            ecdata[r][x] = modIndex >= 0 ? modPoly.get(modIndex) : 0;
+          }
+        }
+        var totalCodeCount = 0;
+        for (var y = 0; y < rsBlocks.length; y++) {
+          totalCodeCount += rsBlocks[y].totalCount;
+        }
+        var data = new Array(totalCodeCount);
+        var index = 0;
+        for (var z = 0; z < maxDcCount; z++) {
+          for (var s = 0; s < rsBlocks.length; s++) {
+            if (z < dcdata[s].length) {
+              data[index++] = dcdata[s][z];
+            }
+          }
+        }
+        for (var xx = 0; xx < maxEcCount; xx++) {
+          for (var t = 0; t < rsBlocks.length; t++) {
+            if (xx < ecdata[t].length) {
+              data[index++] = ecdata[t][xx];
+            }
+          }
+        }
+        return data;
+      };
+      module.exports = QRCode;
+    }
+  });
+
   // explore-campus/components/preview.mjs
   function manualDeck(main, t, access) {
     const get = (q) => main.querySelector(q);
@@ -91,13 +1097,13 @@
     bar.append(title);
     const body = document.createElement("ol");
     let start2 = 0;
-    function page(at) {
-      start2 = at;
-      body.start = at + 1;
-      body.innerHTML = items.slice(at, at + 3).map((line) => "<li>" + line + "</li>").join("");
-      back.disabled = !at;
-      next.disabled = at + 3 >= items.length;
-      count.textContent = 1 + Math.floor(at / 3) + " / " + Math.ceil(items.length / 3);
+    function page(at2) {
+      start2 = at2;
+      body.start = at2 + 1;
+      body.innerHTML = items.slice(at2, at2 + 3).map((line) => "<li>" + line + "</li>").join("");
+      back.disabled = !at2;
+      next.disabled = at2 + 3 >= items.length;
+      count.textContent = 1 + Math.floor(at2 / 3) + " / " + Math.ceil(items.length / 3);
     }
     const control = (step, label, icon) => {
       const b = document.createElement("button");
@@ -317,7 +1323,7 @@
     if (pickup) {
       let roads = available(data, mode, strict), joint = snap(start2, roads);
       if (joint.d > 0.1) {
-        let permitted = new Set(roads.flat().map(key)), choices = base.flat().filter((pt) => permitted.has(key(pt))).sort((x, y) => dist(x, start2) - dist(y, start2));
+        let permitted = new Set(roads.flat().map(key)), choices = base.flat().filter((pt2) => permitted.has(key(pt2))).sort((x, y) => dist(x, start2) - dist(y, start2));
         let candidates2 = [...new Map(choices.map((q) => [key(q), q])).values()].slice(0, 6).map((q) => routes(data, from, q, strict, "walk").paths[0]).filter(Boolean);
         let closest = candidates2.sort((x, y) => length(x) - length(y))[0];
         if (!closest) return empty;
@@ -354,9 +1360,9 @@
     }
     return path.at(-1);
   }
-  function scene(canvas, data, path, at, yaw = 0, eye = 1.65, offset = 0) {
+  function scene(canvas, data, path, at2, yaw = 0, eye = 1.65, offset = 0) {
     let c = canvas.getContext("2d"), w = canvas.width, h = canvas.height, f = w * 0.65, mid = h * 0.52;
-    let pos = along(path, Math.min(at, Math.max(0, length(path) - 1.5))), next = along(path, at + 5);
+    let pos = along(path, Math.min(at2, Math.max(0, length(path) - 1.5))), next = along(path, at2 + 5);
     let heading = Math.atan2(next[1] - pos[1], next[0] - pos[0]), cs = Math.cos(heading + yaw), sn = Math.sin(heading + yaw);
     pos = [pos[0] - offset * Math.sin(heading), pos[1] + offset * Math.cos(heading)];
     let sky = c.createLinearGradient(0, 0, 0, mid);
@@ -407,7 +1413,7 @@
       c.fill("evenodd");
     }
     for (let [a, b] of edges([path])) strip(a, b, 0.42, "#0760e7");
-    for (let n = at + 2; n < Math.min(length(path), at + 65); n += 4) strip(along(path, n), along(path, n + 1.3), 0.09, "#fff");
+    for (let n = at2 + 2; n < Math.min(length(path), at2 + 65); n += 4) strip(along(path, n), along(path, n + 1.3), 0.09, "#fff");
     let walls = [];
     for (let p of data.places.filter((q) => q.kind === "building")) {
       let levels = p.floors || 3;
@@ -575,14 +1581,14 @@
         trail.push({ p, time, accuracy });
         if (trail.length > 1200) trail.shift();
       }
-      const dt = last ? (time - last.time) / 1e3 : 0;
-      if (dt <= 0 || dt > 20 || accuracy > 25) {
+      const dt2 = last ? (time - last.time) / 1e3 : 0;
+      if (dt2 <= 0 || dt2 > 20 || accuracy > 25) {
         reset();
         if (accuracy <= 25) last = { p, time };
         else state.motion = "Weak signal";
         return;
       }
-      const gap = dist(p, last.p), speed = gap / dt;
+      const gap = dist(p, last.p), speed = gap / dt2;
       if (speed > 25 || gap > 3 && !clearLine(last.p, p, data)) {
         state.warning = "Possible GPS drift";
         state.motion = "Uncertain";
@@ -591,9 +1597,9 @@
         last = { p, time };
         return;
       }
-      if (gap < Math.max(1.2, accuracy * 0.3) && dt < 4) return;
+      if (gap < Math.max(1.2, accuracy * 0.3) && dt2 < 4) return;
       if (speed < 0.48) {
-        stationary += dt;
+        stationary += dt2;
         lastSpeed = 0;
         if (stationary >= 4) state.motion = "Stationary";
       } else {
@@ -666,10 +1672,10 @@
       if (path?.length > 1 && o.arrows) {
         const n = length(path), skip = z < 1 ? 100 : 50;
         for (let m = skip; m < n - 8; m += skip) {
-          const pt = project2(along(path, m)), b = project2(along(path, m + 3));
+          const pt2 = project2(along(path, m)), b = project2(along(path, m + 3));
           c.save();
-          c.translate(...pt);
-          c.rotate(Math.atan2(b[1] - pt[1], b[0] - pt[0]));
+          c.translate(...pt2);
+          c.rotate(Math.atan2(b[1] - pt2[1], b[0] - pt2[0]));
           c.fillStyle = "white";
           c.beginPath();
           c.moveTo(-6, -5);
@@ -680,10 +1686,10 @@
           c.restore();
           c.font = "bold 11px sans-serif";
           c.fillStyle = "#071923";
-          c.fillRect(pt[0] - 19, pt[1] + 9, 38, 14);
+          c.fillRect(pt2[0] - 19, pt2[1] + 9, 38, 14);
           c.textAlign = "center";
           c.fillStyle = "white";
-          c.fillText(m + " m", pt[0], pt[1] + 20);
+          c.fillText(m + " m", pt2[0], pt2[1] + 20);
         }
         if (!s.reduced && !s.eco) {
           c.beginPath();
@@ -781,12 +1787,12 @@
     }));
     return bad;
   }
-  function calendarText(schedule, at) {
+  function calendarText(schedule, at2) {
     const safe = (v) => String(v).replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/[;,]/g, "\\$&");
     const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SIET//Campus Atlas//EN"];
     for (const [i, x] of schedule.entries()) {
       const when = x.date.slice(0, 16).replace(/[-:]/g, "") + "00";
-      lines.push("BEGIN:VEVENT", "UID:" + when + "-" + x.place + "-" + i + "@siet-atlas", "DTSTAMP:" + (/* @__PURE__ */ new Date()).toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z", "DTSTART:" + when, "DURATION:PT" + (x.duration || 60) + "M", "SUMMARY:" + safe(x.title), "LOCATION:" + safe(at(x.place).name), "X-SIET-KIND:" + x.type, ...x.repeat ? ["RRULE:FREQ=WEEKLY"] : [], "END:VEVENT");
+      lines.push("BEGIN:VEVENT", "UID:" + when + "-" + x.place + "-" + i + "@siet-atlas", "DTSTAMP:" + (/* @__PURE__ */ new Date()).toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z", "DTSTART:" + when, "DURATION:PT" + (x.duration || 60) + "M", "SUMMARY:" + safe(x.title), "LOCATION:" + safe(at2(x.place).name), "X-SIET-KIND:" + x.type, ...x.repeat ? ["RRULE:FREQ=WEEKLY"] : [], "END:VEVENT");
     }
     return [...lines, "END:VCALENDAR", ""].join("\r\n");
   }
@@ -865,13 +1871,13 @@
         last = { point, t, accuracy };
         return;
       }
-      const dt = (t - last.t) / 1e3, d = dist(point, last.point);
-      if (dt <= 0) return;
-      if (dt < 2 || dt < 20 && d < Math.max(3, accuracy, last.accuracy)) return;
-      if (dt <= 30 && d / dt >= 0.45 && d / dt < 2.45 && clearLine(last.point, point, data)) {
+      const dt2 = (t - last.t) / 1e3, d = dist(point, last.point);
+      if (dt2 <= 0) return;
+      if (dt2 < 2 || dt2 < 20 && d < Math.max(3, accuracy, last.accuracy)) return;
+      if (dt2 <= 30 && d / dt2 >= 0.45 && d / dt2 < 2.45 && clearLine(last.point, point, data)) {
         const day = localStamp(new Date(t)).slice(0, 10);
         log.days[day] = Math.round((log.days[day] || 0) + d);
-        log.pace = log.pace ? log.pace * 0.85 + d / dt * 9 : d / dt * 60;
+        log.pace = log.pace ? log.pace * 0.85 + d / dt2 * 9 : d / dt2 * 60;
         api.persist();
       }
       last = { point, t, accuracy };
@@ -1940,9 +2946,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
 
   // explore-campus/components/toolbar.mjs
   function toolbar(api, open) {
-    const $ = (id) => document.getElementById(id);
+    const $2 = (id) => document.getElementById(id);
     const { s } = api;
-    const more = $("others"), menu = $("otherMenu"), directory = $("directory"), find = $("findPlace");
+    const more = $2("others"), menu = $2("otherMenu"), directory = $2("directory"), find = $2("findPlace");
     function pop(which) {
       for (const [control, panel] of [[more, menu], [find, directory]]) {
         panel.hidden = panel !== which;
@@ -1950,14 +2956,14 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
       if (which === directory) {
         api.refreshPlaces();
-        $("query").focus();
+        $2("query").focus();
       }
     }
     s.browse = () => pop(directory);
     s.dismiss = () => pop();
     more.onclick = () => pop(menu.hidden ? menu : null);
     find.onclick = () => pop(directory.hidden ? directory : null);
-    $("dismissPlaces").onclick = () => {
+    $2("dismissPlaces").onclick = () => {
       pop();
       find.focus();
     };
@@ -1978,17 +2984,17 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         target.focus();
       }
     });
-    const toggle = $("sheetToggle");
-    toggle.onclick = () => api.expandTrip($("tripContent").hidden);
+    const toggle = $2("sheetToggle");
+    toggle.onclick = () => api.expandTrip($2("tripContent").hidden);
     return () => pop();
   }
 
   // frontend/dashboard/portal.mjs
   function portal({ api, open }) {
     const { s, map } = api;
-    const $ = (id) => document.getElementById(id);
-    const home = $("campusHome");
-    $("schools").innerHTML = campusGroups.map(
+    const $2 = (id) => document.getElementById(id);
+    const home = $2("campusHome");
+    $2("schools").innerHTML = campusGroups.map(
       ([title, hint, , path], i) => '<button class="school" type="button" data-school="' + i + '" aria-haspopup="dialog" aria-controls="guideSoon"><i><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="' + path + '"/></svg></i><span><b>' + title + "</b><small>" + hint + '</small></span><span class="soon">Coming soon</span></button>'
     ).join("");
     const pop = toolbar(api, open);
@@ -2002,7 +3008,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         home.scrollTop = 0;
         home.focus({ preventScroll: true });
       } else {
-        $("routeBar").focus({ preventScroll: true });
+        api.loadScene();
+        $2("routeBar").focus({ preventScroll: true });
         api.twin()?.resize();
         map.draw();
       }
@@ -2024,35 +3031,35 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       } else pop();
     }
     s.reveal = enter;
-    $("homeButton").onclick = () => {
+    $2("homeButton").onclick = () => {
       if (history.state?.atlas === "map") history.back();
       else {
         mark("home");
         change(true);
       }
     };
-    $("exploreCampus").onclick = enter;
-    $("findEngineering").onclick = () => {
+    $2("exploreCampus").onclick = enter;
+    $2("findEngineering").onclick = () => {
       enter();
       api.choose(api.places.find((p) => p.id === 8));
     };
-    const guide = $("guideSoon");
-    $("schools").onclick = (e) => {
+    const guide = $2("guideSoon");
+    $2("schools").onclick = (e) => {
       const card = e.target.closest("[data-school]");
       if (!card) return;
       const [title, hint] = campusGroups[Number(card.dataset.school)];
-      $("guideTitle").textContent = title + " · Coming soon";
-      $("guideText").textContent = hint + ". This guide is in preparation. You can already find outdoor routes on the campus map.";
+      $2("guideTitle").textContent = title + " · Coming soon";
+      $2("guideText").textContent = hint + ". This guide is in preparation. You can already find outdoor routes on the campus map.";
       guide.showModal();
     };
-    $("guideMap").onclick = () => {
+    $2("guideMap").onclick = () => {
       guide.close();
       enter();
     };
-    $("guideBack").onclick = () => guide.close();
-    const policies = $("policies");
+    $2("guideBack").onclick = () => guide.close();
+    const policies = $2("policies");
     for (const trigger of document.querySelectorAll("[data-policy]")) trigger.onclick = () => {
-      $("policyTitle").textContent = trigger.textContent;
+      $2("policyTitle").textContent = trigger.textContent;
       for (const part of policies.querySelectorAll("[data-notice]")) part.hidden = part.dataset.notice !== trigger.dataset.policy;
       policies.showModal();
       policies.scrollTop = 0;
@@ -2086,11 +3093,1130 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       mark("map", true, original);
     } else if (!history.state?.atlas) mark("home");
     change(!(deep || resume || history.state?.atlas === "map"));
+    const splash = $2("splash13");
+    let timer, tick, seen = false;
+    try {
+      seen = sessionStorage.getItem("intro16") === "seen";
+    } catch {
+    }
     const finish = () => {
-      $("splash13").hidden = true;
+      clearTimeout(timer);
+      clearInterval(tick);
+      splash.hidden = true;
+      home.inert = false;
+      try {
+        sessionStorage.setItem("intro16", "seen");
+      } catch {
+      }
     };
-    if (deep || resume) finish();
-    else setTimeout(finish, s.reduced ? 150 : 950);
+    if (deep || resume || seen) finish();
+    else {
+      home.inert = true;
+      const start2 = performance.now();
+      const draw = () => {
+        $2("wait16").textContent = "Opening campus in " + Math.max(1, 10 - Math.floor((performance.now() - start2) / 1e3)) + " s";
+      };
+      draw();
+      tick = setInterval(draw, 250);
+      timer = setTimeout(finish, 1e4);
+      $2("skipWelcome").onclick = finish;
+      $2("skipWelcome").focus({ preventScroll: true });
+    }
+  }
+
+  // frontend/dashboard/discover.mjs
+  function discover({ api, at: at2, user, links, button: b, actions, pages, show, close, pref, save, $: $2, search: search2, tools }) {
+    const { s, places, name, photoURL, esc, languageCode } = api;
+    const home = $2("campusHome"), hero = $2("heroPhoto"), original = hero.src;
+    const pool = [null, ...Array.from({ length: 25 }, (_, i) => i + 1).filter((i) => i !== 11 && i !== 24)];
+    const label = (n) => n === null ? "Engineering entrance" : places.filter((p) => p.photos?.includes(n)).map(name).join(" · ") || "Campus photograph " + n;
+    const pic = (n) => n === null ? original : photoURL(n);
+    let slide = 0, grouped = false;
+    const byName = (a, b2) => name(a).localeCompare(name(b2));
+    const groups = campusGroups.map(([title, hint, ids]) => ({ title, hint, items: ids.map(at2).filter(Boolean) }));
+    const sites = [...$2("siteFooter").querySelectorAll('a[href^="https:"]')].map((a) => [a.innerText.replace(/↗.*/, "").trim(), a.href]);
+    function favourite(id) {
+      const u = user(), n = Number(id);
+      u.favs = u.favs.includes(n) ? u.favs.filter((x) => x !== n) : [...u.favs, n];
+      save();
+      shortcuts();
+    }
+    const mini = (items) => items.filter(Boolean).slice(0, 5).map((p) => b("go:" + p.id, name(p))).join("");
+    function shortcuts() {
+      const u = user(), p = pref();
+      $2("homeDiscover").innerHTML = '<div class="quick16">' + b("engineering", "Engineering ↗", "primary16") + b("find", "Directory") + b("stats", "Campus at a glance") + b("intro", "First visit?") + b("whats", "New in V16") + "</div>" + (u.favs.length ? '<div class="quick16"><b>Favourites</b>' + mini(u.favs.map(at2)) + "</div>" : "") + (u.history.length ? '<div class="quick16"><b>Recent</b>' + mini(u.history.map(at2)) + "</div>" : "");
+      const hr = (/* @__PURE__ */ new Date()).getHours(), greeting = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
+      home.querySelector(".hero13 small").textContent = p.nickname ? greeting + ", " + p.nickname : "TUMAKURU  /  CAMPUS ATLAS";
+      home.dataset.mode = p.dark ? "night" : "day";
+      $2("hl16").value = languageCode();
+      $2("homeMode").textContent = p.dark ? "☀" : "☾";
+      $2("homeMode").title = p.dark ? "Light theme" : "Dark theme";
+      for (const card of home.querySelectorAll("[data-school]")) {
+        const i = +card.dataset.school;
+        card.hidden = !!p.hidden?.includes(i);
+        card.style.order = p.first === i ? "-1" : "0";
+      }
+    }
+    $2("homeControls").innerHTML = '<button data-a16="find" class="search16" aria-label="Search campus">⌕ <span>Search campus & tools</span></button><select aria-label="Dashboard language" id="hl16"><option value="en">EN</option><option value="kn">ಕನ್ನಡ</option><option value="hi">हिन्दी</option></select><button id="homeMode" aria-label="Toggle dashboard theme"></button><button data-a16="custom" aria-label="Customise dashboard">⚙</button>';
+    $2("homeMode").onclick = () => {
+      pref().dark = !pref().dark;
+      save();
+      shortcuts();
+    };
+    $2("hl16").onchange = (e) => {
+      api.language(e.target.value);
+      shortcuts();
+    };
+    hero.insertAdjacentHTML("afterend", '<section class="slide16"><button data-a16="prev" aria-label="Previous photo">‹</button><button data-a16="gallery" id="slideNum">1 / 24</button><button data-a16="next" aria-label="Next photo">›</button></section>');
+    function set(i) {
+      slide = (i + pool.length) % pool.length;
+      hero.src = pic(pool[slide]);
+      hero.alt = label(pool[slide]);
+      hero.classList.toggle("archive", slide !== 0);
+      $2("slideNum").textContent = slide + 1 + " / 24";
+    }
+    actions.prev = () => set(slide - 1);
+    actions.next = () => set(slide + 1);
+    pages.gallery = ["Campus photographs", (c) => {
+      const display = () => {
+        c.innerHTML = '<img class="lightbox16" alt="' + esc(label(pool[slide])) + '" src="' + pic(pool[slide]) + '"><div class="quick16"><button id="prev16">←</button><b>' + (slide + 1) + " / 24 · " + esc(label(pool[slide])) + '</b><button id="next16">→</button><button id="full16">Full screen</button></div>';
+        $2("prev16").onclick = () => {
+          actions.prev();
+          display();
+        };
+        $2("next16").onclick = () => {
+          actions.next();
+          display();
+        };
+        $2("full16").onclick = () => {
+          if (document.fullscreenElement) document.exitFullscreen();
+          else c.classList.contains("expanded16") ? c.classList.remove("expanded16") : c.requestFullscreen ? c.requestFullscreen().catch(() => c.classList.add("expanded16")) : c.classList.add("expanded16");
+        };
+      };
+      const key2 = (e) => {
+        if (e.key === "ArrowRight") $2("next16").click();
+        if (e.key === "ArrowLeft") $2("prev16").click();
+      };
+      display();
+      document.addEventListener("keydown", key2);
+      return () => document.removeEventListener("keydown", key2);
+    }];
+    pages.custom = ["Your dashboard", (c) => {
+      const p = pref();
+      c.innerHTML = '<label>Greeting name<input maxlength="28" id="nickname16" value="' + esc(p.nickname || "") + '"></label><label>First card<select id="first16">' + groups.map((g, i) => '<option value="' + i + '" ' + (p.first === i ? "selected" : "") + ">" + esc(g.title) + "</option>").join("") + '</select></label><div class="grid16">' + groups.map((g, i) => '<label><input type="checkbox" value="' + i + '" ' + (!p.hidden?.includes(i) ? "checked" : "") + "> " + esc(g.title) + "</label>").join("") + '</div><button class="solid16" id="saveHome">Save dashboard</button>';
+      $2("saveHome").onclick = () => {
+        p.nickname = $2("nickname16").value.trim();
+        p.first = +$2("first16").value;
+        p.hidden = [...c.querySelectorAll("input:not(:checked)[type=checkbox]")].map((e) => +e.value);
+        save();
+        shortcuts();
+        close();
+      };
+    }];
+    pages.intro = ["Your first visit", (c) => {
+      const tips = [["Choose your starting point", "Allow location outdoors or choose Engineering Entrance or Medical Entrance in From."], ["Pick a destination", "Search by name, use the directory or tap a building. Approaches are estimated."], ["Preview your trip", "Compare the routes, step through turns and check access before you leave."]];
+      let i = 0;
+      function page() {
+        c.innerHTML = "<p>Step " + (i + 1) + " of 3</p><h3>" + tips[i][0] + "</h3><p>" + tips[i][1] + '</p><button class="solid16" id="tutorialNext">' + (i === 2 ? "Explore campus" : "Next →") + "</button>";
+        $2("tutorialNext").onclick = () => {
+          if (++i === 3) {
+            close();
+            s.reveal();
+          } else page();
+        };
+      }
+      page();
+    }];
+    pages.whats = ["New in V16", (c) => {
+      c.innerHTML = '<p>Explore the campus in photos, browse the building directory, save journeys in collections and rehearse turns. The GPS assistant can check permissions before you travel.</p><div class="quick16">' + b("find", "Search the campus") + b("gallery", "Photo gallery") + b("intro", "Take a tour") + "</div>";
+    }];
+    pages.stats = ["Campus at a glance", (c) => {
+      const buckets = [["Destinations", places], ["Buildings", places.filter((p) => p.kind === "building")], ["Gates", places.filter((p) => p.kind === "gate")], ["Saved", user().favs.map(at2).filter(Boolean)]];
+      c.innerHTML = '<div class="metrics16">' + buckets.map(([k, v], i) => '<button data-bucket="' + i + '">' + k + "<b>" + v.length + "</b></button>").join("") + '</div><div id="bucket16"></div>';
+      const view = (i) => $2("bucket16").innerHTML = mini(buckets[i][1]) + (buckets[i][1].length > 5 ? b("find", "Full directory") : "") || "No saved places yet";
+      c.onclick = (e) => {
+        const node = e.target.closest("[data-bucket]");
+        if (node) view(+node.dataset.bucket);
+      };
+      view(1);
+    }];
+    pages.engineering = ["Engineering · SIET", (c) => {
+      c.innerHTML = '<img class="wide16" src="' + original + '" alt="SIET entrance"><div class="quick16">' + mini([8, 7, 9, 32].map(at2)) + b("engWalk", "Gate to Engineering") + b("tool:floors", "Floor studio") + "</div><p>Library directions end at the Engineering building. The room is unverified.</p>" + sites.slice(0, 2).map(([label2, url]) => '<a class="link16" href="' + url + '" rel="noreferrer" target="_blank">' + esc(label2) + " ↗</a>").join("");
+    }];
+    actions.engWalk = () => {
+      close();
+      s.reveal();
+      api.manual(at2(32), at2(8));
+    };
+    const mark = (text, q) => {
+      const i = text.toLocaleLowerCase().indexOf(q);
+      return !q || i < 0 ? esc(text) : esc(text.slice(0, i)) + "<mark>" + esc(text.slice(i, i + q.length)) + "</mark>" + esc(text.slice(i + q.length));
+    };
+    function clusters(list) {
+      const out = [];
+      for (const p of list) {
+        const g = out.find((x) => dist(x.point, center(p)) < 80);
+        if (g) g.items.push(p);
+        else out.push({ point: center(p), items: [p] });
+      }
+      return out;
+    }
+    pages.find = ["Search campus", (c) => {
+      c.innerHTML = '<input id="search16" type="search" placeholder="Places, tools or websites" aria-label="Search campus and tools"><div class="quick16" id="searchModes"><button data-group="az">A–Z</button><button data-group="groups">Institution</button><button data-group="map">Map</button><button data-group="tools">Tools</button><button data-group="sites">Websites</button></div><div id="results16"></div>';
+      let mode = grouped ? "groups" : "az";
+      function refresh() {
+        const input = $2("search16"), q = input.value.trim().toLowerCase(), result = $2("results16");
+        const list = search2(places, q).sort(byName);
+        const row = (p) => {
+          const n = p.photos?.[0];
+          return '<div class="result16"><button data-a16="go:' + p.id + '">' + (n ? '<img loading="lazy" alt="" src="' + photoURL(n) + '">' : "<span>" + esc(name(p)[0]) + "</span>") + "<span>" + mark(name(p), q) + '</span></button><button data-fav="' + p.id + '" aria-label="Favourite ' + esc(name(p)) + '" aria-pressed="' + user().favs.includes(p.id) + '">' + (user().favs.includes(p.id) ? "★" : "☆") + "</button></div>";
+        };
+        const section = (label2, html2) => html2 ? "<h3>" + esc(label2) + "</h3>" + html2 : "";
+        const toolList = Object.entries(links).filter(([k, v]) => v.some((n) => String(n).toLowerCase().includes(q))).map(([k, v]) => b("tool:" + k, v[languageCode() === "kn" ? 1 : languageCode() === "hi" ? 2 : 0])).join("") + Object.entries(pages).filter(([k, [v]]) => !["find", "pin16", "compare"].includes(k) && v.toLowerCase().includes(q)).map(([k, [v]]) => b(k, v)).join("");
+        const web = sites.filter(([n, url]) => (n + " " + url).toLowerCase().includes(q)).map(([n, url]) => '<a class="link16" href="' + url + '" target="_blank" rel="noreferrer">' + mark(n, q) + " ↗</a>").join("");
+        let html = "";
+        if (mode === "az") {
+          if (!q) html += section("Recent", mini(user().history.map(at2)));
+          html += section("A–Z · " + list.length, list.map(row).join(""));
+          if (q) html += section("Tools", toolList) + section("Official websites", web);
+        } else if (mode === "groups") html = groups.map((g) => section(g.title, g.items.filter((p) => list.includes(p) || g.title.toLowerCase().includes(q)).map(row).join(""))).join("");
+        else if (mode === "tools") html = toolList;
+        else if (mode === "sites") html = web + (q ? section("Search within an institution · opens Google", sites.filter(([, url], i) => i !== 1).map(([n, url]) => '<a class="link16" target="_blank" rel="noreferrer" href="https://www.google.com/search?q=' + encodeURIComponent("site:" + new URL(url).hostname.replace(/^www\./, "") + " " + q) + '">' + esc(n) + " ↗</a>").join("")) : "");
+        else {
+          const bins = clusters(list);
+          html = '<div class="cluster16"><svg viewBox="0 0 840 500" preserveAspectRatio="none">' + api.data.lines.map((line) => '<polyline fill="none" stroke="#629b91" stroke-width="5" points="' + line.join(" ") + '"/>').join("") + "</svg>" + bins.map((g, i) => '<button data-bin="' + i + '" aria-label="' + esc(g.items.map(name).join(", ")) + '" style="left:' + g.point[0] / 8.4 + "%;top:" + g.point[1] / 5 + '%">' + g.items.length + "</button>").join("") + '</div><div id="bin16">Select a group to see its places.</div>';
+          result.onclick = (e) => {
+            if (e.target.dataset.bin) $2("bin16").innerHTML = bins[+e.target.dataset.bin].items.map(row).join("");
+          };
+        }
+        result.innerHTML = html || "<p>No matches. Try a short name.</p>";
+        for (const el of c.querySelectorAll("[data-group]")) el.setAttribute("aria-pressed", el.dataset.group === mode);
+      }
+      c.onclick = (e) => {
+        if (e.target.dataset.group) {
+          mode = e.target.dataset.group;
+          grouped = mode === "groups";
+          refresh();
+        }
+        if (e.target.dataset.fav) {
+          favourite(e.target.dataset.fav);
+          refresh();
+        }
+      };
+      $2("search16").oninput = refresh;
+      refresh();
+      $2("search16").focus();
+    }];
+    shortcuts();
+    new MutationObserver(() => {
+      if (!home.hidden) shortcuts();
+    }).observe(home, { attributes: true, attributeFilter: ["hidden"] });
+  }
+
+  // node_modules/gifenc/dist/gifenc.esm.js
+  var X = { signature: "GIF", version: "89a", trailer: 59, extensionIntroducer: 33, applicationExtensionLabel: 255, graphicControlExtensionLabel: 249, imageSeparator: 44, signatureSize: 3, versionSize: 3, globalColorTableFlagMask: 128, colorResolutionMask: 112, sortFlagMask: 8, globalColorTableSizeMask: 7, applicationIdentifierSize: 8, applicationAuthCodeSize: 3, disposalMethodMask: 28, userInputFlagMask: 2, transparentColorFlagMask: 1, localColorTableFlagMask: 128, interlaceFlagMask: 64, idSortFlagMask: 32, localColorTableSizeMask: 7 };
+  function F(t = 256) {
+    let e = 0, s = new Uint8Array(t);
+    return { get buffer() {
+      return s.buffer;
+    }, reset() {
+      e = 0;
+    }, bytesView() {
+      return s.subarray(0, e);
+    }, bytes() {
+      return s.slice(0, e);
+    }, writeByte(r) {
+      n(e + 1), s[e] = r, e++;
+    }, writeBytes(r, o = 0, i = r.length) {
+      n(e + i);
+      for (let c = 0; c < i; c++) s[e++] = r[c + o];
+    }, writeBytesView(r, o = 0, i = r.byteLength) {
+      n(e + i), s.set(r.subarray(o, o + i), e), e += i;
+    } };
+    function n(r) {
+      var o = s.length;
+      if (o >= r) return;
+      var i = 1024 * 1024;
+      r = Math.max(r, o * (o < i ? 2 : 1.125) >>> 0), o != 0 && (r = Math.max(r, 256));
+      let c = s;
+      s = new Uint8Array(r), e > 0 && s.set(c.subarray(0, e), 0);
+    }
+  }
+  var O = 12;
+  var J = 5003;
+  var lt = [0, 1, 3, 7, 15, 31, 63, 127, 255, 511, 1023, 2047, 4095, 8191, 16383, 32767, 65535];
+  function at(t, e, s, n, r = F(512), o = new Uint8Array(256), i = new Int32Array(J), c = new Int32Array(J)) {
+    let x = i.length, a = Math.max(2, n);
+    o.fill(0), c.fill(0), i.fill(-1);
+    let l = 0, f = 0, g = a + 1, h = g, b = false, w = h, _ = (1 << w) - 1, u = 1 << g - 1, k = u + 1, B = u + 2, p = 0, A = s[0], z = 0;
+    for (let y = x; y < 65536; y *= 2) ++z;
+    z = 8 - z, r.writeByte(a), I(u);
+    let d = s.length;
+    for (let y = 1; y < d; y++) {
+      t: {
+        let m = s[y], v = (m << O) + A, M = m << z ^ A;
+        if (i[M] === v) {
+          A = c[M];
+          break t;
+        }
+        let V = M === 0 ? 1 : x - M;
+        for (; i[M] >= 0; ) if (M -= V, M < 0 && (M += x), i[M] === v) {
+          A = c[M];
+          break t;
+        }
+        I(A), A = m, B < 1 << O ? (c[M] = B++, i[M] = v) : (i.fill(-1), B = u + 2, b = true, I(u));
+      }
+    }
+    return I(A), I(k), r.writeByte(0), r.bytesView();
+    function I(y) {
+      for (l &= lt[f], f > 0 ? l |= y << f : l = y, f += w; f >= 8; ) o[p++] = l & 255, p >= 254 && (r.writeByte(p), r.writeBytesView(o, 0, p), p = 0), l >>= 8, f -= 8;
+      if ((B > _ || b) && (b ? (w = h, _ = (1 << w) - 1, b = false) : (++w, _ = w === O ? 1 << w : (1 << w) - 1)), y == k) {
+        for (; f > 0; ) o[p++] = l & 255, p >= 254 && (r.writeByte(p), r.writeBytesView(o, 0, p), p = 0), l >>= 8, f -= 8;
+        p > 0 && (r.writeByte(p), r.writeBytesView(o, 0, p), p = 0);
+      }
+    }
+  }
+  var $ = at;
+  function ct(t = {}) {
+    let { initialCapacity: e = 4096, auto: s = true } = t, n = F(e), r = 5003, o = new Uint8Array(256), i = new Int32Array(r), c = new Int32Array(r), x = false;
+    return { reset() {
+      n.reset(), x = false;
+    }, finish() {
+      n.writeByte(X.trailer);
+    }, bytes() {
+      return n.bytes();
+    }, bytesView() {
+      return n.bytesView();
+    }, get buffer() {
+      return n.buffer;
+    }, get stream() {
+      return n;
+    }, writeHeader: a, writeFrame(l, f, g, h = {}) {
+      let { transparent: b = false, transparentIndex: w = 0, delay: _ = 0, palette: u = null, repeat: k = 0, colorDepth: B = 8, dispose: p = -1 } = h, A = false;
+      if (s ? x || (A = true, a(), x = true) : A = Boolean(h.first), f = Math.max(0, Math.floor(f)), g = Math.max(0, Math.floor(g)), A) {
+        if (!u) throw new Error("First frame must include a { palette } option");
+        pt(n, f, g, u, B), it(n, u), k >= 0 && dt(n, k);
+      }
+      let z = Math.round(_ / 10);
+      wt(n, p, z, b, w);
+      let d = Boolean(u) && !A;
+      ht(n, f, g, d ? u : null), d && it(n, u), yt(n, l, f, g, B, o, i, c);
+    } };
+    function a() {
+      ft(n, "GIF89a");
+    }
+  }
+  function wt(t, e, s, n, r) {
+    t.writeByte(33), t.writeByte(249), t.writeByte(4), r < 0 && (r = 0, n = false);
+    var o, i;
+    n ? (o = 1, i = 2) : (o = 0, i = 0), e >= 0 && (i = e & 7), i <<= 2;
+    let c = 0;
+    t.writeByte(0 | i | c | o), S(t, s), t.writeByte(r || 0), t.writeByte(0);
+  }
+  function pt(t, e, s, n, r = 8) {
+    let o = 1, i = 0, c = Z(n.length) - 1, x = o << 7 | r - 1 << 4 | i << 3 | c, a = 0, l = 0;
+    S(t, e), S(t, s), t.writeBytes([x, a, l]);
+  }
+  function dt(t, e) {
+    t.writeByte(33), t.writeByte(255), t.writeByte(11), ft(t, "NETSCAPE2.0"), t.writeByte(3), t.writeByte(1), S(t, e), t.writeByte(0);
+  }
+  function it(t, e) {
+    let s = 1 << Z(e.length);
+    for (let n = 0; n < s; n++) {
+      let r = [0, 0, 0];
+      n < e.length && (r = e[n]), t.writeByte(r[0]), t.writeByte(r[1]), t.writeByte(r[2]);
+    }
+  }
+  function ht(t, e, s, n) {
+    if (t.writeByte(44), S(t, 0), S(t, 0), S(t, e), S(t, s), n) {
+      let r = 0, o = 0, i = Z(n.length) - 1;
+      t.writeByte(128 | r | o | 0 | i);
+    } else t.writeByte(0);
+  }
+  function yt(t, e, s, n, r = 8, o, i, c) {
+    $(s, n, e, r, t, o, i, c);
+  }
+  function S(t, e) {
+    t.writeByte(e & 255), t.writeByte(e >> 8 & 255);
+  }
+  function ft(t, e) {
+    for (var s = 0; s < e.length; s++) t.writeByte(e.charCodeAt(s));
+  }
+  function Z(t) {
+    return Math.max(Math.ceil(Math.log2(t)), 1);
+  }
+
+  // explore-campus/navigation/desk.mjs
+  function frame(points, w, h, pad = 28) {
+    const x = points.map((p) => p[0]), y = points.map((p) => p[1]);
+    const a = Math.min(...x), b = Math.max(...x), c = Math.min(...y), d = Math.max(...y);
+    const scale = Math.min((w - pad * 2) / Math.max(1, b - a), (h - pad * 2) / Math.max(1, d - c));
+    return { scale, xy: ([x2, y2]) => [w / 2 + (x2 - (a + b) / 2) * scale, h / 2 + (y2 - (c + d) / 2) * scale], world: ([x2, y2]) => [(x2 - w / 2) / scale + (a + b) / 2, (y2 - h / 2) / scale + (c + d) / 2] };
+  }
+  function chart(canvas, data, points) {
+    const c = canvas.getContext("2d"), w = canvas.width, h = canvas.height;
+    const view = frame(points || data.lines.flat(), w, h);
+    const { xy } = view;
+    function line(ps, colour, width) {
+      c.beginPath();
+      for (const p of ps) c.lineTo(...xy(p));
+      c.strokeStyle = colour;
+      c.lineWidth = width;
+      c.lineJoin = c.lineCap = "round";
+      c.stroke();
+    }
+    function dot(p, colour, r) {
+      c.fillStyle = colour;
+      c.beginPath();
+      c.arc(...xy(p), r, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.fillStyle = "#eaf5ef";
+    c.fillRect(0, 0, w, h);
+    for (const p of data.places.filter((p2) => p2.kind === "building")) {
+      c.beginPath();
+      p.pts.forEach((pt2) => c.lineTo(...xy(pt2)));
+      c.fillStyle = "#c0d6d6";
+      c.fill();
+    }
+    for (const path of data.lines) line(path, "#a2bcc1", 4);
+    return { ...view, line, dot, c };
+  }
+  function junctions(data, path) {
+    const connections = /* @__PURE__ */ new Map();
+    for (const [a, b] of edges(data.lines)) for (const p of [a, b]) connections.set(String(p), 1 + (connections.get(String(p)) || 0));
+    return path.filter((p) => connections.get(String(p)) > 2);
+  }
+  function routeImage(canvas, data, path, d, marks = []) {
+    const { line, dot } = chart(canvas, data, path);
+    line(path, "white", 12);
+    line(path, "#1553ad", 7);
+    for (const p of junctions(data, path)) dot(p, "#ea8e23", 5);
+    for (const p of marks) dot(along(path, p), "#732da8", 6);
+    dot(path[0], "#138361", 8);
+    dot(path.at(-1), "#b33344", 8);
+    dot(along(path, d), "white", 10);
+    dot(along(path, d), "#132944", 6);
+  }
+  function gifRoute(data, path, speed = 1) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 400;
+    canvas.height = 220;
+    const c = canvas.getContext("2d", { willReadFrequently: true });
+    const palette = [[234, 245, 239], [192, 214, 214], [162, 188, 193], [255, 255, 255], [21, 83, 173], [234, 142, 35], [19, 131, 97], [179, 51, 68], [19, 41, 68]];
+    const gif = ct(), total = length(path);
+    for (let n = 0; n < 32; n++) {
+      routeImage(canvas, data, path, total * n / 31);
+      const image = c.getImageData(0, 0, 400, 220).data, indices = new Uint8Array(image.length / 4);
+      for (let i = 0; i < indices.length; i++) {
+        const r = image[i * 4], g = image[i * 4 + 1], b = image[i * 4 + 2];
+        indices[i] = r > 248 ? 3 : r > 225 && g > 215 ? 0 : r > 219 && g < 195 ? 5 : r > 140 && g < 115 ? 7 : r < 75 && b > 135 ? 4 : r < 80 && g > 105 ? 6 : r < 90 ? 8 : r > 182 ? 1 : 2;
+      }
+      gif.writeFrame(indices, 400, 220, { palette, delay: n === 31 ? 900 : Math.round(160 / speed), repeat: 0 });
+    }
+    gif.finish();
+    return gif.bytes();
+  }
+  function tripDesk(ctx) {
+    const { api, $: $2, at: at2, pref, save, button: b, actions, pages, show, close, toast, download: download2, picker, tools } = ctx;
+    const { s, state, data, name, places, esc, photoURL } = api;
+    const metre = (n) => Math.round(n) + " m";
+    const named = () => at2(state().from);
+    const choose = (a, z, mode) => {
+      close();
+      s.reveal();
+      api.manual(a, z, mode);
+    };
+    actions.round = () => {
+      if (named() && at2(s.dest?.id)) choose(s.dest, named(), state().mode);
+      else toast("Choose named endpoints to plan a return.");
+    };
+    pages.saved = ["Route collections", (c) => {
+      const list = pref().trips || [];
+      c.innerHTML = "<p>Named routes are recalculated when reopened. Live coordinates are never saved here.</p>" + [...new Set(list.map((r) => r.collection))].map((group) => "<h3>" + esc(group) + "</h3>" + list.map((r, i) => r.collection === group && at2(r.a) && at2(r.b) ? '<div class="quick16">' + b("loadTrip:" + i, name(at2(r.a)) + " → " + name(at2(r.b)) + " · " + r.mode) + b("removeTrip:" + i, "Remove") + "</div>" : "").join("")).join("") + b("route", "Plan a trip");
+    }];
+    actions.loadTrip = (i) => {
+      const r = pref().trips[i];
+      choose(at2(r.a), at2(r.b), r.mode);
+    };
+    actions.removeTrip = (i) => {
+      pref().trips.splice(+i, 1);
+      save();
+      show("saved");
+    };
+    pages.route = ["Route studio", (c) => {
+      const q = state(), path = s.path;
+      if (!path?.length || length(path) < 1) {
+        c.innerHTML = '<p>Choose two places to preview a trip.</p><div class="grid16">' + picker("a16", named()?.id || 32, "From") + picker("b16", s.dest?.id || 8, "To") + '</div><button class="solid16" id="plan16">Preview walk</button>' + b("saved", "Collections") + b("range", "Walking range");
+        $2("plan16").onclick = () => {
+          const a = at2($2("a16").value), z = at2($2("b16").value);
+          if (a === z) return toast("Choose a different destination.");
+          choose(a, z, "walk");
+          show("route");
+        };
+        return;
+      }
+      const total = length(path), moves = turns(path), points = [], secs = api.minutes(path, q.index) * 60;
+      let d = 0, clock, previous, playing = false;
+      const photoPlaces = places.filter((p) => p.photos?.length).map((p) => ({ p, hit: snap(center(p), edges([path])) })).filter((x) => x.hit.d < 80).sort((a, b2) => a.hit.d - b2.hit.d).slice(0, 5);
+      const alt = q.route.paths.length > 1 && !q.active;
+      const opts = s.dest.gates || [];
+      c.innerHTML = "<h3>" + esc(name(s.dest)) + " · " + metre(total) + '</h3><p>Illustrative preview · amber dots mark junctions. Approaches are estimated.</p><canvas id="play16" width="720" height="320" aria-label="Route and intersections"></canvas><div class="quick16"><button class="solid16" id="playBtn16">Play</button><select aria-label="Playback speed" id="speed16">' + [0.5, 1, 2, 4].map((k) => '<option value="' + k + '" ' + (k === (s.speed16 || 1) ? "selected" : "") + ">" + k + "×</option>").join("") + '</select><output id="clock16"></output></div><input aria-label="Preview distance" id="slider16" type="range" min="0" max="' + total + '" value="0" step="any"><div class="quick16"><button id="checkpoint16">+ Checkpoint</button><button id="gif16">Export GIF</button>' + b("range", "Walking range") + (alt ? '<button id="alt16">Switch route ↔</button>' : "") + '</div><div id="marks16"></div><div class="junction16"><canvas id="junction16" width="230" height="154"></canvas><div><small>Next junction</small><h3 id="cue16"></h3><span id="gap16"></span></div></div><h3>Turn by turn</h3><div class="steps16">' + moves.map(([m, dir], i) => '<button data-metre="' + m + '">' + (i + 1) + ". " + (dir === "Road stop" ? "Approach" : dir) + " · " + metre(m) + "</button>").join("") + '</div><h3>Along this route</h3><div class="grid16">' + photoPlaces.map(({ p, hit }) => '<button data-photo16="' + p.photos[0] + '"><img loading="lazy" class="wide16" alt="" src="' + photoURL(p.photos[0]) + '">' + esc(name(p)) + " · " + metre(hit.d) + " from path</button>").join("") + '</div><h3>Destination approaches</h3><div id="approach16"></div>' + (named() && at2(s.dest.id) ? '<label>Collection<input maxlength="36" id="collection16" value="Campus trips"></label><div class="quick16"><button id="saveTrip16">Save trip</button>' + b("saved", "Collections") + b("round", "Return journey") + "</div>" : "<p>Use named endpoints to save a trip or reverse it.</p>") + b("tool:compare", "Compare modes");
+      if (!opts.length) $2("approach16").textContent = "Single mapped stop";
+      opts.forEach((g, i) => {
+        const item = { ...s.dest, gateIndex: i }, walk = q.origin ? journey(data, q.origin, item, q.strict, q.mode).paths[0] : null;
+        const entry = document.createElement("button");
+        entry.textContent = g.label + " · " + g.status + " · " + (walk ? metre(length(walk)) : "Unavailable");
+        entry.disabled = !$2("gate") || !walk || q.active || g.closed === true;
+        entry.onclick = () => {
+          close();
+          $2("gate").value = i;
+          $2("gate").dispatchEvent(new Event("change"));
+          show("route");
+        };
+        $2("approach16").append(entry);
+      });
+      const seek = (m) => {
+        d = Math.max(0, Math.min(total, m));
+        $2("slider16").value = d;
+        const left = Math.ceil(secs * (1 - d / total)), [n, dir] = moves.find((x2) => x2[0] >= d) || moves.at(-1);
+        $2("clock16").textContent = metre(total - d) + " · " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + " left";
+        $2("cue16").textContent = (dir === "Road stop" ? "Approach" : dir) + " · " + metre(n - d);
+        $2("gap16").textContent = s.position ? "Distance from path · " + metre(snap(s.position, edges([path])).d) : "No active position";
+        routeImage($2("play16"), data, path, d, points);
+        const [x, y] = along(path, n), v = chart($2("junction16"), data, [[x - 25, y - 17], [x + 25, y + 17]]);
+        v.line(path, "#2655a7", 7);
+        v.dot([x, y], "#ee9126", 7);
+        v.dot(along(path, Math.max(n - 10, 0)), "white", 5);
+      };
+      seek(0);
+      const pause = () => {
+        playing = false;
+        cancelAnimationFrame(clock);
+        if ($2("playBtn16")) $2("playBtn16").textContent = "Play";
+      };
+      const step = (time) => {
+        if (!playing || !c.isConnected) return;
+        seek(d + Math.min(120, time - previous) * total / 18e3 * (s.speed16 || 1));
+        previous = time;
+        if (d >= total) pause();
+        else clock = requestAnimationFrame(step);
+      };
+      $2("playBtn16").onclick = () => {
+        if (playing) return pause();
+        if (d >= total) d = 0;
+        playing = true;
+        previous = performance.now();
+        $2("playBtn16").textContent = "Pause";
+        clock = requestAnimationFrame(step);
+      };
+      $2("speed16").onchange = (e) => {
+        pref().speed = s.speed16 = +e.target.value;
+        save();
+      };
+      $2("slider16").oninput = (e) => {
+        pause();
+        seek(+e.target.value);
+      };
+      $2("checkpoint16").onclick = () => {
+        points.push(d);
+        $2("marks16").insertAdjacentHTML("beforeend", '<button data-metre="' + d + '">◆ ' + metre(d) + "</button>");
+        seek(d);
+      };
+      c.onclick = (e) => {
+        const el = e.target.closest("button");
+        if (el?.dataset.metre) {
+          pause();
+          seek(+el.dataset.metre);
+        }
+        if (el?.dataset.photo16) {
+          $2("viewer").querySelector("img").src = photoURL(+el.dataset.photo16);
+          $2("viewer").querySelector("p").textContent = el.textContent;
+          $2("viewer").showModal();
+        }
+      };
+      $2("gif16").onclick = () => {
+        pause();
+        download2("SIET-route.gif", gifRoute(data, path, s.speed16), "image/gif");
+      };
+      if (alt) {
+        $2("alt16").onclick = () => {
+          api.pickPath((q.index + 1) % q.route.paths.length);
+          show("route");
+        };
+        let x;
+        const canvas = $2("play16");
+        canvas.onpointerdown = (e) => {
+          x = e.clientX;
+          canvas.setPointerCapture(e.pointerId);
+        };
+        canvas.onpointerup = (e) => {
+          if (Math.abs(x - e.clientX) > 55) $2("alt16").click();
+        };
+      }
+      if ($2("saveTrip16")) $2("saveTrip16").onclick = () => {
+        var _a;
+        const list = (_a = pref()).trips ?? (_a.trips = []);
+        list.push({ a: named().id, b: s.dest.id, mode: q.mode, collection: $2("collection16").value.trim() || "Campus trips" });
+        save();
+        show("saved");
+      };
+      return pause;
+    }];
+    pages.range = ["Walking range", (c) => {
+      c.innerHTML = '<div class="grid16">' + picker("base16", named()?.id || 32, "Starting place") + '<label>Walking limit <output id="limitOut"></output><input type="range" min="100" max="900" step="50" id="limit16" value="350"></label></div><canvas id="reach16" width="720" height="408"></canvas><p>Circle = straight-line radius. Green stops are within walking distance along mapped paths. Amber stops take a longer walk.</p><div id="near16"></div>';
+      let rows, origin;
+      const draw = () => {
+        const limit = +$2("limit16").value;
+        $2("limitOut").textContent = metre(limit);
+        const v = chart($2("reach16"), data), c2 = v.c;
+        c2.strokeStyle = "#2267a1";
+        c2.setLineDash([6, 4]);
+        c2.beginPath();
+        c2.arc(...v.xy(ctx.point(origin)), limit * v.scale, 0, Math.PI * 2);
+        c2.stroke();
+        c2.setLineDash([]);
+        for (const { p, d } of rows) {
+          const [x, y] = v.xy(ctx.point(p)), rgb = d <= limit ? "0,133,94" : "219,112,18";
+          const g = c2.createRadialGradient(x, y, 1, x, y, 31);
+          g.addColorStop(0, "rgba(" + rgb + ",.54)");
+          g.addColorStop(1, "rgba(" + rgb + ",0)");
+          c2.fillStyle = g;
+          c2.fillRect(x - 31, y - 31, 62, 62);
+          v.dot(ctx.point(p), d <= limit ? "#00674e" : "#ce6914", 5);
+        }
+        v.dot(ctx.point(origin), "#244599", 9);
+        $2("near16").innerHTML = rows.filter((x) => x.d <= limit).map(({ p, d }) => b("walk16:" + p.id, name(p) + " · " + metre(d))).join("") || "No destinations within this distance.";
+      };
+      const compute = () => {
+        origin = at2($2("base16").value);
+        rows = places.filter((p) => p !== origin).map((p) => {
+          const route = api.runTrip(origin, p).paths[0];
+          return { p, d: route ? length(route) : Infinity };
+        }).sort((a, b2) => a.d - b2.d);
+        draw();
+      };
+      $2("base16").onchange = compute;
+      $2("limit16").oninput = draw;
+      compute();
+      actions.walk16 = (id) => choose(origin, at2(id), "walk");
+    }];
+  }
+
+  // explore-campus/navigation/position.mjs
+  function positionDesk({ api, $: $2, pref, pages, actions, button, close, show, save, toast }) {
+    const { s, data, state } = api;
+    const history2 = [];
+    let tries = 0, timer, permission, refresh;
+    function reset() {
+      clearTimeout(timer);
+      timer = null;
+      tries = 0;
+    }
+    s.cancel16 = () => {
+      reset();
+      history2.length = 0;
+      delete s.raw16;
+      $2("signal16").hidden = true;
+      refresh?.();
+    };
+    s.signal16 = (code) => {
+      const badge = $2("signal16");
+      if (code) {
+        badge.hidden = false;
+        badge.textContent = "GPS ?";
+        badge.title = code;
+      }
+      if (!["unavailable", "stale", "timeout"].includes(code)) {
+        clearTimeout(timer);
+        timer = null;
+      } else if (pref().retry && state().watch != null && !timer && tries < 3) {
+        timer = setTimeout(() => {
+          timer = null;
+          if (pref().retry && state().watch != null && state().from === "gps" && permission?.state !== "denied") $2("retryGPS").click();
+        }, 4e3 * ++tries);
+      }
+      refresh?.();
+    };
+    s.sample16 = (pt2, a, time) => {
+      reset();
+      const badge = $2("signal16");
+      badge.hidden = false;
+      badge.textContent = "±" + Math.ceil(a) + "m";
+      badge.title = a <= 10 ? "Strong" : a <= 25 ? "Fair" : "Weak";
+      history2.push({ pt: pt2, raw: s.raw16 || pt2, a, time });
+      if (history2.length > 50) history2.shift();
+      refresh?.();
+    };
+    navigator.permissions?.query({ name: "geolocation" }).then((p) => {
+      permission = p;
+      p.onchange = () => {
+        if (p.state === "denied" && state().watch != null) $2("gps").click();
+        if (p.state === "granted" && s.problem16 === "denied") toast("Location enabled. Tap GPS to start.");
+        refresh?.();
+      };
+    }).catch(() => {
+    });
+    actions.locate16 = () => {
+      close();
+      api.locate();
+    };
+    const advice = { outside: "Outside campus. Use a gate as your start.", road: "Move to an outdoor path, or set a manual start.", weak: "Move into an open area away from walls.", stale: "Waiting for a more recent fix.", denied: "Allow Location in browser site settings, then retry.", policy: "Open the campus site directly outside an embedded frame.", insecure: "Open the HTTPS website.", timeout: "Check device location and retry outdoors.", unavailable: "Turn on device location and check battery-saving settings." };
+    pages.gps = ["GPS assistant", (c) => {
+      c.innerHTML = '<div class="grid16"><section><h3>1 · Check permissions</h3><p id="permission16"></p><h3>2 · Enable precise location</h3><p>Step outside near a path. Choose Allow when prompted.</p>' + button("locate16", "3 · Start GPS", "solid16") + button("sandbox", "Adjust start / test GPS") + '<p><label><input type="checkbox" id="retry16" ' + (pref().retry ? "checked" : "") + '> Retry temporary signal loss up to three times</label></p></section><section><h3>Last 50 readings · accuracy in metres</h3><canvas id="timeline16" width="640" height="140"></canvas><p id="sample16"></p><canvas id="accuracy16" width="640" height="330"></canvas><small>Orange · raw uncertainty / blue · filtered GPS / green · nearest mapped path. Readings stay in memory.</small></section></div>';
+      $2("retry16").onchange = (e) => {
+        pref().retry = e.target.checked;
+        save();
+        reset();
+        s.signal16(s.problem16);
+      };
+      refresh = () => {
+        $2("permission16").textContent = (permission?.state || "Check site settings") + " · " + (advice[s.problem16] || (!isSecureContext ? "HTTPS required" : state().watch != null ? "Tracking enabled" : "Ready to check")) + (tries ? " · Retry " + tries + "/3" : "");
+        const plot = $2("timeline16").getContext("2d"), m = Math.max(25, ...history2.map((h) => h.a));
+        plot.fillStyle = "#edf4f6";
+        plot.fillRect(0, 0, 640, 140);
+        plot.font = "20px sans-serif";
+        const view = chart($2("accuracy16"), data);
+        history2.forEach(({ a, raw }, i) => {
+          plot.fillStyle = a <= 10 ? "#087261" : a <= 25 ? "#315da9" : "#b54b18";
+          plot.fillRect(12 * i + 6, 134 - a / m * 105, 9, Math.max(2, a / m * 105));
+          view.dot(raw, "#ef6e2036", Math.max(5, a * view.scale));
+        });
+        const last = history2.at(-1);
+        if (!last) {
+          $2("sample16").textContent = "No on-campus fixes yet.";
+          return;
+        }
+        const hit = snap(last.pt, available(data, "walk", state().strict));
+        view.dot(last.pt, "#185ab8", 7);
+        if (hit.point) view.dot(hit.point, "#007952", 4);
+        plot.fillText("±" + Math.round(m) + " m", 10, 24);
+        $2("sample16").textContent = new Date(last.time).toLocaleTimeString() + " · ±" + Math.ceil(last.a) + " m · filtering shift " + dist(last.pt, last.raw).toFixed(1) + " m · " + (hit.point ? Math.round(hit.d) + " m to path" : "no mapped path");
+      };
+      refresh();
+      return () => {
+        refresh = null;
+      };
+    }];
+    pages.sandbox = ["GPS playground", (c) => {
+      c.innerHTML = '<p>Simulation only. Drag the blue marker to a path. Only “Use manual start” changes your trip.</p><canvas id="drag16" width="940" height="520"></canvas><label>Simulated accuracy <input type="range" id="error16" min="1" max="100" value="15"></label><p id="read16" role="status"></p><button id="demo16">Play sample</button><button id="use16" class="solid16">Use manual start</button>';
+      const canvas = $2("drag16"), road = data.lines.slice().sort((a, b) => b.length - a.length)[0];
+      let pt2 = s.position || road[0], view, interval, i = 0;
+      function paint() {
+        const a = +$2("error16").value;
+        view = chart(canvas, data);
+        const hit = snap(pt2, available(data, "walk", state().strict));
+        view.dot(pt2, "#0069fd33", a * view.scale);
+        view.dot(pt2, "#035ec4", 11);
+        if (hit.point) view.dot(hit.point, "#02785d", 6);
+        $2("read16").textContent = "±" + a + " m · " + (hit.point ? Math.round(hit.d) + " m from nearest path" : "No open paths");
+      }
+      function stop() {
+        clearInterval(interval);
+        interval = null;
+        $2("demo16").textContent = "Play sample";
+      }
+      canvas.onpointerdown = (e) => {
+        stop();
+        canvas.setPointerCapture(e.pointerId);
+        canvas.onpointermove(e);
+      };
+      canvas.onpointermove = (e) => {
+        if (!canvas.hasPointerCapture(e.pointerId)) return;
+        const r = canvas.getBoundingClientRect();
+        pt2 = view.world([(e.clientX - r.left) * canvas.width / r.width, (e.clientY - r.top) * canvas.height / r.height]);
+        paint();
+      };
+      $2("error16").oninput = paint;
+      $2("demo16").onclick = () => {
+        if (interval) return stop();
+        $2("demo16").textContent = "Pause";
+        interval = setInterval(() => {
+          pt2 = road[i++ % road.length];
+          paint();
+        }, 650);
+      };
+      $2("use16").onclick = () => {
+        stop();
+        if (api.manualPin(pt2)) {
+          close();
+          toast("Manual start set on a walking path");
+        } else $2("read16").textContent = "Choose an open path within 20 m, clear of walls.";
+      };
+      paint();
+      return () => clearInterval(interval);
+    }];
+  }
+
+  // explore-campus/maps/3d/controls.mjs
+  function sceneDesk({ api, $: $2, at: at2, pref, save, pages, actions, show, close, button: b, sel, toast }) {
+    const { s, places, name, esc, photoURL, twin, data } = api;
+    const buildings = places.filter((p) => p.kind === "building");
+    const config = () => {
+      var _a;
+      return s.scene16 = (_a = pref()).scene ?? (_a.scene = { glow: true, gates: true, walkers: true, splash: true, sky: true });
+    };
+    config();
+    const stop = document.createElement("button");
+    stop.id = "show16";
+    stop.hidden = true;
+    document.body.append(stop);
+    let timer, selected = at2(8);
+    function halt() {
+      clearInterval(timer);
+      stop.hidden = true;
+    }
+    stop.onclick = () => {
+      halt();
+      show("cinema", selected.id);
+    };
+    new MutationObserver(() => {
+      if (!$2("campusHome").hidden) halt();
+    }).observe($2("campusHome"), { attributes: true, attributeFilter: ["hidden"] });
+    $2("world").addEventListener("pointerdown", halt);
+    function start2() {
+      halt();
+      close();
+      s.reveal();
+      if (!twin()) {
+        toast("3D needs WebGL. Try again once the scene loads.");
+        return false;
+      }
+      if (!api.state().view3) api.view(true);
+      return true;
+    }
+    actions.scene16 = (k) => {
+      if (!start2()) return;
+      if (k === "tour" || k === "intro" || k === "orbit") {
+        if (s.reduced) {
+          twin().frame16(selected, 0);
+          return toast("Reduced motion is on. Showing a still view.");
+        }
+        if (k === "intro") return api.fly();
+        if (k === "orbit") return twin().lens(6, selected);
+        let n = 0;
+        const next = () => {
+          if (!api.state().view3 || s.reduced || n === buildings.length) return halt();
+          selected = buildings[n++];
+          twin().frame16(selected, n % 3);
+          stop.hidden = false;
+          stop.textContent = name(selected) + " · Stop";
+        };
+        next();
+        timer = setInterval(next, 5100);
+        return;
+      }
+      if (k === "model") return twin().lens(4, selected);
+      if (k === "compare") {
+        twin().lens(5, selected);
+        const chosen = selected;
+        requestAnimationFrame(() => {
+          if (!api.state().view3) return;
+          const still = twin().still16();
+          show("compare", { chosen, still });
+        });
+        return;
+      }
+      twin().frame16(selected, +k);
+    };
+    pages.compare = ["Photo & model", (c, { chosen, still }) => {
+      c.innerHTML = "<h3>" + esc(name(chosen)) + '</h3><div class="grid16"><div>Campus photograph<img class="pair16" src="' + photoURL(chosen.photos[0]) + '" alt="Campus photo"></div><div>3D model<img class="pair16" src="' + still + '" alt="3D model"></div></div>' + b("cinema:" + chosen.id, "Camera controls");
+    }];
+    s.info16 = (p) => {
+      halt();
+      show("pin16", p);
+    };
+    pages.pin16 = ["Map pin", (c, p) => {
+      c.innerHTML = "<h3>" + esc(name(p)) + "</h3>" + (p.photos?.length ? '<img class="wide16" src="' + photoURL(p.photos[0]) + '" alt="">' : "") + "<p>" + esc(p.description || p.kind) + "</p><p>" + Math.round(dist(s.position || data.openings.find((o) => o.official).center, center(p))) + " m straight line from " + (s.position ? "GPS" : "the first gate") + " · " + (p.gates?.length || 0) + " mapped approaches</p>" + b("go:" + p.id, "Directions", "solid16") + b("cinema:" + p.id, "Camera controls");
+    }];
+    pages.cinema = ["3D showcase", (c, id) => {
+      const o = config();
+      selected = at2(id) || s.dest && at2(s.dest.id) || selected;
+      c.innerHTML = '<div class="grid16"><section>' + sel("place16", places.map((p) => [p.id, name(p)]), selected.id, "Choose a place or tap the scale model") + '<canvas id="model16" width="730" height="440"></canvas><div id="shots16" class="quick16"></div></section><section><h3>Scene settings</h3>' + sel("quality16", [["0", "Adaptive"], ["0.55", "Power saver"], ["0.85", "Balanced"], ["1", "High"]], String(o.quality || 0), "Render quality") + '<div class="tiles16">' + Object.entries({ info: "Info pins", distances: "Show distances", border: "Campus outline", glow: "Selection glow", clear: "Fade buildings on routes", raised: "Elevate route", gates: "Moving barriers", walkers: "Crossing pedestrians", splash: "Water spray", sky: "Drifting clouds" }).map(([k, v]) => '<label><input type="checkbox" data-effect="' + k + '" ' + (o[k] ? "checked" : "") + "> " + v + "</label>").join("") + "</div><p>Distances are straight lines from GPS or the first gate. Animation respects reduced motion and power saving.</p></section></div>";
+      function paint() {
+        const m = $2("model16"), v = chart(m, data);
+        for (const p of places) v.dot(center(p), "#206666", 6);
+        v.dot(center(selected), "#e56d15", 12);
+        m.onclick = (e) => {
+          const pt2 = v.world([e.offsetX * m.width / m.clientWidth, e.offsetY * m.height / m.clientHeight]);
+          selected = places.slice().sort((a, b2) => dist(center(a), pt2) - dist(center(b2), pt2))[0];
+          $2("place16").value = selected.id;
+          paint();
+        };
+        $2("shots16").innerHTML = [["intro", "Fly over"], ["tour", "Auto showcase"], ["model", "Scale model"], ["0", "Courtyard"], ["1", "Top"], ["2", "Low angle"], ["orbit", "Orbit 360°"], ...selected.photos?.length ? [["compare", "Photo vs model"]] : []].map(([k, v2]) => b("scene16:" + k, v2)).join("");
+      }
+      paint();
+      c.onchange = (e) => {
+        const el = e.target;
+        if (el.id === "place16") {
+          selected = at2(el.value);
+          paint();
+          return;
+        }
+        if (el.id === "quality16") o.quality = Number(el.value);
+        if (el.dataset.effect) o[el.dataset.effect] = el.checked;
+        save();
+        twin()?.resize();
+        twin()?.sync();
+      };
+    }];
+  }
+
+  // explore-campus/tools/atlas16.mjs
+  function atlas16(ctx) {
+    const { api, save, user, open, at: at2, links } = ctx;
+    const { s, places, name, esc, map, state } = api;
+    const $2 = (id) => document.getElementById(id), dlg = $2("atlas16");
+    const pref = () => {
+      var _a;
+      return (_a = user()).atlas16 ?? (_a.atlas16 = {});
+    };
+    const pages = {}, actions = {};
+    let teardown = () => {
+    }, timer;
+    const button = (id, text, style = "") => '<button type="button" data-a16="' + esc(id) + '" class="' + style + '">' + esc(text) + "</button>";
+    const toast = (text) => {
+      const t = $2("toast16");
+      t.textContent = text;
+      t.hidden = false;
+      clearTimeout(timer);
+      timer = setTimeout(() => t.hidden = true, 3800);
+    };
+    const dispose = () => {
+      teardown();
+      teardown = () => {
+      };
+    };
+    const close = () => {
+      dispose();
+      dlg.close();
+    };
+    dlg.addEventListener("close", () => {
+      if (!dlg.open) dispose();
+    });
+    const tools = (id) => {
+      close();
+      s.reveal();
+      open(id);
+    };
+    const show = (id, arg) => {
+      dispose();
+      const item = pages[id];
+      if (!item) return;
+      dlg.dataset.panel = id;
+      dlg.innerHTML = '<div class="cap16">' + (id !== "desk" && !document.body.classList.contains("atHome") ? button("desk", "‹", "back16") : "") + '<h2 id="atlasTitle">' + esc(item[0]) + "</h2>" + button("close", "×", "close16") + '</div><div id="view16"></div>';
+      if (!dlg.open) dlg.showModal();
+      const cleanup = item[1]($2("view16"), arg);
+      if (typeof cleanup === "function") teardown = cleanup;
+      dlg.scrollTop = 0;
+    };
+    const run = (key2) => {
+      const [k, arg] = key2.split(":");
+      if (pages[k]) return show(k, arg);
+      if (actions[k]) return actions[k](arg);
+    };
+    const error = (e) => {
+      console.warn(e);
+      toast("Unable to complete this action. Try again or switch to 2D.");
+    };
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-a16]");
+      if (btn) try {
+        Promise.resolve(run(btn.dataset.a16)).catch(error);
+      } catch (err) {
+        error(err);
+      }
+    });
+    const base = { ...ctx, $: $2, pref, pages, actions, show, close, tools, button, toast, run, dlg };
+    actions.close = close;
+    actions.tool = (k) => {
+      if (k === "home" || Object.hasOwn(links, k)) tools(k);
+    };
+    actions.go = (id) => {
+      const p = at2(id);
+      if (p) {
+        close();
+        s.reveal();
+        api.choose(p);
+      }
+    };
+    pages.desk = ["Campus workspace", (c) => {
+      c.innerHTML = '<div class="tiles16">' + ["find", "route", "range", "gps", "cinema", "view", "health", "saved"].map((k, i) => button(k, ["Find a place or tool", "Route studio", "Walking range", "GPS assistant", "3D showcase", "Display & access", "System health", "Route collections"][i])).join("") + button("tool:floors", "Floor studio") + button("tool:home", "All tools") + "</div>";
+    }];
+    function apply() {
+      const p = pref(), b = document.body;
+      for (const k of ["left", "senior", "dual", "navOff"]) b.classList.toggle(k + "16", !!p[k]);
+      s.dual16 = !!p.dual;
+      s.colors16 = p.palette || "standard";
+      b.dataset.palette16 = s.colors16;
+      b.style.setProperty("--size16", (p.buttons || 44) + "px");
+      b.style.setProperty("--cue16", (p.cues || 16) + "px");
+      s.speed16 = p.speed || 1;
+      s.lock16 = !!p.lock;
+      map.draw();
+    }
+    pages.view = ["Display & access", (c) => {
+      const p = pref();
+      c.innerHTML = '<div class="grid16">' + ctx.sel("colors16", [["standard", "Original"], ["blue", "Blue / orange"], ["purple", "Violet / yellow"], ["mono", "Black / white"]], p.palette || "standard", "Route colours") + [["buttons", "Map button size", 40, 58, 44], ["cues", "Direction text", 14, 26, 16]].map(([key2, label, min, max, value]) => "<label>" + label + " <output>" + (p[key2] || value) + ' px</output><input type="range" data-range="' + key2 + '" min="' + min + '" max="' + max + '" value="' + (p[key2] || value) + '"></label>').join("") + [["senior", "Simple controls & large print"], ["left", "Left-handed controls"], ["dual", "English + ಕನ್ನಡ labels"], ["navOff", "Hide phone tab bar"], ["lock", "Keep map facing north"]].map(([key2, label]) => '<label><input data-switch="' + key2 + '" type="checkbox" ' + (p[key2] ? "checked" : "") + "> " + label + "</label>").join("") + "</div>" + button("close", "Done", "solid16");
+      c.oninput = (e) => {
+        const el = e.target;
+        if (el.dataset.range) {
+          p[el.dataset.range] = +el.value;
+          el.previousElementSibling.value = el.value + " px";
+        }
+        if (el.dataset.switch) p[el.dataset.switch] = el.checked;
+        if (el.id === "colors16") p.palette = el.value;
+        apply();
+        save();
+        if (p.lock) map.rotate(null);
+        if (el.dataset.switch === "dual") api.language(api.languageCode());
+      };
+    }];
+    pages.health = ["System health", (c) => {
+      const started = performance.now();
+      let frames = 0, id;
+      c.innerHTML = '<div id="metrics16"></div><progress id="cache16" max="100" value="0"></progress><p id="cacheText16" role="status"></p>' + button("checkCache", "Check offline files") + button("safe", "Use 2D") + button("tool:test13", "Run diagnostics");
+      const update = () => {
+        const t = (performance.now() - started) / 1e3;
+        c.querySelector("#metrics16").innerHTML = '<div class="metrics16">' + [["Renderer", state().view3 ? "WebGL" : "Canvas"], ["Frame rate", Math.round(frames / Math.max(t, 0.1)) + " fps"], ["Connection", navigator.onLine ? "Online" : "Offline"], ["Page load", Math.round(performance.getEntriesByType("navigation")[0]?.duration || 0) + " ms"], ["Destinations", places.length], ["GPS", state().watch != null ? "Active" : "Off"]].map(([l, v]) => "<div>" + l + "<b>" + v + "</b></div>").join("") + "</div>";
+      };
+      const loop = () => {
+        frames++;
+        id = requestAnimationFrame(loop);
+      };
+      loop();
+      update();
+      const handle = setInterval(update, 1e3);
+      actions.checkCache();
+      return () => {
+        cancelAnimationFrame(id);
+        clearInterval(handle);
+      };
+    }];
+    function cacheState(n, message) {
+      s.cache16 = [n, message];
+      if ($2("cache16")) {
+        $2("cache16").value = n;
+        $2("cacheText16").textContent = message;
+      }
+    }
+    actions.safe = () => {
+      close();
+      s.reveal();
+      api.view(false);
+      toast("Using the 2D map");
+    };
+    actions.checkCache = async () => {
+      if (location.protocol === "file:") return cacheState(100, "Portable copy · all 23 campus photos and maps are embedded.");
+      if (!("caches" in window)) return cacheState(0, "Offline storage unavailable.");
+      try {
+        if (s.cache16?.[0] > 0 && s.cache16[0] < 100) return cacheState(...s.cache16);
+        const urls = api.pack ? ["index.html", "app.webmanifest", "192.png", "512.png"] : ["./", "api/data", "scene.js", "app.mjs", "style.css"];
+        let n = 0;
+        for (const url of urls) if (await caches.match(new URL(url, location.href))) n++;
+        cacheState(n * 100 / urls.length, n + " of " + urls.length + " core files cached" + (n === urls.length ? " · available offline" : " · keep the page open"));
+        if (!n) s.checkUpdate?.().catch(() => {
+        });
+      } catch {
+        cacheState(0, "Storage unavailable in this browser.");
+      }
+    };
+    navigator.serviceWorker?.addEventListener("message", (e) => {
+      if (e.data?.atlasProgress) cacheState(e.data.atlasProgress, e.data.atlasProgress + "% · Saving campus files");
+    });
+    function extras() {
+      const nav2 = document.createElement("div");
+      nav2.id = "map16";
+      nav2.role = "navigation";
+      nav2.setAttribute("aria-label", "Campus shortcuts");
+      nav2.innerHTML = [["find", "Search"], ["route", "Trip"], ["gps", "GPS"], ["desk", "Tools"]].map(([k, v]) => button(k, v)).join("");
+      document.body.append(nav2);
+      $2("otherMenu").insertAdjacentHTML("afterbegin", button("desk", "Campus workspace") + button("route", "Route studio") + button("cinema", "3D showcase") + button("gps", "GPS assistant") + button("view", "Display & access"));
+      $2("tripHead").insertAdjacentHTML("beforeend", '<button id="routeDesk" data-a16="route">Trip ↗</button>');
+      $2("gps").insertAdjacentHTML("afterend", '<button id="signal16" hidden data-a16="gps" aria-label="GPS accuracy"></button>');
+    }
+    extras();
+    discover({ ...base, search });
+    tripDesk(base);
+    positionDesk(base);
+    sceneDesk(base);
+    s.refresh16 = () => {
+      s.scene16 = pref().scene || {};
+      apply();
+    };
+    apply();
+    const nav = $2("campusPanel");
+    let start2;
+    nav.addEventListener("touchstart", (e) => {
+      start2 = e.touches.length === 1 && !e.target.closest("select,input,textarea,button,details") ? e.touches[0] : null;
+    }, { passive: true });
+    nav.addEventListener("touchend", (e) => {
+      const end = e.changedTouches[0];
+      if (!start2 || !end) return;
+      const dx = end.clientX - start2.clientX, dy = end.clientY - start2.clientY;
+      start2 = null;
+      if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return;
+      const q = state();
+      if (q.active) return;
+      if (q.route?.paths.length > 1 && e.target.closest(".choiceCard,.turnCard,#steps")) api.pickPath((q.index + (dx < 0 ? 1 : -1) + q.route.paths.length) % q.route.paths.length);
+      else if (s.dest) {
+        const i = places.indexOf(s.dest);
+        api.choose(places[(i + (dx < 0 ? 1 : -1) + places.length) % places.length]);
+      }
+    }, { passive: true });
+    let lastTap;
+    for (const el of [$2("world"), $2("plan")]) {
+      el.addEventListener("pointerup", (e) => {
+        if (e.pointerType !== "touch" || s.guiding) return;
+        if (lastTap && e.timeStamp - lastTap.t < 340 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 28) {
+          if (s.dest) map.fit(s.dest.pts);
+          else map.zoom(1.6);
+          lastTap = null;
+        } else lastTap = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+      });
+    }
+    const head = $2("tripHead");
+    head.onpointerdown = (e) => {
+      if (e.target.closest("button") || !s.dest) return;
+      const y = e.clientY, old = nav.getBoundingClientRect().height;
+      head.setPointerCapture(e.pointerId);
+      head.onpointermove = (move) => {
+        const h = Math.max(90, Math.min(innerHeight * 0.72, old + y - move.clientY));
+        if (Math.abs(move.clientY - y) < 5) return;
+        if ($2("tripContent").hidden) api.expandTrip(true);
+        document.body.style.setProperty("--dock", h + 18 + "px");
+        nav.style.height = h + "px";
+        map.draw();
+      };
+      head.onpointerup = head.onpointercancel = () => {
+        head.onpointermove = null;
+      };
+    };
+    const reset = () => {
+      document.body.style.removeProperty("--dock");
+      nav.style.height = "";
+    };
+    for (const id of ["sheetToggle", "endRoute", "to", "from"]) $2(id).addEventListener(id === "from" || id === "to" ? "change" : "click", reset);
+    addEventListener("resize", reset);
+    head.ondblclick = reset;
+    s.arrived16 = (p) => {
+      toast("✓ Arrived · " + name(p));
+      $2("toast16").classList.add("celebrate");
+      setTimeout(() => $2("toast16").classList.remove("celebrate"), 3600);
+    };
+    window.addEventListener("error", (e) => {
+      if (e.target instanceof HTMLImageElement) {
+        e.target.hidden = true;
+        return;
+      }
+      if (e.error && state().view3) {
+        try {
+          api.view(false);
+          toast("Rendering interrupted. Recovered in 2D.");
+        } catch {
+        }
+      }
+    }, true);
   }
 
   // explore-campus/tools/learning.mjs
@@ -2100,7 +4226,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     return { need, miss: Math.max(0, Math.floor(present * 100 / percent - total)) };
   }
   function learning(ctx) {
-    const { api, user, pref, actions, pages, at, field, picker, btn, save, open, notice, note, clean, $, download: download2, stops, schematic, diagram } = ctx;
+    const { api, user, pref, actions, pages, at: at2, field, picker, btn, save, open, notice, note, clean, $: $2, download: download2, stops, schematic, diagram } = ctx;
     const { places, name, esc, runTrip, monitor } = api;
     const day = (d) => localStamp(d).slice(0, 10), today = () => day(/* @__PURE__ */ new Date());
     const p = () => {
@@ -2162,18 +4288,18 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       classes.slice(1).forEach((b, i) => {
         const a = classes[i], gap = Math.floor((b.when - a.when) / 6e4) - (a.duration || 60);
         if (gap > 180) return;
-        const path = runTrip(at(a.place), at(b.place)).paths[0], walk = path ? Math.ceil(length(path) / monitor.pace()) : Infinity;
+        const path = runTrip(at2(a.place), at2(b.place)).paths[0], walk = path ? Math.ceil(length(path) / monitor.pace()) : Infinity;
         if (!isFinite(walk)) tips.push("Check the path between " + a.title + " and " + b.title);
         else if (gap < walk) tips.push("Allow " + (walk - gap) + " more minutes between " + a.title + " and " + b.title);
         else if (gap - walk >= 30) tips.push("Fit a study block before " + b.title + " · " + (gap - walk) + " min free");
       });
-      $("advice").innerHTML = tips.map(note).join("") || note("No changes suggested for upcoming events.");
+      $2("advice").innerHTML = tips.map(note).join("") || note("No changes suggested for upcoming events.");
       tick();
     };
     actions.goalAdd = () => {
-      const label = $("subject13").value.trim();
+      const label = $2("subject13").value.trim();
       if (!label) throw Error("Enter a subject.");
-      subjects().push({ label, total: Math.max(1, Math.min(1e4, +$("goal13").value || 100)), done: 0 });
+      subjects().push({ label, total: Math.max(1, Math.min(1e4, +$2("goal13").value || 100)), done: 0 });
       save();
       open("learn13");
     };
@@ -2189,15 +4315,15 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       open("learn13");
     };
     actions.percentSave = () => {
-      p().target = Math.max(1, Math.min(100, Math.round(+$("percent13").value) || 75));
+      p().target = Math.max(1, Math.min(100, Math.round(+$2("percent13").value) || 75));
       save();
       open("learn13");
     };
     actions.plan13 = () => {
-      p().hour = Math.min(21, Math.max(0, Math.floor(+$("hour13").value)));
-      p().blocks = Math.min(5, Math.max(1, Math.floor(+$("slots13").value)));
+      p().hour = Math.min(21, Math.max(0, Math.floor(+$2("hour13").value)));
+      p().blocks = Math.min(5, Math.max(1, Math.floor(+$2("slots13").value)));
       save();
-      $("sessions").innerHTML = timetable();
+      $2("sessions").innerHTML = timetable();
     };
     actions.reportWeek = () => download2("Atlas-week.csv", "Date,Minutes,Tasks,Score\n" + weekReport().map((x) => x.join(",")).join("\n"), "text/csv");
     const done = actions.taskDone;
@@ -2230,7 +4356,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         }
         save();
       }
-      const out = $("pom13"), m = t && Math.ceil((t.until - Date.now()) / 1e3);
+      const out = $2("pom13"), m = t && Math.ceil((t.until - Date.now()) / 1e3);
       if (out) out.textContent = t && p().cycle ? (t.work ? "Focus" : "Break") + " · " + t.round + "/4 · " + Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0") : "Pomodoro";
     }
     setInterval(tick, 1e3);
@@ -2260,10 +4386,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     pages.quest13 = (c) => {
       const q = quests(), n = known().length, metres = user().activity?.days?.[today()] || 0;
       const badges = [n >= 1 && "First visit", n >= 5 && "Explorer", n >= 15 && "Pathfinder", n === places.length && "Campus complete", streak() >= 3 && "Three-day streak", q.correct >= 5 && "Quiz expert"].filter(Boolean);
-      c.innerHTML = "<h3>Digital passport · " + n + " / " + places.length + '</h3><progress max="' + places.length + '" value="' + n + '"></progress>' + note(badges.join(" · ") || "Confirm a live arrival for your first stamp.") + known().map((x) => btn("go:" + x.id, "✓ " + name(x))).join("") + "<h3>Walking challenge</h3>" + note(metres + " m today · " + streak() + " consecutive days") + '<progress max="' + +q.goal + '" value="' + +metres + '"></progress>' + field("walkGoal", "Daily metres", q.goal, "number") + btn("dailyGoal", "Set goal") + "<h3>Treasure hunt</h3>" + note("Visit the three suggested public landmarks. Check campus access first.") + btn("hunt13", "Generate hunt") + q.hunt.map((id) => btn("go:" + id, (visits()[id] > (q.before?.[id] || 0) ? "✓ " : "") + name(at(id)))).join("") + "<h3>Virtual orientation</h3>" + [8, 21, 3, 35, 4].map((id) => btn("mission13:" + id, (q.missions.includes(id) ? "✓ " : "") + "Find " + name(at(id)))).join("") + "<h3>Campus quiz · " + +q.correct + " correct</h3>" + btn("askQuiz", "New question") + '<div id="answers"></div><h3>Most visited</h3>' + known().sort((a, b) => visits()[b.id] - visits()[a.id]).map((x, i) => note(i + 1 + ". " + name(x) + " · " + visits()[x.id])).join("") + btn("award13", "Personal certificate PDF") + note("Personal activity only. This is not an official college credential.");
+      c.innerHTML = "<h3>Digital passport · " + n + " / " + places.length + '</h3><progress max="' + places.length + '" value="' + n + '"></progress>' + note(badges.join(" · ") || "Confirm a live arrival for your first stamp.") + known().map((x) => btn("go:" + x.id, "✓ " + name(x))).join("") + "<h3>Walking challenge</h3>" + note(metres + " m today · " + streak() + " consecutive days") + '<progress max="' + +q.goal + '" value="' + +metres + '"></progress>' + field("walkGoal", "Daily metres", q.goal, "number") + btn("dailyGoal", "Set goal") + "<h3>Treasure hunt</h3>" + note("Visit the three suggested public landmarks. Check campus access first.") + btn("hunt13", "Generate hunt") + q.hunt.map((id) => btn("go:" + id, (visits()[id] > (q.before?.[id] || 0) ? "✓ " : "") + name(at2(id)))).join("") + "<h3>Virtual orientation</h3>" + [8, 21, 3, 35, 4].map((id) => btn("mission13:" + id, (q.missions.includes(id) ? "✓ " : "") + "Find " + name(at2(id)))).join("") + "<h3>Campus quiz · " + +q.correct + " correct</h3>" + btn("askQuiz", "New question") + '<div id="answers"></div><h3>Most visited</h3>' + known().sort((a, b) => visits()[b.id] - visits()[a.id]).map((x, i) => note(i + 1 + ". " + name(x) + " · " + visits()[x.id])).join("") + btn("award13", "Personal certificate PDF") + note("Personal activity only. This is not an official college credential.");
     };
     actions.dailyGoal = () => {
-      quests().goal = Math.min(5e4, Math.max(100, Math.round(+$("walkGoal").value) || 750));
+      quests().goal = Math.min(5e4, Math.max(100, Math.round(+$2("walkGoal").value) || 750));
       save();
       open("quest13");
     };
@@ -2281,7 +4407,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     actions.askQuiz = () => {
       const k = shuffled(["gate", "building", "parking", "sports", "park", "fountain"])[0];
       question = shuffled(places.filter((x) => x.kind === k))[0];
-      $("answers").innerHTML = note("Which is mapped as " + k + "?") + shuffled([question, ...shuffled(places.filter((x) => x.kind !== k)).slice(0, 3)]).map((x) => btn("answerQuiz:" + x.id, name(x))).join("");
+      $2("answers").innerHTML = note("Which is mapped as " + k + "?") + shuffled([question, ...shuffled(places.filter((x) => x.kind !== k)).slice(0, 3)]).map((x) => btn("answerQuiz:" + x.id, name(x))).join("");
     };
     actions.answerQuiz = (id) => {
       if (!question) return;
@@ -2290,7 +4416,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         save();
         open("quest13");
         notice("Correct!");
-      } else $("answers").innerHTML = note("Answer · " + name(question));
+      } else $2("answers").innerHTML = note("Answer · " + name(question));
       question = null;
     };
     actions.award13 = () => {
@@ -2326,7 +4452,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     });
   }
   function outdoor(ctx) {
-    const { api, pages, actions, user, save, at, sel, field, picker, note, check, btn, open, close, notice, download: download2, diagram, schematic, $, pref } = ctx;
+    const { api, pages, actions, user, save, at: at2, sel, field, picker, note, check, btn, open, close, notice, download: download2, diagram, schematic, $: $2, pref } = ctx;
     const { s, data, places, state, esc, name, map } = api;
     const trail = api.field.state.trail;
     let samples = [], imported = [], previous, zone = null, edge = null, near = null, lastSample = 0, stopped = 0, run = null, checkpointList = [], paused = false, lastBuzz = false, leaving = 0;
@@ -2348,8 +4474,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     function update() {
       s.v13 = pref();
-      $("turn").setAttribute("aria-live", pref().reader ? "polite" : "off");
-      $("turn").setAttribute("aria-atomic", "true");
+      $2("turn").setAttribute("aria-live", pref().reader ? "polite" : "off");
+      $2("turn").setAttribute("aria-atomic", "true");
       document.body.classList.toggle("reader13", !!pref().reader);
     }
     function boundary(p, accuracy) {
@@ -2378,7 +4504,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       if (imported.length && imported[0].loaded < cutoff) imported = [];
       if (checkpointList.some((x) => x.sourceTime < cutoff)) {
         checkpointList = checkpointList.filter((x) => x.sourceTime == null || x.sourceTime >= cutoff);
-        $("returns")?.remove();
+        $2("returns")?.remove();
       }
       if (run && Date.now() - run.start > ttl && !state().active) run = null;
     }
@@ -2395,11 +4521,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         if (samples.length > 5e3) samples.shift();
       }
       if (accuracy <= 20) {
-        if (o.fence && at(o.fence)) {
-          const gap = dist(p, anchor(at(o.fence))), r = o.radius || 35;
+        if (o.fence && at2(o.fence)) {
+          const gap = dist(p, anchor(at2(o.fence))), r = o.radius || 35;
           if (Math.abs(gap - r) > accuracy) {
             const now = gap < r;
-            if (zone !== now && (now || zone !== null)) inform((now ? "Entered " : "Left ") + name(at(o.fence)) + " zone");
+            if (zone !== now && (now || zone !== null)) inform((now ? "Entered " : "Left ") + name(at2(o.fence)) + " zone");
             zone = now;
           }
         }
@@ -2472,7 +4598,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       hud.hidden = !o.assist || !state().active || s.paused || !s.path;
       if (hud.hidden) return;
       const pos = along(s.path, done), n = next?.[0] ?? length(s.path), dest = along(s.path, n), gap = Math.max(0, n - done);
-      const canvas = $("inset13"), pen = canvas.getContext("2d");
+      const canvas = $2("inset13"), pen = canvas.getContext("2d");
       const zoom = gap < 45 ? 2.25 : 0.87;
       const xy = (p) => [180 + (p[0] - pos[0]) * zoom, 105 + (p[1] - pos[1]) * zoom];
       pen.fillStyle = "#e0f2eb";
@@ -2488,37 +4614,37 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       for (const path of data.lines) line(path, "#9db2b8", 6);
       line(s.path, "white", 13);
       line(s.path, "#0067c9", 8);
-      for (const [pt, r, color] of [[dest, 8, "#d97c18"], [pos, 10, "#004242"]]) {
+      for (const [pt2, r, color] of [[dest, 8, "#d97c18"], [pos, 10, "#004242"]]) {
         pen.beginPath();
-        pen.arc(...xy(pt), r, 0, 7);
+        pen.arc(...xy(pt2), r, 0, 7);
         pen.fillStyle = color;
         pen.fill();
       }
       const nearest = places.map((x) => [x, dist(dest, anchor(x))]).sort((a, b) => a[1] - b[1])[0];
-      $("arrow13").textContent = ({ Left: "↰", Right: "↱", "Park and walk": "P → 🚶" }[next?.[1]] || "↑") + " " + Math.round(gap) + " m";
-      $("land13").textContent = "Near " + name(nearest[0]);
-      if (o.reader) hud.setAttribute("aria-label", $("arrow13").textContent + " " + $("land13").textContent);
+      $2("arrow13").textContent = ({ Left: "↰", Right: "↱", "Park and walk": "P → 🚶" }[next?.[1]] || "↑") + " " + Math.round(gap) + " m";
+      $2("land13").textContent = "Near " + name(nearest[0]);
+      if (o.reader) hud.setAttribute("aria-label", $2("arrow13").textContent + " " + $2("land13").textContent);
     }
     function addPoint(p, label) {
       if (!p) return;
       checkpointList.push({ p: [...p], label, done: false });
       inform("Added · " + label);
     }
-    $("mark13").onclick = () => {
+    $2("mark13").onclick = () => {
       if (s.path) addPoint(along(s.path, Math.min(length(s.path), state().progress + 50)), "Next 50 m");
     };
-    function ret(pt) {
-      if (!pt) return notice("A saved point is required.");
+    function ret(pt2) {
+      if (!pt2) return notice("A saved point is required.");
       close();
-      api.pinAt(pt);
+      api.pinAt(pt2);
     }
     const format = (p) => gps(p).map((v) => v.toFixed(6)).join(", ");
     pages.field13 = (c) => {
       expire();
       const o = pref(), g = gpsSummary(samples);
-      const pt = s.loc || samples.at(-1)?.p;
-      c.innerHTML = note("Use 2D or 3D guidance for the live inset. Alerts require this page open and GPS enabled.") + btn("gpsOn", "Enable GPS") + check("assist", "Mini-map, junction previews and break alerts", o.assist) + check("pulse", "Vibrate near destination", o.pulse) + check("tilt", "Tilt 3D camera with speed", o.tilt) + check("adaptive", "Adaptive voice cues", o.adaptive) + field("arrival13", "Arrival radius · 3–15 metres", o.arrival || 5, "number") + check("proximity", "Building alerts", o.proximity) + check("boundary", "Campus entry and exit alerts", o.boundary) + sel("fence", [[0, "Off"], ...places.map((p) => [p.id, name(p)])], o.fence || 0, "Personal zone") + field("radius", "Zone radius · 20–250 m", o.radius || 40, "number") + check("record", "Record location samples in memory", o.record) + sel("interval", [[1, "1 second"], [5, "5 seconds"], [15, "15 seconds"]], o.interval || 1, "Minimum recording interval") + sel("expiry", [[5, "5 min"], [30, "30 min"], [120, "2 hours"]], o.expiry || 30, "Erase samples after") + note("The browser controls hardware sampling. Recording is separate from the V12 trail. Exported files contain coordinates.") + btn("apply13", "Save alerts and privacy", "primary") + "<h3>GPS history</h3>" + note(samples.length + " fixes · stability " + (g.score == null ? "—" : g.score + "/100") + " · lower accuracy and higher variation reduce the score.") + '<canvas id="quality13" width="620" height="200"></canvas>' + note("Blue · accuracy radius in m. Gold · speed in km/h. Each line uses its own scale.") + note("Possible weak areas · at least three fixes worse than 25 m") + g.weak.map((q) => note(format(q.p) + " · " + q.n + " samples")).join("") + btn("trackOut", "Export GPX") + '<label>Import GPX<input id="importTrack" type="file" accept=".gpx"></label>' + diagram + btn("rewind13", "Reverse breadcrumbs") + btn("back13", "Route to last recorded point") + btn("clear13", "Clear GPS history") + "<h3>Coordinates</h3>" + note(pt ? format(pt) : "No current reading") + btn("copy13", "Copy coordinates") + field("lat13", "Latitude", pt ? gps(pt)[0].toFixed(7) : "") + field("lon13", "Longitude", pt ? gps(pt)[1].toFixed(7) : "") + btn("local13", "Convert to campus metres") + field("east13", "East · metres") + field("south13", "South · metres") + btn("geo13", "Convert to GPS") + btn("pin13", "Navigate to coordinates") + "<h3>Trip checkpoints</h3>" + picker("check13", 8) + btn("add13", "Add checkpoint") + btn("erase13", "Clear checkpoints") + checkpointList.map((x) => note((x.done ? "✓ " : "○ ") + x.label)).join("") + "<h3>Latest live trip</h3>" + note(run ? Math.round(run.metres) + " m · " + Math.round(((run.end || Date.now()) - run.start) / 1e3) + " s · " + run.breaks + " breaks · " + Math.round(run.rest) + " s resting · " + run.detours + " reroutes · " + checkpointList.filter((x) => x.done).length + " checkpoints" : "Start a live trip for a summary.");
-      const pen = $("quality13").getContext("2d");
+      const pt2 = s.loc || samples.at(-1)?.p;
+      c.innerHTML = note("Use 2D or 3D guidance for the live inset. Alerts require this page open and GPS enabled.") + btn("gpsOn", "Enable GPS") + check("assist", "Mini-map, junction previews and break alerts", o.assist) + check("pulse", "Vibrate near destination", o.pulse) + check("tilt", "Tilt 3D camera with speed", o.tilt) + check("adaptive", "Adaptive voice cues", o.adaptive) + field("arrival13", "Arrival radius · 3–15 metres", o.arrival || 5, "number") + check("proximity", "Building alerts", o.proximity) + check("boundary", "Campus entry and exit alerts", o.boundary) + sel("fence", [[0, "Off"], ...places.map((p) => [p.id, name(p)])], o.fence || 0, "Personal zone") + field("radius", "Zone radius · 20–250 m", o.radius || 40, "number") + check("record", "Record location samples in memory", o.record) + sel("interval", [[1, "1 second"], [5, "5 seconds"], [15, "15 seconds"]], o.interval || 1, "Minimum recording interval") + sel("expiry", [[5, "5 min"], [30, "30 min"], [120, "2 hours"]], o.expiry || 30, "Erase samples after") + note("The browser controls hardware sampling. Recording is separate from the V12 trail. Exported files contain coordinates.") + btn("apply13", "Save alerts and privacy", "primary") + "<h3>GPS history</h3>" + note(samples.length + " fixes · stability " + (g.score == null ? "—" : g.score + "/100") + " · lower accuracy and higher variation reduce the score.") + '<canvas id="quality13" width="620" height="200"></canvas>' + note("Blue · accuracy radius in m. Gold · speed in km/h. Each line uses its own scale.") + note("Possible weak areas · at least three fixes worse than 25 m") + g.weak.map((q) => note(format(q.p) + " · " + q.n + " samples")).join("") + btn("trackOut", "Export GPX") + '<label>Import GPX<input id="importTrack" type="file" accept=".gpx"></label>' + diagram + btn("rewind13", "Reverse breadcrumbs") + btn("back13", "Route to last recorded point") + btn("clear13", "Clear GPS history") + "<h3>Coordinates</h3>" + note(pt2 ? format(pt2) : "No current reading") + btn("copy13", "Copy coordinates") + field("lat13", "Latitude", pt2 ? gps(pt2)[0].toFixed(7) : "") + field("lon13", "Longitude", pt2 ? gps(pt2)[1].toFixed(7) : "") + btn("local13", "Convert to campus metres") + field("east13", "East · metres") + field("south13", "South · metres") + btn("geo13", "Convert to GPS") + btn("pin13", "Navigate to coordinates") + "<h3>Trip checkpoints</h3>" + picker("check13", 8) + btn("add13", "Add checkpoint") + btn("erase13", "Clear checkpoints") + checkpointList.map((x) => note((x.done ? "✓ " : "○ ") + x.label)).join("") + "<h3>Latest live trip</h3>" + note(run ? Math.round(run.metres) + " m · " + Math.round(((run.end || Date.now()) - run.start) / 1e3) + " s · " + run.breaks + " breaks · " + Math.round(run.rest) + " s resting · " + run.detours + " reroutes · " + checkpointList.filter((x) => x.done).length + " checkpoints" : "Start a live trip for a summary.");
+      const pen = $2("quality13").getContext("2d");
       for (const [k, color] of [["accuracy", "#6bbdff"], ["speed", "#ffd75c"]]) {
         const a = samples.slice(-180).map((t) => t[k] * (k === "speed" ? 3.6 : 1)), max = Math.max(1, ...a);
         pen.strokeStyle = pen.fillStyle = color;
@@ -2531,10 +4657,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
       const paint = () => {
         const seq = imported.length ? imported : samples;
-        schematic($("scheme"), seq.length > 1 ? [seq.map((x) => x.p)] : [], seq.at(-1)?.p);
+        schematic($2("scheme"), seq.length > 1 ? [seq.map((x) => x.p)] : [], seq.at(-1)?.p);
       };
       paint();
-      $("importTrack").onchange = async (e) => {
+      $2("importTrack").onchange = async (e) => {
         try {
           const file = e.target.files[0];
           if (!file || file.size > 25e5) throw Error("Use a GPX below 2.5 MB.");
@@ -2549,10 +4675,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     actions.apply13 = () => {
       const o = pref();
-      for (const k of ["assist", "pulse", "tilt", "adaptive", "record", "proximity", "boundary"]) o[k] = $(k).checked;
-      for (const k of ["interval", "expiry", "fence"]) o[k] = +$(k).value;
-      o.radius = Math.max(20, Math.min(250, +$("radius").value || 40));
-      o.arrival = Math.max(3, Math.min(15, +$("arrival13").value || 5));
+      for (const k of ["assist", "pulse", "tilt", "adaptive", "record", "proximity", "boundary"]) o[k] = $2(k).checked;
+      for (const k of ["interval", "expiry", "fence"]) o[k] = +$2(k).value;
+      o.radius = Math.max(20, Math.min(250, +$2("radius").value || 40));
+      o.arrival = Math.max(3, Math.min(15, +$2("arrival13").value || 5));
       if (!o.record) samples = [];
       zone = edge = null;
       save();
@@ -2562,7 +4688,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       notice("Saved");
     };
     actions.add13 = () => {
-      const p = at($("check13").value);
+      const p = at2($2("check13").value);
       addPoint(anchor(p), name(p));
       open("field13");
     };
@@ -2580,37 +4706,37 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       download2("SIET-track.gpx", routeGPX(samples.map((t) => t.p)), "application/gpx+xml");
     };
     actions.copy13 = async () => {
-      const pt = s.loc || samples.at(-1)?.p;
-      if (!pt) throw Error("No reading");
-      await navigator.clipboard.writeText(format(pt));
+      const pt2 = s.loc || samples.at(-1)?.p;
+      if (!pt2) throw Error("No reading");
+      await navigator.clipboard.writeText(format(pt2));
       notice("Copied");
     };
     const point = () => {
-      const p = local(+$("lat13").value, +$("lon13").value);
+      const p = local(+$2("lat13").value, +$2("lon13").value);
       if (!inside(p, perimeterOf(data))) throw Error("Outside campus");
       return p;
     };
     actions.local13 = () => {
       const [x, y] = point();
-      $("east13").value = x.toFixed(2);
-      $("south13").value = y.toFixed(2);
+      $2("east13").value = x.toFixed(2);
+      $2("south13").value = y.toFixed(2);
     };
     actions.geo13 = () => {
-      const p = [+$("east13").value, +$("south13").value];
+      const p = [+$2("east13").value, +$2("south13").value];
       if (!inside(p, perimeterOf(data))) throw Error("Outside campus");
       const [lat, lon] = gps(p);
-      $("lat13").value = lat.toFixed(7);
-      $("lon13").value = lon.toFixed(7);
+      $2("lat13").value = lat.toFixed(7);
+      $2("lon13").value = lon.toFixed(7);
     };
     actions.pin13 = () => ret(point());
     actions.back13 = () => ret(samples.at(-1)?.p);
     actions.rewind13 = () => {
       const seq = (imported.length ? imported : samples).slice().reverse();
       if (seq.length < 2) throw Error("Record or import a trail first.");
-      schematic($("scheme"), [seq.map((x) => x.p)], seq[0].p);
+      schematic($2("scheme"), [seq.map((x) => x.p)], seq[0].p);
       checkpointList = seq.filter((_, i) => i > 0 && (i === seq.length - 1 || i % Math.ceil(seq.length / 12) === 0)).map((q, i) => ({ p: q.p, sourceTime: q.loaded ?? q.time, label: "Return " + (i + 1), done: false }));
-      $("returns")?.remove();
-      $("scheme").insertAdjacentHTML("afterend", '<div id="returns">' + checkpointList.map((x, i) => btn("crumb:" + i, x.label + " · " + format(x.p))).join("") + "</div>");
+      $2("returns")?.remove();
+      $2("scheme").insertAdjacentHTML("afterend", '<div id="returns">' + checkpointList.map((x, i) => btn("crumb:" + i, x.label + " · " + format(x.p))).join("") + "</div>");
       notice("Select a return point. Routes recalculate on mapped paths only.");
     };
     actions.crumb = (i) => ret(checkpointList[i].p);
@@ -2638,14 +4764,14 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }).filter((x) => x.score).sort((a, b) => b.score - a.score);
   }
   function nextTools(ctx) {
-    const { api, user, pages, actions, links, save, open, close, notice, btn, field, picker, note, sel, schematic, diagram, at, clean } = ctx;
+    const { api, user, pages, actions, links, save, open, close, notice, btn, field, picker, note, sel, schematic, diagram, at: at2, clean } = ctx;
     const { s, places, data, esc, name, photoURL, map, state } = api;
-    const $ = (id) => document.getElementById(id), pref = () => {
+    const $2 = (id) => document.getElementById(id), pref = () => {
       var _a;
       return (_a = user()).v13 ?? (_a.v13 = {});
     };
     const check = (k, l, v) => '<label><input type="checkbox" id="' + k + '" ' + (v ? "checked" : "") + "> " + l + "</label>";
-    const sub = { ...ctx, $, pref, check };
+    const sub = { ...ctx, $: $2, pref, check };
     const names = { guide13: "Ask Atlas", field13: "GPS & checkpoints", scene13: "Scene studio", learn13: "Study planner", quest13: "Campus passport", test13: "System checks" };
     for (const [k, v] of Object.entries(names)) links[k] = [v, v, v];
     const controls = outdoor(sub);
@@ -2659,18 +4785,18 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     actions.go13 = (id) => {
       close();
-      api.choose(at(id));
+      api.choose(at2(id));
     };
     function paintConversation() {
-      $("history13").innerHTML = conversation.slice(-4).map(([question, reply]) => '<div class="card"><b>' + esc(question) + "</b>" + note(reply) + "</div>").join("");
+      $2("history13").innerHTML = conversation.slice(-4).map(([question, reply]) => '<div class="card"><b>' + esc(question) + "</b>" + note(reply) + "</div>").join("");
     }
     function answer() {
-      const query = $("question13").value.trim(), lower = query.toLowerCase();
-      const box = $("results13");
+      const query = $2("question13").value.trim(), lower = query.toLowerCase();
+      const box = $2("results13");
       if (!query) return;
       box.innerHTML = "";
       const parts = query.replace(/^from\s+/i, "").split(/\s+(?:to|then|via|next|and then|ನಂತರ|से|फिर)\s+|→|,|\/|>/i).map((x) => x.trim()).filter(Boolean);
-      const match = (t) => at(shortcuts().find((x) => x.label === t.toLowerCase())?.id) || directoryMatch(places, t)[0]?.p;
+      const match = (t) => at2(shortcuts().find((x) => x.label === t.toLowerCase())?.id) || directoryMatch(places, t)[0]?.p;
       let reply = "";
       const seq = parts.map(match);
       if (parts.length > 1 && seq.every(Boolean)) {
@@ -2679,7 +4805,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         box.innerHTML = btn("multi13:" + ids.join("-"), "Plan these stops", "primary");
         last = seq.at(-1);
       } else if (last && /^(how far|directions|near it|what is near|nearby|show it|photos|what about it|where is it|distance)/.test(lower)) {
-        const a = state().origin || at(32);
+        const a = state().origin || at2(32);
         if (lower.includes("near")) {
           const list = places.filter((p) => p !== last).sort((a2, b) => dist(point(a2), point(last)) - dist(point(b), point(last))).slice(0, 4);
           reply = "Near " + name(last) + " by straight-line distance";
@@ -2691,10 +4817,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           box.innerHTML = btn("go13:" + last.id, "Open " + name(last)) + (lower.includes("photo") ? last.photos.map((n) => '<img width="140" alt="Campus" src="' + esc(photoURL(n)) + '">').join("") : "");
         }
       } else {
-        const results = directoryMatch(places, query), origin = state().origin || at(32), pos = Array.isArray(origin) ? origin : point(origin);
+        const results = directoryMatch(places, query), origin = state().origin || at2(32), pos = Array.isArray(origin) ? origin : point(origin);
         if (seq[0] && !results.some((x) => x.p === seq[0])) results.unshift({ p: seq[0], score: 100 });
         results.forEach((x) => x.distance = dist(point(x.p), pos));
-        if ($("sort13").value === "distance") results.sort((a, b) => a.distance - b.distance);
+        if ($2("sort13").value === "distance") results.sort((a, b) => a.distance - b.distance);
         last = results[0]?.p || last;
         reply = results.length ? name(results[0].p) + " · " + (results[0].p.description || results[0].p.kind) + " · straight-line distances from " + (origin.id ? name(origin) : "current start") : "Try “Engineering to Hospital”, “Canteen” or “Nearby” after selecting a place.";
         box.innerHTML = results.slice(0, 8).map((x) => btn("go13:" + x.p.id, name(x.p) + " · " + Math.round(x.distance) + " m · " + x.score + "/100 match", "item")).join("");
@@ -2711,12 +4837,12 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     pages.guide13 = (c) => {
       c.innerHTML = note("Offline directory assistant · Ask about a place, then try “How far?”, “Nearby” or a sequence like “Engineering to MBA to Hospital”.") + '<div id="history13"></div>' + field("question13", "Place or route") + sel("sort13", [["rank", "Relevance"], ["distance", "Distance"]], "rank") + btn("answer13", "Ask", "primary") + btn("voice13", "Speak") + btn("ask", "Classic search") + '<div id="results13"></div><h3>Photo match</h3>' + note("Local visual similarity against campus photos. Check suggested matches. No image is uploaded.") + '<input type="file" accept="image/*" id="matchPhoto"><div id="image13"></div><h3>Voice shortcuts</h3>' + field("phrase13", "Phrase") + picker("speechPlace", 8) + btn("phraseSave", "Save shortcut") + shortcuts().map((x, i) => btn("deletePhrase:" + i, x.label + " ×")).join("") + note("Speech support varies. Your browser may send voice to its recognition service.");
       paintConversation();
-      $("question13").onkeydown = (e) => {
+      $2("question13").onkeydown = (e) => {
         if (e.key === "Enter") answer();
       };
-      $("sort13").onchange = answer;
-      $("matchPhoto").onchange = async (e) => {
-        const out = $("image13");
+      $2("sort13").onchange = answer;
+      $2("matchPhoto").onchange = async (e) => {
+        const out = $2("image13");
         out.textContent = "Comparing images…";
         try {
           const f = e.target.files[0];
@@ -2747,9 +4873,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     actions.answer13 = answer;
     actions.phraseSave = () => {
-      const label = $("phrase13").value.toLowerCase().trim();
+      const label = $2("phrase13").value.toLowerCase().trim();
       if (!label) return;
-      shortcuts().unshift({ label, id: +$("speechPlace").value });
+      shortcuts().unshift({ label, id: +$2("speechPlace").value });
       save();
       open("guide13");
     };
@@ -2764,8 +4890,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       const v = new Voice();
       v.lang = api.languageCode() + "-IN";
       v.onresult = (e) => {
-        if ($("question13")) {
-          $("question13").value = e.results[0][0].transcript;
+        if ($2("question13")) {
+          $2("question13").value = e.results[0][0].transcript;
           answer();
         }
       };
@@ -2797,10 +4923,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     actions.style13 = () => {
       three();
       const o = pref();
-      for (const k of ["fog", "wind", "wild", "puddles", "progressive", "split"]) o[k] = $(k).checked;
-      o.season = $("season13").value;
-      o.crowd = +$("crowd13").value;
-      o.fov = +$("fov13").value;
+      for (const k of ["fog", "wind", "wild", "puddles", "progressive", "split"]) o[k] = $2(k).checked;
+      o.season = $2("season13").value;
+      o.crowd = +$2("crowd13").value;
+      o.fov = +$2("fov13").value;
       if (o.crowd) {
         user().prefs.traffic = true;
         s.traffic = true;
@@ -2813,7 +4939,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     actions.mini13 = () => {
       const t = expand();
-      t.lens(4, at(8));
+      t.lens(4, at2(8));
       s.miniature = true;
       map.draw();
     };
@@ -2851,12 +4977,12 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     function play(capture) {
       if (lens().length < 2) throw Error("Save at least two views.");
-      if (capture && (!window.MediaRecorder || !$("world").captureStream)) throw Error("Video export is unavailable in this browser.");
+      if (capture && (!window.MediaRecorder || !$2("world").captureStream)) throw Error("Video export is unavailable in this browser.");
       if (recorder?.state === "recording") throw Error("Finish recording first.");
       const t = expand(), frames = lens().slice();
       cancelAnimationFrame(pathFrame);
       if (capture) {
-        const stream = $("world").captureStream(24), chunks = [];
+        const stream = $2("world").captureStream(24), chunks = [];
         recorder = new MediaRecorder(stream);
         recorder.ondataavailable = (e) => {
           if (e.data.size) chunks.push(e.data);
@@ -2903,19 +5029,19 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     setInterval(() => {
       syncSplit();
-      if (!state().active || s.paused) $("hud13").hidden = true;
+      if (!state().active || s.paused) $2("hud13").hidden = true;
     }, 650);
     pages.test13 = (c) => {
       c.innerHTML = check("reader", "Screen-reader guidance mode", pref().reader) + btn("readerSave", "Apply") + btn("device", "Device diagnostics") + btn("run13", "Run self-tests", "primary") + btn("bench13", "Benchmark 3D") + note("Offline integrity checks the installed web page against its build digest. Downloaded files use embedded asset checks.") + '<div id="checks13" aria-live="polite"></div>';
     };
     actions.readerSave = () => {
-      pref().reader = $("reader").checked;
+      pref().reader = $2("reader").checked;
       controls.update();
       save();
       notice("Saved");
     };
     actions.run13 = async () => {
-      const box = $("checks13");
+      const box = $2("checks13");
       box.textContent = "Checking…";
       const rows = [];
       const test = async (label, fn) => {
@@ -2927,7 +5053,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       };
       await test("Two entrances", () => places.filter((x) => x.kind === "gate").length === 2 && checkGates(data));
       await test("Directory coverage", () => places.every((p) => campusGroups.some((x) => x[2].includes(p.id))));
-      await test("Walk to Engineering", () => journey(data, at(32), at(8)).paths.length);
+      await test("Walk to Engineering", () => journey(data, at2(32), at2(8)).paths.length);
       await test("Photos", async () => {
         for (let i = 1; i <= 25; i++) if (![11, 24].includes(i)) {
           const img = new Image();
@@ -2970,7 +5096,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
 
   // explore-campus/tools/life.mjs
   function lifeDesk(ctx) {
-    const { api, $, pages, actions, settings, at, btn, field, sel, picker, note, notice, open, save, user, clean, links } = ctx;
+    const { api, $: $2, pages, actions, settings, at: at2, btn, field, sel, picker, note, notice, open, save, user, clean, links } = ctx;
     const { places, name, esc, s, monitor } = api;
     const stamp = (d) => localStamp(d).slice(0, 10);
     const today = () => stamp(/* @__PURE__ */ new Date());
@@ -2981,21 +5107,21 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     const hour = () => (/* @__PURE__ */ new Date()).getHours();
     pages.notebook = (c) => {
       const id = s.dest?.id > 0 ? s.dest.id : 8;
-      c.innerHTML = picker("myPlace", id, "Place") + '<div id="editNote"></div><h3>My directory</h3>' + Object.entries(notes()).filter(([k]) => at(k)).map(([k, r]) => btn("go:" + k, (r.nick || name(at(k))) + " · " + r.tags)).join("") + "<h3>Past searches</h3>" + btn("noSearch", "Clear searches") + (settings().searches || []).map((q, i) => btn("pastQuery:" + i, q)).join("");
+      c.innerHTML = picker("myPlace", id, "Place") + '<div id="editNote"></div><h3>My directory</h3>' + Object.entries(notes()).filter(([k]) => at2(k)).map(([k, r]) => btn("go:" + k, (r.nick || name(at2(k))) + " · " + r.tags)).join("") + "<h3>Past searches</h3>" + btn("noSearch", "Clear searches") + (settings().searches || []).map((q, i) => btn("pastQuery:" + i, q)).join("");
       function show() {
-        const r = notes()[$("myPlace").value] || {};
-        $("editNote").innerHTML = field("nickname12", "Nickname", r.nick) + field("tags", "Search tags", r.tags) + '<label>Notes<textarea id="notepad" maxlength="1000">' + esc(r.text || "") + "</textarea></label>" + btn("writeNote", "Save place", "primary") + btn("deleteNote", "Remove");
+        const r = notes()[$2("myPlace").value] || {};
+        $2("editNote").innerHTML = field("nickname12", "Nickname", r.nick) + field("tags", "Search tags", r.tags) + '<label>Notes<textarea id="notepad" maxlength="1000">' + esc(r.text || "") + "</textarea></label>" + btn("writeNote", "Save place", "primary") + btn("deleteNote", "Remove");
       }
-      $("myPlace").onchange = show;
+      $2("myPlace").onchange = show;
       show();
     };
     actions.writeNote = () => {
-      notes()[$("myPlace").value] = { nick: $("nickname12").value.trim(), tags: $("tags").value.trim(), text: $("notepad").value.trim() };
+      notes()[$2("myPlace").value] = { nick: $2("nickname12").value.trim(), tags: $2("tags").value.trim(), text: $2("notepad").value.trim() };
       save();
       notice("Saved · search using the nickname or tags");
     };
     actions.deleteNote = () => {
-      delete notes()[$("myPlace").value];
+      delete notes()[$2("myPlace").value];
       save();
       open("notebook");
     };
@@ -3014,9 +5140,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       const picks = (settings().visits || []).filter((v) => Math.abs(hour() - new Date(v.time).getHours()) <= 1);
       const unique = [...new Set(picks.map((v) => v.place))];
       const next = user().schedule.map((x) => ({ ...x, d: nextEntry(x) })).filter((x) => x.d > Date.now() && x.d - Date.now() < 72e5).sort((a, b) => a.d - b.d);
-      const ids = [.../* @__PURE__ */ new Set([...next.map((x) => x.place), ...unique])].filter(at).slice(0, 4);
-      if (ids.length) c.insertAdjacentHTML("beforeend", "<h3>At this time of day</h3>" + ids.map((k) => btn("go:" + k, name(at(k)))).join(""));
-      $("askText").setAttribute("list", "predict12");
+      const ids = [.../* @__PURE__ */ new Set([...next.map((x) => x.place), ...unique])].filter(at2).slice(0, 4);
+      if (ids.length) c.insertAdjacentHTML("beforeend", "<h3>At this time of day</h3>" + ids.map((k) => btn("go:" + k, name(at2(k)))).join(""));
+      $2("askText").setAttribute("list", "predict12");
       c.insertAdjacentHTML("beforeend", '<datalist id="predict12">' + places.map((p) => '<option value="' + esc(name(p)) + '"></option>').join("") + "</datalist>");
     };
     const duration = (a, b) => {
@@ -3028,7 +5154,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     pages.week = (c) => {
       c.innerHTML = btn("student", "Edit timetable") + field("weekOf", "Plan for", today(), "date") + picker("leave12", api.state().origin?.id || 32, "Walking from") + '<div id="daily"></div><div id="weekGrid"></div><div id="exams"></div>';
       function render() {
-        const date = $("weekOf").value;
+        const date = $2("weekOf").value;
         if (!date) return;
         const anchor = /* @__PURE__ */ new Date(date + "T00:00"), monday = new Date(anchor);
         monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
@@ -3039,11 +5165,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         });
         const classes = user().schedule.map((x) => ({ ...x, d: nextEntry(x, monday) })).filter((x) => days.some((d) => stamp(d) === stamp(x.d))).sort((a, b) => a.d - b.d);
         const times = [...new Set(classes.map((x) => x.time))].sort();
-        $("weekGrid").innerHTML = "<h3>Week of " + stamp(monday) + '</h3><div class="hscroll"><table><thead><tr><th>Time</th>' + days.map((d) => "<th>" + d.toLocaleDateString(void 0, { weekday: "short", day: "numeric" }) + "</th>").join("") + "</tr></thead><tbody>" + times.map((time) => "<tr><th>" + esc(time) + "</th>" + days.map((d) => "<td>" + classes.filter((x) => x.time === time && stamp(x.d) === stamp(d)).map((x) => btn("go:" + x.place, x.title)).join("") + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
+        $2("weekGrid").innerHTML = "<h3>Week of " + stamp(monday) + '</h3><div class="hscroll"><table><thead><tr><th>Time</th>' + days.map((d) => "<th>" + d.toLocaleDateString(void 0, { weekday: "short", day: "numeric" }) + "</th>").join("") + "</tr></thead><tbody>" + times.map((time) => "<tr><th>" + esc(time) + "</th>" + days.map((d) => "<td>" + classes.filter((x) => x.time === time && stamp(x.d) === stamp(d)).map((x) => btn("go:" + x.place, x.title)).join("") + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
         const selected = classes.filter((x) => stamp(x.d) === date);
-        let prev = at($("leave12").value), end = date === today() ? Date.now() : +anchor;
-        $("daily").innerHTML = "<h3>Itinerary</h3>" + (selected.map((x) => {
-          const dest = at(x.place), mins = duration(prev, dest), late = Math.ceil((end + mins * 6e4 - x.d) / 6e4);
+        let prev = at2($2("leave12").value), end = date === today() ? Date.now() : +anchor;
+        $2("daily").innerHTML = "<h3>Itinerary</h3>" + (selected.map((x) => {
+          const dest = at2(x.place), mins = duration(prev, dest), late = Math.ceil((end + mins * 6e4 - x.d) / 6e4);
           const msg = !isFinite(mins) ? "No walking connection" : mins + " min walk · " + (date === today() && x.d < Date.now() ? "Past start" : late > 0 ? "May be " + late + " min late" : "Leave by " + new Date(+x.d - mins * 6e4).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
           const row = '<div class="card">' + esc(x.time + " · " + x.title) + note(msg) + btn("pair:" + prev.id + "-" + dest.id, name(prev) + " → " + name(dest)) + "</div>";
           prev = dest;
@@ -3052,12 +5178,12 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         }).join("") || note("No events on this date."));
       }
       const exams = () => {
-        $("exams").innerHTML = "<h3>Exam countdowns</h3>" + upcoming().filter((x) => x.type === "Exam" && x.d > Date.now()).map((x) => {
+        $2("exams").innerHTML = "<h3>Exam countdowns</h3>" + upcoming().filter((x) => x.type === "Exam" && x.d > Date.now()).map((x) => {
           const m = Math.ceil((x.d - Date.now()) / 6e4);
           return btn("go:" + x.place, x.title + " · " + Math.floor(m / 1440) + "d " + Math.floor(m % 1440 / 60) + "h " + m % 60 + "m");
         }).join("");
       };
-      $("leave12").onchange = $("weekOf").onchange = render;
+      $2("leave12").onchange = $2("weekOf").onchange = render;
       render();
       exams();
       const timer = setInterval(exams, 3e4);
@@ -3079,7 +5205,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }).join("") + marks().map((x, i) => btn("removeMark:" + i, x.date + " · " + x.course + " · " + (x.present ? "Present" : "Absent") + " ×")).join("");
     };
     actions.mark = (k) => {
-      const course = $("course").value.trim(), date = $("classDate").value;
+      const course = $2("course").value.trim(), date = $2("classDate").value;
       if (!course || !date) throw Error("Enter a course and date.");
       marks().unshift({ course, date, present: k === "1" });
       save();
@@ -3091,7 +5217,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       open("records");
     };
     actions.addTask = () => {
-      const label = $("task12").value.trim(), due = $("due12").value;
+      const label = $2("task12").value.trim(), due = $2("due12").value;
       if (!label || !due) throw Error("Enter a task and time.");
       tasks().push({ label, due });
       save();
@@ -3108,7 +5234,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       tick();
     };
     actions.startClock = () => {
-      settings().timer = { until: Date.now() + 6e4 * Math.max(1, Math.min(240, +$("minutes12").value)) };
+      settings().timer = { until: Date.now() + 6e4 * Math.max(1, Math.min(240, +$2("minutes12").value)) };
       save();
       tick();
     };
@@ -3131,7 +5257,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       tick();
     };
     function notify(label, tab) {
-      const bar = $("depart");
+      const bar = $2("depart");
       if (!bar.hidden) return false;
       bar.hidden = false;
       bar.querySelector("button").textContent = label;
@@ -3145,7 +5271,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     function tick() {
       if (document.hidden) return;
       const t = settings().timer, n = t ? Math.max(0, Math.ceil((t.left ?? t.until - Date.now()) / 1e3)) : 0;
-      if ($("clock12")) $("clock12").textContent = t ? Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0") + (t.left != null ? " · Paused" : "") : "Ready";
+      if ($2("clock12")) $2("clock12").textContent = t ? Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0") + (t.left != null ? " · Paused" : "") : "Ready";
       if (t && n <= 0 && notify("Study session complete", "focus")) {
         delete settings().timer;
         settings().sessions = (settings().sessions || 0) + 1;
@@ -3161,7 +5287,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     pages.calendar = (c) => {
       c.innerHTML = field("month12", "Month", today().slice(0, 7), "month") + '<div id="monthGraph"></div>';
       function show() {
-        const month = $("month12").value;
+        const month = $2("month12").value;
         if (!month) return;
         const d = /* @__PURE__ */ new Date(month + "-01T12:00"), days = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
         const list = Array.from({ length: days }, (_, i) => {
@@ -3169,24 +5295,24 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           return { key: key2, m: monitorDays()[key2] || 0, visits: (settings().visits || []).filter((x) => stamp(new Date(x.time)) === key2) };
         });
         const max = Math.max(1, ...list.map((x) => x.m));
-        $("monthGraph").innerHTML = "<h3>" + list.reduce((a, x) => a + x.m, 0) + " m walked · " + list.reduce((a, x) => a + x.visits.length, 0) + ' visits</h3><div class="month">' + ["M", "T", "W", "T", "F", "S", "S"].map((x) => "<b>" + x + "</b>").join("") + list.map(({ key: key2, m, visits }, i) => '<button style="' + (i ? "" : "grid-column:" + ((d.getDay() + 6) % 7 + 1)) + '" data-day="' + i + '">' + (i + 1) + "<small>" + visits.length + '×</small><progress value="' + (+m || 0) + '" max="' + max + '"></progress></button>').join("") + '</div><div id="dayVisits"></div>';
-        $("monthGraph").onclick = (e) => {
+        $2("monthGraph").innerHTML = "<h3>" + list.reduce((a, x) => a + x.m, 0) + " m walked · " + list.reduce((a, x) => a + x.visits.length, 0) + ' visits</h3><div class="month">' + ["M", "T", "W", "T", "F", "S", "S"].map((x) => "<b>" + x + "</b>").join("") + list.map(({ key: key2, m, visits }, i) => '<button style="' + (i ? "" : "grid-column:" + ((d.getDay() + 6) % 7 + 1)) + '" data-day="' + i + '">' + (i + 1) + "<small>" + visits.length + '×</small><progress value="' + (+m || 0) + '" max="' + max + '"></progress></button>').join("") + '</div><div id="dayVisits"></div>';
+        $2("monthGraph").onclick = (e) => {
           const b = e.target.closest("[data-day]");
           if (b) {
             const x = list[b.dataset.day];
-            $("dayVisits").innerHTML = note(x.key + " · " + x.m + " m") + x.visits.map((v) => btn("go:" + v.place, name(at(v.place)))).join("");
+            $2("dayVisits").innerHTML = note(x.key + " · " + x.m + " m") + x.visits.map((v) => btn("go:" + v.place, name(at2(v.place)))).join("");
           }
         };
       }
       const monitorDays = () => user().activity?.days || {};
-      $("month12").onchange = show;
+      $2("month12").onchange = show;
       show();
     };
   }
 
   // frontend/components/profile.mjs
   function profileDesk(ctx) {
-    const { api, $, pages, actions, at, btn, field, sel, check, note, notice, download: download2, open, settings, store, guest, save, key: key2, names, events, battery } = ctx;
+    const { api, $: $2, pages, actions, at: at2, btn, field, sel, check, note, notice, download: download2, open, settings, store, guest, save, key: key2, names, events, battery } = ctx;
     const { s, places, data, esc } = api;
     const prefix = vaultPrefix(), root = key2.slice(prefix.length), prefs = api.settingsKey.slice(prefix.length);
     const profiles = () => JSON.parse(localStorage.getItem("atlas.people") || "{}");
@@ -3218,7 +5344,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     pages.identity = (c) => {
       const all = profiles(), o = settings();
       c.innerHTML = note("Current profile · " + (all[localStorage.getItem("atlas.active")] || "Default")) + note("Profiles separate local lists on this browser. Anyone using the browser can switch profiles.") + btn("switchTo:default", "Default") + Object.entries(all).map(([id, label]) => btn("switchTo:" + id, label)).join("") + field("profile12", "New profile name") + btn("create12", "Create & switch") + "<h3>Transfer this profile</h3>" + note("Private JSON includes contact, parking pin, activity, schedule and saved plans. Keep it private. Import adds a separate profile. Temporary reference images and live GPS samples are excluded.") + btn("backup12", "Export this profile") + '<label>Import a trusted backup<input id="restore12" type="file" accept=".json"></label><h3>Dashboard shortcuts</h3>' + Object.entries(names).map(([k, l]) => check("tile" + k, l[0], !o.tiles || o.tiles.includes(k))).join("") + btn("layout12", "Save shortcuts", "primary") + "<h3>All V12 tools</h3>" + Object.entries(names).map(([k, l]) => btn(k, l[0])).join("");
-      $("restore12").onchange = async (e) => {
+      $2("restore12").onchange = async (e) => {
         try {
           const f = e.target.files[0];
           if (!f || f.size > 6e6) throw Error("Choose a profile under 6 MB.");
@@ -3231,11 +5357,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
             throw Error("Unsupported or incomplete profile.");
           };
           if (item.type !== "SIET-12" || !x?.prefs || ![x.favs, x.history, x.board, x.schedule, x.receipts].every(Array.isArray)) invalid();
-          if ([...x.favs, ...x.history, ...x.schedule.map((a) => a.place), ...(extra.visits || []).map((a) => a.place)].some((id) => !at(id))) invalid();
+          if ([...x.favs, ...x.history, ...x.schedule.map((a) => a.place), ...(extra.visits || []).map((a) => a.place)].some((id) => !at2(id))) invalid();
           if (x.contact && !/^\+?\d{3,15}$/.test(x.contact)) invalid();
           if (x.schedule.some((a) => !isFinite(+new Date(a.date)) || !/^\d\d:\d\d$/.test(a.time) || !Number.isInteger(a.day) || a.day < 0 || a.day > 6 || !["Class", "Exam", "Event"].includes(a.type))) invalid();
           for (const k of ["routes", "recent", "visits", "avoid", "tasks", "marks", "views", "searches", "tiles"]) if (extra[k] != null && !Array.isArray(extra[k])) invalid();
-          for (const r of [...extra.routes || [], ...extra.recent || []]) if (!at(r.a) || !at(r.b) || !["walk", "car", "chair", "bike", "cycle"].includes(r.mode)) invalid();
+          for (const r of [...extra.routes || [], ...extra.recent || []]) if (!at2(r.a) || !at2(r.b) || !["walk", "car", "chair", "bike", "cycle"].includes(r.mode)) invalid();
           if (extra.views?.some((v) => ![v.eye, v.target].every((p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite)))) invalid();
           if (extra.avoid?.some((x2) => !Number.isInteger(x2.id) || x2.id < 0 || x2.id >= data.lines.reduce((n, p) => n + p.length - 1, 0))) invalid();
           if (x.pin && (!Array.isArray(x.pin.xy) || !x.pin.xy.every(Number.isFinite) || x.pin.xy.length !== 2)) invalid();
@@ -3243,7 +5369,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           if (x.folders?.some((f2) => !Array.isArray(f2.ids))) invalid();
           const values = { [root]: x, [prefs]: item.settings || {} };
           for (const [id, body] of Object.entries(item.plans || {})) {
-            if (at(id)?.kind !== "building" || !Array.isArray(body.nodes) || !Array.isArray(body.links)) invalid();
+            if (at2(id)?.kind !== "building" || !Array.isArray(body.nodes) || !Array.isArray(body.links)) invalid();
             values[root + ".floor." + id] = body;
             if (Array.isArray(item.versions?.[id])) values[root + ".floor." + id + ".versions"] = item.versions[id];
           }
@@ -3254,11 +5380,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       };
     };
     actions.layout12 = () => {
-      settings().tiles = Object.keys(names).filter((k) => $("tile" + k).checked);
+      settings().tiles = Object.keys(names).filter((k) => $2("tile" + k).checked);
       save();
       open();
     };
-    actions.create12 = () => create($("profile12").value, {});
+    actions.create12 = () => create($2("profile12").value, {});
     actions.switchTo = (id) => {
       guard();
       if (id === "default" || Object.hasOwn(profiles(), id)) switchTo(id === "default" ? "" : id);
@@ -3291,7 +5417,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       c.innerHTML = sel("vision", [["", "Default"], ["orange", "Blue and vermilion"], ["purple", "Purple and gold"]], o.vision || "", "Colour vision · 2D routes") + check("thumb", "One-handed controls on phones", o.thumb) + check("autoBattery", "Battery saver below 20% when supported", o.autoBattery) + btn("access12", "Apply", "primary") + '<h3>Diagnostics</h3><div class="card">' + Object.entries(diagnostic()).map(([k, v]) => note(k + " · " + (k === "errors" ? v.length : v))).join("") + "</div>" + btn("report12", "Export diagnostics") + note("No coordinates, contact or schedule in the report.");
     };
     actions.access12 = () => {
-      Object.assign(settings(), { vision: $("vision").value, thumb: $("thumb").checked, autoBattery: $("autoBattery").checked });
+      Object.assign(settings(), { vision: $2("vision").value, thumb: $2("thumb").checked, autoBattery: $2("autoBattery").checked });
       store();
       notice("Saved");
     };
@@ -3300,15 +5426,15 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
 
   // explore-campus/tools/suite.mjs
   function addSuite(ctx) {
-    const { api, pages, actions, at, btn, field, sel, picker, note, notice, download: download2, open, close, qr, apply, schematic, diagram, user, guest, save, clean, links } = ctx;
+    const { api, pages, actions, at: at2, btn, field, sel, picker, note, notice, download: download2, open, close, qr, apply, schematic, diagram, user, guest, save, clean, links } = ctx;
     const { s, places, esc, name, state, map, monitor, data } = api;
-    const $ = (id) => document.getElementById(id);
+    const $2 = (id) => document.getElementById(id);
     const check = (k, l, b) => '<label><input type="checkbox" id="' + k + '" ' + (b ? "checked" : "") + "> " + l + "</label>";
     const settings = () => {
       var _a;
       return (_a = user()).suite ?? (_a.suite = { autoBattery: true });
     };
-    const target = () => s.dest?.id > 0 ? s.dest : at(8);
+    const target = () => s.dest?.id > 0 ? s.dest : at2(8);
     const geo = api.field, trail = geo.state.trail;
     const names = {
       explore: ["Explore in 3D", "3D ಅನ್ವೇಷಣೆ", "3D भ्रमण"],
@@ -3388,8 +5514,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       if (alert.textContent !== text) alert.textContent = text;
       if (warning && warning !== lastAlert && s.buzz) navigator.vibrate?.([200, 90, 200]);
       lastAlert = warning;
-      if (mini && !mini.closed) mini.document.body.innerText = [$("turn").hidden ? "SIET" : $("turn").textContent, $("steps")?.querySelector("b")?.textContent, text].filter(Boolean).join("\n");
-      if ($("fieldState")) $("fieldState").textContent = g.motion + " · " + trail.length + " samples · " + compass();
+      if (mini && !mini.closed) mini.document.body.innerText = [$2("turn").hidden ? "SIET" : $2("turn").textContent, $2("steps")?.querySelector("b")?.textContent, text].filter(Boolean).join("\n");
+      if ($2("fieldState")) $2("fieldState").textContent = g.motion + " · " + trail.length + " samples · " + compass();
     }
     setInterval(() => {
       if (document.hidden) return;
@@ -3400,15 +5526,15 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     pages.navigator = (c) => {
       const o = settings();
       c.innerHTML = '<div id="fieldState" class="card"></div>' + btn("fullNav", "Focus map") + btn("miniNav", "Floating directions") + btn("signals", "GPS & trips") + check("bearing", "Destination compass and motion estimate", o.bearing) + check("spin", "Rotate map with movement", o.spin) + check("arrows", "Animated arrows and distance marks · 2D", o.arrows) + check("predict", "Show brief position estimate · 2D", o.predict) + check("trail", "Keep a GPS trail in memory", o.trail) + check("heat", "Colour trail by accuracy", o.heat) + note("Blue ≤8 m · amber ≤25 m · pink above 25 m. Prediction lasts up to 8 seconds. Only actual fixes guide a trip. Motion and direction warnings are estimates.") + field("rate", "Speech speed · 0.5 to 2", o.rate ?? 1, "number") + field("volume", "Volume · 0 to 1", o.volume ?? 1, "number") + btn("navSave", "Apply", "primary") + btn("replay", "Replay trail") + btn("trailClear", "Erase trail") + '<div id="trailBox"></div>';
-      for (const k of ["rate", "volume"]) $(k).step = ".1";
+      for (const k of ["rate", "volume"]) $2(k).step = ".1";
       live();
     };
     actions.navSave = () => {
       const o = settings();
-      for (const k of ["spin", "bearing", "arrows", "predict", "trail", "heat"]) o[k] = $(k).checked;
+      for (const k of ["spin", "bearing", "arrows", "predict", "trail", "heat"]) o[k] = $2(k).checked;
       if (o.heat) o.trail = true;
-      o.rate = Math.max(0.5, Math.min(2, +$("rate").value));
-      o.volume = Math.max(0, Math.min(1, +$("volume").value));
+      o.rate = Math.max(0.5, Math.min(2, +$2("rate").value));
+      o.volume = Math.max(0, Math.min(1, +$2("volume").value));
       store();
       close();
       if (o.predict || o.arrows || o.trail) api.view(false);
@@ -3422,13 +5548,13 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     actions.replay = () => {
       if (!trail.length) return notice("Enable trail recording and use GPS first.");
-      $("trailBox").innerHTML = diagram + '<input aria-label="Replay sample" type="range" min="0" value="0" id="sample"><output id="sampleAt"></output>';
-      const copy = trail.slice(), r = $("sample");
+      $2("trailBox").innerHTML = diagram + '<input aria-label="Replay sample" type="range" min="0" value="0" id="sample"><output id="sampleAt"></output>';
+      const copy = trail.slice(), r = $2("sample");
       r.max = copy.length - 1;
       const paint = () => {
         const i = +r.value;
-        schematic($("scheme"), i ? [copy.slice(0, i + 1).map((x) => x.p)] : [], copy[i].p);
-        $("sampleAt").textContent = new Date(copy[i].time).toLocaleTimeString() + " ±" + Math.ceil(copy[i].accuracy) + " m";
+        schematic($2("scheme"), i ? [copy.slice(0, i + 1).map((x) => x.p)] : [], copy[i].p);
+        $2("sampleAt").textContent = new Date(copy[i].time).toLocaleTimeString() + " ±" + Math.ceil(copy[i].accuracy) + " m";
       };
       clearInterval(animation);
       paint();
@@ -3449,7 +5575,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       document.body.classList.add("focusNav");
       if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {
       });
-      if (!$("navExit")) {
+      if (!$2("navExit")) {
         const exit = document.createElement("button");
         exit.textContent = "Exit focus";
         exit.id = "navExit";
@@ -3482,7 +5608,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }
     actions.lens = (id) => {
       need3D();
-      const p = at($("building12").value);
+      const p = at2($2("building12").value);
       close();
       api.view(true);
       api.twin().lens(+id, p);
@@ -3490,21 +5616,21 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     actions.visual12 = () => {
       need3D();
       const o = settings();
-      for (const k of ["solar", "rain", "cut", "isolate"]) o[k] = $(k).checked;
-      o.soloId = +$("building12").value;
-      o.opacity = +$("opacity").value;
-      o.cutAt = +$("cutAt").value;
+      for (const k of ["solar", "rain", "cut", "isolate"]) o[k] = $2(k).checked;
+      o.soloId = +$2("building12").value;
+      o.opacity = +$2("opacity").value;
+      o.cutAt = +$2("cutAt").value;
       close();
       api.view(true);
       store();
-      if (o.isolate || o.cut) map.fit(at(o.soloId).pts);
+      if (o.isolate || o.cut) map.fit(at2(o.soloId).pts);
     };
     actions.saveView = () => {
       var _a;
       need3D();
       const views = (_a = settings()).views ?? (_a.views = []);
       if (views.length >= 20) throw Error("Remove an old view first.");
-      views.push({ label: $("camName").value.trim() || "View " + (views.length + 1), ...api.twin().bookmark() });
+      views.push({ label: $2("camName").value.trim() || "View " + (views.length + 1), ...api.twin().bookmark() });
       save();
       open("explore");
     };
@@ -3534,10 +5660,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         return "#" + (i + 1) + " · " + name(nearest) + " · " + Math.round(dist(a, b)) + " m";
       };
       c.innerHTML = note("Personal detours affect new routes on this device. Choose a segment to highlight it.") + diagram + sel("segment", network.map((_, i) => [i, label(i)]).filter(([i]) => !baseClosed.includes(i)), 0) + sel("duration12", [[0, "Until removed"], [30, "30 minutes"], [120, "2 hours"], [1440, "One day"]], 0) + btn("block12", "Avoid segment", "primary") + blocked.map((x) => btn("allow12:" + x.id, label(x.id) + " · Reopen")).join("");
-      const paint = () => schematic($("scheme"), [network[+$("segment").value]]);
-      $("segment").onchange = paint;
+      const paint = () => schematic($2("scheme"), [network[+$2("segment").value]]);
+      $2("segment").onchange = paint;
       paint();
-      $("scheme").onclick = (e) => {
+      $2("scheme").onclick = (e) => {
         const r = e.target.getBoundingClientRect(), p = [(e.clientX - r.left) * 890 / r.width, (e.clientY - r.top) * 530 / r.height];
         let best = Infinity, selected;
         network.forEach(([[x, y], [a, b]], i) => {
@@ -3550,7 +5676,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           }
         });
         if (best < 35) {
-          $("segment").value = selected;
+          $2("segment").value = selected;
           paint();
         }
       };
@@ -3563,7 +5689,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     actions.block12 = () => {
       if (state().active) throw Error("Stop guidance before changing roads.");
-      const id = +$("segment").value, mins = +$("duration12").value;
+      const id = +$2("segment").value, mins = +$2("duration12").value;
       settings().avoid = [...(settings().avoid || []).filter((r) => r.id !== id), { id, until: mins ? Date.now() + mins * 6e4 : 0 }];
       roadsChange();
     };
@@ -3580,10 +5706,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       var _a;
       return (_a = settings()).recent ?? (_a.recent = []);
     };
-    const summary = (r) => name(at(r.a)) + " → " + name(at(r.b)) + " · " + r.mode;
+    const summary = (r) => name(at2(r.a)) + " → " + name(at2(r.b)) + " · " + r.mode;
     const nowRoute = () => {
       const a = state().origin?.id, b = s.dest?.id;
-      return at(a) && at(b) ? { a, b, mode: state().mode, index: state().index, time: Date.now() } : null;
+      return at2(a) && at2(b) ? { a, b, mode: state().mode, index: state().index, time: Date.now() } : null;
     };
     function record() {
       var _a;
@@ -3632,7 +5758,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     actions.useRoute = (k) => {
       const r = collection(k)[+k.slice(1)];
       close();
-      api.manual(at(r.a), at(r.b), r.mode);
+      api.manual(at2(r.a), at2(r.b), r.mode);
       api.pickPath(r.index);
     };
     let choices = [];
@@ -3643,8 +5769,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     let currentChoice;
     actions.rank12 = () => {
-      const a = at($("from12").value), b = at($("to12").value), mass = Math.max(0, Math.min(500, +$("mass12").value));
-      const priority = $("priority").value, limit = Math.max(0, +$("limit12").value);
+      const a = at2($2("from12").value), b = at2($2("to12").value), mass = Math.max(0, Math.min(500, +$2("mass12").value));
+      const priority = $2("priority").value, limit = Math.max(0, +$2("limit12").value);
       Object.assign(settings(), { priority, limit });
       save();
       choices = [];
@@ -3658,14 +5784,14 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
       choices.sort((a2, b2) => a2[priority] - b2[priority] || a2.metres - b2.metres);
       const min = (k) => Math.min(...choices.map((x) => x[k]));
-      $("ranked").innerHTML = choices.map((x, i) => '<div class="card"><strong>' + x.mode + (x.index ? " · Alt" : "") + (x.metres === min("metres") ? " · Shortest" : "") + (x.minutes === min("minutes") ? " · Fastest" : "") + "</strong><p>" + Math.round(x.metres) + " m · " + x.minutes.toFixed(1) + " min · " + Math.round(x.walk) + " m on foot · " + x.count + " turns · " + x.effort + (mass && x.mode !== "chair" ? " · ~" + Math.round(x.kcalKg * mass) + " kcal" : "") + "</p>" + btn("plot12:" + i, "Preview") + btn("take12:" + i, "Directions") + "</div>").join("") || note("No route within the walking limit. Try different endpoints or a higher limit.");
+      $2("ranked").innerHTML = choices.map((x, i) => '<div class="card"><strong>' + x.mode + (x.index ? " · Alt" : "") + (x.metres === min("metres") ? " · Shortest" : "") + (x.minutes === min("minutes") ? " · Fastest" : "") + "</strong><p>" + Math.round(x.metres) + " m · " + x.minutes.toFixed(1) + " min · " + Math.round(x.walk) + " m on foot · " + x.count + " turns · " + x.effort + (mass && x.mode !== "chair" ? " · ~" + Math.round(x.kcalKg * mass) + " kcal" : "") + "</p>" + btn("plot12:" + i, "Preview") + btn("take12:" + i, "Directions") + "</div>").join("") || note("No route within the walking limit. Try different endpoints or a higher limit.");
       if (choices.length) actions.plot12(0);
-      else schematic($("scheme"), []);
+      else schematic($2("scheme"), []);
     };
     actions.plot12 = (i) => {
       currentChoice = choices[i];
-      schematic($("scheme"), [currentChoice.path]);
-      $("ranked").querySelectorAll(".card").forEach((el, n) => el.classList.toggle("picked", n == i));
+      schematic($2("scheme"), [currentChoice.path]);
+      $2("ranked").querySelectorAll(".card").forEach((el, n) => el.classList.toggle("picked", n == i));
     };
     actions.take12 = (i) => {
       const r = choices[i];
@@ -3676,13 +5802,13 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     actions.pdf12 = () => {
       if (currentChoice) {
         const r = currentChoice;
-        diagramPDF($("scheme"), name(r.a) + " → " + name(r.b), r.mode + " · " + Math.round(r.metres) + " m · " + Math.ceil(r.minutes) + " min · " + r.count + " turns", download2);
+        diagramPDF($2("scheme"), name(r.a) + " → " + name(r.b), r.mode + " · " + Math.round(r.metres) + " m · " + Math.ceil(r.minutes) + " min · " + r.count + " turns", download2);
       }
     };
     actions.gpx12 = () => {
       if (currentChoice) download2("SIET-route.gpx", routeGPX(currentChoice.path), "application/gpx+xml");
     };
-    const desk = { ...ctx, $, settings, store, check, diagnostic, events, baseClosed, battery: () => battery, names };
+    const desk = { ...ctx, $: $2, settings, store, check, diagnostic, events, baseClosed, battery: () => battery, names };
     lifeDesk(desk);
     profileDesk(desk);
     update();
@@ -3706,9 +5832,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
 
   // explore-campus/tools/extras.mjs
   function extendTools(ctx) {
-    const { api, pages, actions, at, btn, field, sel, picker, list, note, notice, download: download2, open, close, qr, shareText, apply, freshPoint, user, guest, save, clean } = ctx;
+    const { api, pages, actions, at: at2, btn, field, sel, picker, list, note, notice, download: download2, open, close, qr, shareText, apply, freshPoint, user, guest, save, clean } = ctx;
     const { s, places, esc, name, state, monitor } = api;
-    const $ = (id) => document.getElementById(id);
+    const $2 = (id) => document.getElementById(id);
     const stats = () => {
       var _a;
       return (_a = user()).activity ?? (_a.activity = { days: {}, picks: {}, visits: {}, deviations: [] });
@@ -3734,10 +5860,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       c.innerHTML = note("Vehicles and walkers are simulations. Motion pauses with battery saver or reduced motion.") + btn("panorama", "Campus flyover", "primary") + btn("homeView", "End flyover") + check("motion", "Water and foliage", s.motion) + check("traffic", "Simulated traffic and pedestrians", s.traffic) + check("noRoof", "Open roofs", s.noRoof) + check("fade", "Transparent buildings on routes", s.fade) + btn("visual", "Apply in 3D") + btn("look", "Daylight");
     };
     actions.visual = () => {
-      for (const k of ["motion", "traffic", "noRoof", "fade"]) prefs()[k] = $(k).checked;
+      for (const k of ["motion", "traffic", "noRoof", "fade"]) prefs()[k] = $2(k).checked;
       save();
       apply();
-      if ($("view").hidden) return notice("3D requires WebGL");
+      if ($2("view").hidden) return notice("3D requires WebGL");
       close();
       api.view(true);
     };
@@ -3757,19 +5883,19 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       api.pin();
     };
     pages.signals = (c) => {
-      c.innerHTML = '<div class="card" id="signalReadout" role="status"></div>' + btn("gpsOn", "Enable GPS") + check("stayAwake", "Keep screen awake during navigation", s.stayAwake) + check("autoZoom", "Zoom near turns", s.autoZoom) + btn("navPrefs", "Save") + "<h3>Route deviations</h3>" + stats().deviations.filter((x) => at(x.id)).map((x) => note(new Date(x.time).toLocaleString() + " · " + name(at(x.id)) + " · " + x.gap + " m")).join("") + btn("clearLog", "Clear deviations");
+      c.innerHTML = '<div class="card" id="signalReadout" role="status"></div>' + btn("gpsOn", "Enable GPS") + check("stayAwake", "Keep screen awake during navigation", s.stayAwake) + check("autoZoom", "Zoom near turns", s.autoZoom) + btn("navPrefs", "Save") + "<h3>Route deviations</h3>" + stats().deviations.filter((x) => at2(x.id)).map((x) => note(new Date(x.time).toLocaleString() + " · " + name(at2(x.id)) + " · " + x.gap + " m")).join("") + btn("clearLog", "Clear deviations");
       const refresh = () => {
-        if (!$("signalReadout")) return;
+        if (!$2("signalReadout")) return;
         const { watch, lastFix } = state(), age = Math.floor((Date.now() - lastFix) / 1e3);
         const reading = watch == null ? "GPS off" : !s.position ? "Waiting for GPS" : age > 25 ? "Stale" : s.accuracy <= 8 ? "Good" : s.accuracy <= 25 ? "Fair" : "Weak";
-        $("signalReadout").innerHTML = "<strong>" + reading + "</strong>" + (s.position ? " · ±" + Math.ceil(s.accuracy) + " m · " + Math.max(age, 0) + " s" : "") + note("Based on reported accuracy and age, not radio strength.") + note(monitor.awake ? "Screen lock active" : navigator.wakeLock ? "Screen lock available" : "Screen lock unavailable");
+        $2("signalReadout").innerHTML = "<strong>" + reading + "</strong>" + (s.position ? " · ±" + Math.ceil(s.accuracy) + " m · " + Math.max(age, 0) + " s" : "") + note("Based on reported accuracy and age, not radio strength.") + note(monitor.awake ? "Screen lock active" : navigator.wakeLock ? "Screen lock available" : "Screen lock unavailable");
       };
       refresh();
       let timer = setInterval(refresh, 1e3);
       clean(() => clearInterval(timer));
     };
     actions.navPrefs = () => {
-      for (const k of ["autoZoom", "stayAwake"]) prefs()[k] = $(k).checked;
+      for (const k of ["autoZoom", "stayAwake"]) prefs()[k] = $2(k).checked;
       save();
       apply();
       monitor.lock(state().active && !s.paused && state().from === "gps" && s.stayAwake);
@@ -3798,17 +5924,17 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       return (_a = user()).folders ?? (_a.folders = []);
     };
     enhance("saved", (c) => {
-      c.insertAdjacentHTML("beforeend", "<h3>Folders</h3>" + field("folderName", "New folder") + btn("makeFolder", "Create") + folders().map((folder, i) => "<details><summary>" + esc(folder.label) + " · " + folder.ids.length + "</summary>" + list(folder.ids.map(at).filter(Boolean)) + picker("inFolder" + i, target(), "Place") + btn("folderAdd:" + i, "Add") + btn("folderDrop:" + i, "Remove") + btn("folderDelete:" + i, "Delete folder") + "</details>").join(""));
+      c.insertAdjacentHTML("beforeend", "<h3>Folders</h3>" + field("folderName", "New folder") + btn("makeFolder", "Create") + folders().map((folder, i) => "<details><summary>" + esc(folder.label) + " · " + folder.ids.length + "</summary>" + list(folder.ids.map(at2).filter(Boolean)) + picker("inFolder" + i, target(), "Place") + btn("folderAdd:" + i, "Add") + btn("folderDrop:" + i, "Remove") + btn("folderDelete:" + i, "Delete folder") + "</details>").join(""));
     });
     actions.makeFolder = () => {
-      const label = $("folderName").value.trim();
+      const label = $2("folderName").value.trim();
       if (!label || folders().some((f) => f.label === label)) throw Error("Enter a unique name");
       folders().push({ label, ids: [] });
       save();
       open("saved");
     };
     for (const act of ["folderAdd", "folderDrop", "folderDelete"]) actions[act] = (i) => {
-      const f = folders()[i], id = +$("inFolder" + i).value;
+      const f = folders()[i], id = +$2("inFolder" + i).value;
       if (act === "folderDelete") {
         if (!confirm(api.t("Delete folder?"))) return;
         folders().splice(i, 1);
@@ -3824,17 +5950,17 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       c.innerHTML = sel("around", [["gps", "My GPS"], ...places.map((p) => [p.id, name(p)])], freshPoint() ? "gps" : target(), "Walking from") + '<div class="filterGrid">' + sel("walkingLimit", [[0, "Any time"], ...[2, 5, 10, 15].map((x) => [x, x + " min"])], 0, "Walking time") + sel("kindFilter", [["", "All places"], ...[...new Set(places.map((p) => p.kind))].map((x) => [x, x])], "", "Category") + "</div>" + sel("distanceType", [["walk", "Walking distance"], ["direct", "Straight-line distance"]], "walk") + check("photoOnly", "With photos", false) + check("favOnly", "Favourites only", false) + '<div id="nearList" aria-live="polite"></div>';
       let serial = 0;
       async function show() {
-        const token = ++serial, from = $("around").value === "gps" ? freshPoint() : at($("around").value);
-        const dest = $("nearList"), limit = +$("walkingLimit").value;
+        const token = ++serial, from = $2("around").value === "gps" ? freshPoint() : at2($2("around").value);
+        const dest = $2("nearList"), limit = +$2("walkingLimit").value;
         if (!from) {
           dest.innerHTML = note("Select a start or wait for GPS") + btn("gpsOn", "Enable GPS");
           return;
         }
         dest.textContent = "Calculating…";
         const found = [];
-        const direct = $("distanceType").value === "direct", kind = $("kindFilter").value;
-        const photos = $("photoOnly").checked, saved = $("favOnly").checked;
-        $("walkingLimit").disabled = direct;
+        const direct = $2("distanceType").value === "direct", kind = $2("kindFilter").value;
+        const photos = $2("photoOnly").checked, saved = $2("favOnly").checked;
+        $2("walkingLimit").disabled = direct;
         for (const p of places) {
           if (!dest.isConnected || token !== serial) return;
           if (p.id === from.id || kind && p.kind !== kind || photos && !p.photos.length || saved && !user().favs.includes(p.id)) continue;
@@ -3849,49 +5975,49 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       show();
     };
     actions.nearGo = (id) => {
-      const a = $("around").value;
+      const a = $2("around").value;
       close();
       if (a === "gps") {
-        api.liveRoute(at(id), "walk");
-      } else api.manual(at(a), at(id));
+        api.liveRoute(at2(id), "walk");
+      } else api.manual(at2(a), at2(id));
     };
     enhance("ask", (c) => {
-      const suggestions = [.../* @__PURE__ */ new Set([...user().schedule.map((x) => at(x.place)), ...user().favs.map(at), ...rank("visits"), ...rank("picks")])].filter(Boolean).slice(0, 5);
+      const suggestions = [.../* @__PURE__ */ new Set([...user().schedule.map((x) => at2(x.place)), ...user().favs.map(at2), ...rank("visits"), ...rank("picks")])].filter(Boolean).slice(0, 5);
       c.insertAdjacentHTML("beforeend", note("Try “from Engineering to Hospital”") + (suggestions.length ? "<h3>Suggested for you</h3>" + list(suggestions) : ""));
     });
     function routeHash(hash) {
       const q = new URLSearchParams(hash);
       if (!q.has("route")) return false;
       const [a, b, mode] = q.get("route").split(",");
-      if (!at(b) || a !== "gps" && !at(a) || !modes.includes(mode)) return false;
+      if (!at2(b) || a !== "gps" && !at2(a) || !modes.includes(mode)) return false;
       close();
       if (a === "gps") {
-        api.liveRoute(at(b), mode);
-      } else api.manual(at(a), at(b), mode);
+        api.liveRoute(at2(b), mode);
+      } else api.manual(at2(a), at2(b), mode);
       return true;
     }
     const webURL = () => ["https:", "http:"].includes(location.protocol) || !api.pack ? location.origin + location.pathname : "https://gnanun.github.io/siet-campus-atlas/";
     pages.shareRoute = (c) => {
       c.innerHTML = sel("sendA", [["gps", "Recipient GPS"], ...places.map((p) => [p.id, name(p)])], state().from === "gps" ? "gps" : origin(), "From") + picker("sendB", target(), "To") + sel("sendMode", modes.map((m) => [m, m === "chair" ? "Wheelchair · unverified" : m]), state().mode, "Travel mode") + '<div class="pair"><canvas id="qr" aria-label="Route QR"></canvas><div><a id="routeLink"></a><br>' + btn("passRoute", "Share") + btn("saveRouteQR", "Save QR") + "</div></div>" + note("The route link never includes your GPS coordinates.");
       function show() {
-        const href = webURL() + "#route=" + [$("sendA").value, $("sendB").value, $("sendMode").value].join(",");
-        $("routeLink").href = href;
-        $("routeLink").textContent = href;
+        const href = webURL() + "#route=" + [$2("sendA").value, $2("sendB").value, $2("sendMode").value].join(",");
+        $2("routeLink").href = href;
+        $2("routeLink").textContent = href;
         qr(href);
       }
       c.onchange = show;
       show();
     };
-    actions.passRoute = () => shareText($("routeLink").href);
+    actions.passRoute = () => shareText($2("routeLink").href);
     actions.saveRouteQR = () => {
       const a = document.createElement("a");
       a.download = "SIET-route.png";
-      a.href = $("qr").toDataURL();
+      a.href = $2("qr").toDataURL();
       a.click();
     };
     enhance("student", (c) => {
       c.insertAdjacentHTML("beforeend", "<h3>Departure reminders</h3>" + note("Reminders appear while the page is open. Walking times use the selected origin.") + picker("leaveFrom", prefs().leaveFrom || origin(), "Walking from") + field("buffer", "Extra minutes", prefs().buffer ?? 5, "number") + check("remind", "Remind me when to leave", prefs().remind) + btn("reminders", "Save reminders") + "<h3>Calendar</h3>" + btn("ics", "Export calendar") + '<label>Import calendar<input type="file" id="calendarFile" accept=".ics,text/calendar"></label>' + note("Match the venue to a campus name. Supports single and weekly events."));
-      $("calendarFile").onchange = async (e) => {
+      $2("calendarFile").onchange = async (e) => {
         try {
           const f = e.target.files[0];
           if (!f) return;
@@ -3908,9 +6034,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         }
       };
     });
-    actions.ics = () => download2("SIET.ics", calendarText(user().schedule, at), "text/calendar");
+    actions.ics = () => download2("SIET.ics", calendarText(user().schedule, at2), "text/calendar");
     actions.reminders = () => {
-      Object.assign(prefs(), { remind: $("remind").checked, buffer: Math.min(120, Math.max(0, +$("buffer").value)), leaveFrom: +$("leaveFrom").value });
+      Object.assign(prefs(), { remind: $2("remind").checked, buffer: Math.min(120, Math.max(0, +$2("buffer").value)), leaveFrom: +$2("leaveFrom").value });
       save();
       notice("Saved");
       remind();
@@ -3921,17 +6047,17 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       const now = Date.now();
       for (const x of user().schedule) {
         const d = +nextEntry(x), id = d + "-" + x.place;
-        if (!at(x.place) || d <= now || d - now > 3 * 36e5 || notified.has(id)) continue;
-        const distance = walk(at(prefs().leaveFrom), at(x.place));
+        if (!at2(x.place) || d <= now || d - now > 3 * 36e5 || notified.has(id)) continue;
+        const distance = walk(at2(prefs().leaveFrom), at2(x.place));
         if (!isFinite(distance) || now < d - (Math.ceil(distance / monitor.pace()) + prefs().buffer) * 6e4) continue;
         notified.add(id);
-        const bar = $("depart");
+        const bar = $2("depart");
         bar.hidden = false;
-        bar.querySelector("button").textContent = "Time to leave · " + x.title + " → " + name(at(x.place));
+        bar.querySelector("button").textContent = "Time to leave · " + x.title + " → " + name(at2(x.place));
         bar.querySelector("button").onclick = () => {
           bar.hidden = true;
           close();
-          api.manual(at(prefs().leaveFrom), at(x.place));
+          api.manual(at2(prefs().leaveFrom), at2(x.place));
         };
         bar.lastElementChild.onclick = () => bar.hidden = true;
         return;
@@ -3941,7 +6067,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     setTimeout(remind, 1200);
     pages.backup = (c) => {
       c.innerHTML = note(s.offlineStatus || "Use the HTTPS website to enable offline access.") + btn("install", "Install app") + btn("update", "Check for updates") + "<h3>Preferences</h3>" + note("Includes language, map, display and navigation preferences. Excludes GPS, reports, contacts and schedules.") + btn("exportPrefs", "Back up settings") + '<label>Restore settings<input type="file" id="restorePrefs" accept=".json"></label>';
-      $("restorePrefs").onchange = async (e) => {
+      $2("restorePrefs").onchange = async (e) => {
         try {
           const f = e.target.files[0];
           if (!f || f.size > 2e4 || guest()) throw Error("Use your profile and a settings backup.");
@@ -3976,9 +6102,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
 
   // explore-campus/maps/indoor/studio.mjs
   function floorExtensions(u) {
-    const { c, $, floor, building, buildings, plan, end, esc, options, notice, download: download2, save, store, guest, qr, openLevel, restore, tools, trace } = u;
+    const { c, $: $2, floor, building, buildings, plan, end, esc, options, notice, download: download2, save, store, guest, qr, openLevel, restore, tools, trace } = u;
     const n = plan.nodes[end], here = plan.nodes.map((p, i) => [i, p]).filter(([, p]) => p.floor === floor);
-    const val = (id, limit, min = 0) => Math.min(limit, Math.max(min, Number($(id).value) || 0));
+    const val = (id, limit, min = 0) => Math.min(limit, Math.max(min, Number($2(id).value) || 0));
     const meta = plan.guides?.[floor] || {};
     const input = (id, label, value, type = "number") => "<label>" + label + '<input type="' + type + '" step="any" id="' + id + '" maxlength="100" value="' + esc(value ?? "") + '"></label>';
     const button = (id, text) => '<button id="' + id + '">' + text + "</button>";
@@ -4004,16 +6130,16 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       if (box.isConnected) tools.show = box.open;
     };
     box.innerHTML = "<summary>Floor workspace · V12</summary><h3>Saved buildings</h3>" + buildingList + "<h3>Level " + floor + " directory</h3>" + here.map(([i, p]) => '<button data-room12="' + i + '">' + esc(p.label + " · " + (p.category || p.kind)) + "</button>").join("") + '<div class="card" id="roomInfo"></div><h3>Drawing</h3>' + button("wall12", "Draw wall") + button("wallClear", "Remove last wall") + button("door12", "Place door") + '<label><input type="checkbox" id="snap12" ' + (tools.snap ? "checked" : "") + '> Snap corridors to axes or existing lines</label><p>Tap two endpoints per wall. Doors mark openings. Only explicit corridor links are used for routing. Inspect them for wall crossings.</p><h3>Image and scale</h3><div class="filterGrid">' + input("bgX", "Horizontal offset", meta.x || 0) + input("bgY", "Vertical offset", meta.y || 0) + input("bgSize", "Zoom %", meta.scale || 100) + input("bgAngle", "Rotation °", meta.rotation || 0) + input("metres12", "Width of full grid in m", meta.width || 0) + input("height12", "Height to next level in m", meta.height || 0) + "</div>" + button("guide12", "Set alignment and calibration") + "<h3>Plans</h3>" + button("walk12", "Walk traced route") + button("floorPdf", "Level PDF") + '<div id="hall"></div>' + (!guest ? button("version12", "Save snapshot") + '<select aria-label="Plan snapshot" id="snapshots">' + options(versions().map((x, i) => [i, new Date(x.at).toLocaleString()]), 0) + "</select>" + button("diff12", "Compare") + button("restorePlan", "Restore snapshot") + '<p id="delta12"></p>' : "");
-    $("walkthrough").after(box);
-    const edit = $("roomInfo");
+    $2("walkthrough").after(box);
+    const edit = $2("roomInfo");
     if (n) {
       edit.innerHTML = "<b>" + esc(n.label) + " · L" + n.floor + "</b><p>" + esc(n.description || n.kind) + "</p>" + input("category12", "Category", n.category || n.kind, "text") + input("info12", "Room details", n.description, "text") + '<div class="filterGrid">' + input("rw", "Width", n.w || 24) + input("rh", "Depth", n.h || 24) + input("ra", "Angle °", n.rot || 0) + input("colour12", "Colour", n.tint || "#f7ca72", "color") + "</div>" + (n.kind === "Stairs" ? '<label>Direction<select id="stairDir">' + options(["Both", "Up", "Down"].map((k) => [k, k]), n.dir || "Both") + "</select></label>" : "") + (n.kind === "Lift" ? "<p>Align the linked lift shaft to this point.</p>" + button("shaft", "Align lifts") : "") + button("edit12", "Update selected point") + button("anchor12", "Room QR") + '<div id="indoorQR"></div>';
-      $("edit12").onclick = () => {
-        Object.assign(n, { category: $("category12").value.trim(), description: $("info12").value.trim(), w: val("rw", 300, 8), h: val("rh", 260, 8), rot: val("ra", 360, -360), tint: $("colour12").value });
-        if (n.kind === "Stairs") n.dir = $("stairDir").value;
+      $2("edit12").onclick = () => {
+        Object.assign(n, { category: $2("category12").value.trim(), description: $2("info12").value.trim(), w: val("rw", 300, 8), h: val("rh", 260, 8), rot: val("ra", 360, -360), tint: $2("colour12").value });
+        if (n.kind === "Stairs") n.dir = $2("stairDir").value;
         save();
       };
-      if ($("shaft")) $("shaft").onclick = () => {
+      if ($2("shaft")) $2("shaft").onclick = () => {
         const group = /* @__PURE__ */ new Set([end]);
         for (const i of group) for (const link of plan.links) if (link.includes(i)) {
           for (const j of link) if (plan.nodes[j].kind === "Lift") group.add(j);
@@ -4022,13 +6148,13 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         for (const j of group) Object.assign(plan.nodes[j], { x: n.x, y: n.y });
         save();
       };
-      $("anchor12").onclick = () => {
+      $2("anchor12").onclick = () => {
         const code = "SIETROOM:" + building.id + ":" + end + ":" + encodeURIComponent(n.label);
-        $("indoorQR").innerHTML = '<canvas id="qr"></canvas>' + button("getAnchor", "Download QR") + "<p>Scan in Atlas with the same saved plan. Verify the room before starting.</p>";
+        $2("indoorQR").innerHTML = '<canvas id="qr"></canvas>' + button("getAnchor", "Download QR") + "<p>Scan in Atlas with the same saved plan. Verify the room before starting.</p>";
         qr(code);
-        $("getAnchor").onclick = () => {
+        $2("getAnchor").onclick = () => {
           let a = document.createElement("a");
-          a.href = $("qr").toDataURL();
+          a.href = $2("qr").toDataURL();
           a.download = "SIET-room.png";
           a.click();
         };
@@ -4038,11 +6164,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       const { room12, block12 } = e.target.dataset;
       if (room12 != null) openLevel(+room12);
       if (block12) {
-        $("block").value = block12;
-        $("block").dispatchEvent(new Event("change"));
+        $2("block").value = block12;
+        $2("block").dispatchEvent(new Event("change"));
       }
     };
-    $("guide12").onclick = () => {
+    $2("guide12").onclick = () => {
       plan.guides ?? (plan.guides = {});
       plan.guides[floor] = { x: val("bgX", 800, -800), y: val("bgY", 460, -460), scale: val("bgSize", 600, 5), rotation: val("bgAngle", 360, -360), width: val("metres12", 5e3), height: val("height12", 100) };
       save();
@@ -4050,22 +6176,22 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     function arm(k) {
       tools.mode = k;
       tools.first = null;
-      $("draft").open = true;
+      $2("draft").open = true;
       notice(k === "wall" ? "Tap two wall endpoints" : "Tap a doorway");
     }
-    $("wall12").onclick = () => arm("wall");
-    $("door12").onclick = () => arm("door");
-    $("wallClear").onclick = () => {
+    $2("wall12").onclick = () => arm("wall");
+    $2("door12").onclick = () => arm("door");
+    $2("wallClear").onclick = () => {
       const i = plan.walls?.findLastIndex((x) => x.floor === floor);
       if (i >= 0) {
         plan.walls.splice(i, 1);
         save();
       }
     };
-    $("snap12").onchange = (e) => tools.snap = e.target.checked;
-    $("floorPdf").onclick = () => diagramPDF($("floorMap"), building.name + " · Level " + floor, here.length + " points · " + (meta.width ? "Grid width " + meta.width + " m" : "Uncalibrated"), download2);
+    $2("snap12").onchange = (e) => tools.snap = e.target.checked;
+    $2("floorPdf").onclick = () => diagramPDF($2("floorMap"), building.name + " · Level " + floor, here.length + " points · " + (meta.width ? "Grid width " + meta.width + " m" : "Uncalibrated"), download2);
     if (!guest) {
-      $("version12").onclick = () => {
+      $2("version12").onclick = () => {
         try {
           localStorage.setItem(store() + ".versions", JSON.stringify([{ at: Date.now(), plan }, ...versions()].slice(0, 8)));
           u.rerender();
@@ -4074,11 +6200,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           notice("Storage full. Export JSON instead.");
         }
       };
-      const old = () => versions()[+$("snapshots").value]?.plan;
-      $("restorePlan").onclick = () => {
+      const old = () => versions()[+$2("snapshots").value]?.plan;
+      $2("restorePlan").onclick = () => {
         if (old() && confirm("Replace the current diagram?")) restore(old());
       };
-      $("diff12").onclick = () => {
+      $2("diff12").onclick = () => {
         const prior = old();
         if (!prior) return notice("Save a snapshot first.");
         const labels = (p) => new Map(p.nodes.map((x) => [x.floor + " " + x.label, JSON.stringify(x)]));
@@ -4086,18 +6212,18 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         for (const [k, v] of b) if (a.get(k) !== v) diff.push((a.has(k) ? "Edited " : "Added ") + k);
         for (const k of a.keys()) if (!b.has(k)) diff.push("Removed " + k);
         for (const k of ["walls", "links", "guides"]) if (JSON.stringify(plan[k]) !== JSON.stringify(prior[k])) diff.push("Changed " + k);
-        $("delta12").textContent = diff.join(" · ") || "No differences";
+        $2("delta12").textContent = diff.join(" · ") || "No differences";
       };
     }
-    $("walk12").onclick = () => {
+    $2("walk12").onclick = () => {
       trace();
       const path = u.path().map((i) => plan.nodes[i]);
       if (path.length < 2) return;
-      const hall = $("hall");
+      const hall = $2("hall");
       hall.innerHTML = '<canvas width="800" height="430" id="inside12"></canvas><input id="walkStep" type="range" min="0" max="' + (path.length - 1) + '" step=".01" value="0" aria-label="Walk route"><p>Illustrative corridor · drag to move</p>';
-      const pen = $("inside12").getContext("2d");
+      const pen = $2("inside12").getContext("2d");
       function draw() {
-        const value = +$("walkStep").value, i = Math.min(path.length - 2, Math.floor(value)), t = value - i, a = path[i], b = path[i + 1];
+        const value = +$2("walkStep").value, i = Math.min(path.length - 2, Math.floor(value)), t = value - i, a = path[i], b = path[i + 1];
         pen.fillStyle = "#132831";
         pen.fillRect(0, 0, 800, 430);
         const vertical = a.floor !== b.floor, shift = vertical ? 0 : Math.sin(t * Math.PI) * 36;
@@ -4130,7 +6256,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         pen.textAlign = "center";
         pen.fillText("L" + a.floor + " " + a.label + " → L" + b.floor + " " + b.label, 400, 57, 610);
       }
-      $("walkStep").oninput = draw;
+      $2("walkStep").oninput = draw;
       draw();
       hall.scrollIntoView({ block: "nearest" });
     };
@@ -4198,7 +6324,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         return;
       }
       for (const f of levels) {
-        const corners = [[-400, -230], [400, -230], [400, 230], [-400, 230]].map((pt) => project2(...pt, f));
+        const corners = [[-400, -230], [400, -230], [400, 230], [-400, 230]].map((pt2) => project2(...pt2, f));
         ctx.beginPath();
         corners.forEach((p) => ctx.lineTo(...p));
         ctx.closePath();
@@ -4261,7 +6387,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }
     for (const z of plan.zones || []) if (z.floor === a.floor && z.restricted) {
       const poly = z.pts.map(xy13);
-      if (road.some((pt) => inside(pt, poly)) || poly.some((p, i) => intersection(road, [p, poly[(i + 1) % poly.length]]))) return false;
+      if (road.some((pt2) => inside(pt2, poly)) || poly.some((p, i) => intersection(road, [p, poly[(i + 1) % poly.length]]))) return false;
     }
     return true;
   }
@@ -4343,7 +6469,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     return work;
   }
   function edit13(u) {
-    const { $, plan, floor, tools, building, esc, save, notice, download: download2, backgrounds, bgKey, render, draw, autoLabel, replace, nodeIndex, indices, getPath } = u;
+    const { $: $2, plan, floor, tools, building, esc, save, notice, download: download2, backgrounds, bgKey, render, draw, autoLabel, replace, nodeIndex, indices, getPath } = u;
     const n = plan.nodes[nodeIndex], layers = tools.layers ?? (tools.layers = {}), zones = () => plan.zones ?? (plan.zones = []);
     const b = (key2, l) => '<button data-edit="' + key2 + '">' + l + "</button>";
     const box = document.createElement("details");
@@ -4352,7 +6478,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     box.ontoggle = () => {
       if (box.isConnected) tools.more = box.open;
     };
-    $("studio12").after(box);
+    $2("studio12").after(box);
     const width = plan.guides?.[floor]?.width;
     box.innerHTML = "<summary>Plan editor · V14</summary><p>Use a real plan. Shapes and detected outlines are local drafts. Select From and To before comparing routes.</p>" + b("review", "Validate plan") + b("compare", "Compare indoor routes") + b("sign", "Print sign") + '<div id="review13"></div><h3>Levels and layers</h3>' + ["image", "walls", "links", "symbols", "zones", "notes"].map((k) => '<label><input type="checkbox" data-layer="' + k + '" ' + (layers[k] === false ? "" : "checked") + "> " + k + "</label>").join("") + '<h3>Geometry</h3><input id="label13" maxlength="75" placeholder="Room or annotation">' + b("polygon", "Draw room") + b("restricted", "Restricted area") + b("finish", "Finish polygon") + b("curve", "Curve · 3 taps") + b("cross", "Connect corridor crossings") + b("note", "Place annotation") + b("cancel", "Cancel drawing") + "<div>" + zones().map((z, i) => z.floor === floor ? b("drop-" + i, esc(z.label) + " · " + (width ? (outlineArea(z.pts) * width ** 2 * 460 / 800).toFixed(2) + " m²" : "Set grid width") + " ×") : "").join("") + '</div><h3>Access rules</h3><label>Minimum clear door width in cm · 0 ignores widths<input id="minimum13" type="number" value="' + (+plan.minWidth || 0) + '"></label>' + (n ? "<label>Selected point · " + esc(n.label) + '<input type="checkbox" id="deny13" ' + (n.restricted ? "checked" : "") + '> Restricted</label><label>Door or entrance width in cm<input type="number" id="width13" value="' + (+n.widthCm || 0) + '"></label>' : "") + b("access", "Apply restrictions") + '<p>With a minimum width, unknown widths are excluded. Access remains unverified.</p><h3>Image preparation</h3><label>Contrast %<input type="range" min="60" max="260" value="150" id="contrast13"></label>' + b("warp", "Crop and straighten · 4 corners") + b("enhance", "Enhance image") + b("detect", "Detect rooms") + b("accept", "Keep proposals") + '<h3>Bulk editing</h3><label>Number of draft rooms<input type="number" id="count13" value="5"></label>' + b("bulk", "Create grid") + b("csv", "Export CSV") + '<label>Import Atlas CSV<input type="file" id="csv13" accept=".csv"></label>';
     box.onchange = (e) => {
@@ -4362,16 +6488,16 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
     };
     const report = (t) => {
-      $("review13").textContent = t;
+      $2("review13").textContent = t;
       notice(t);
     };
     const arm = (k) => {
       tools.mode = k;
       tools.pts = [];
-      tools.label = $("label13").value.trim() || "L" + floor + " " + k;
-      $("draft").open = true;
+      tools.label = $2("label13").value.trim() || "L" + floor + " " + k;
+      $2("draft").open = true;
       notice(k === "warp" ? "Top left, top right, bottom right, bottom left" : k === "curve" ? "Tap start, control and end points" : "Tap on the plan. Finish polygons below.");
-      $("floorMap").scrollIntoView({ block: "center" });
+      $2("floorMap").scrollIntoView({ block: "center" });
     };
     function finish() {
       tools.mode = null;
@@ -4385,7 +6511,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       const choices = [getPath(plan, a, b2), getPath(plan, a, b2, true)];
       for (const [i, n2] of plan.nodes.entries()) if (n2.kind === "Stairs" && i !== a && i !== b2) choices.push(getPath({ ...plan, links: plan.links.filter((x) => !x.includes(i)) }, a, b2));
       const paths = [...new Map(choices.filter((x) => x.length).map((x) => [x.join(), x])).values()];
-      $("review13").innerHTML = paths.map((x) => {
+      $2("review13").innerHTML = paths.map((x) => {
         const d = indoorMeasure(plan, x);
         return "<p>" + esc(x.map((j) => plan.nodes[j].label).join(" → ")) + " · " + (d == null ? x.length + " points" : d.toFixed(1) + " m") + "</p>";
       }).join("") || "No permitted route";
@@ -4410,7 +6536,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         save();
       }
       if (k === "enhance") {
-        backgrounds.set(bgKey, rectify(bg, [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }], +$("contrast13").value));
+        backgrounds.set(bgKey, rectify(bg, [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }], +$2("contrast13").value));
         draw();
       }
       if (k === "detect") {
@@ -4433,10 +6559,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       if (k === "cross") replace(splitCrossings(structuredClone(plan), floor));
       if (k === "compare") compare();
       if (k === "access") {
-        plan.minWidth = Math.max(0, Math.min(1e3, +$("minimum13").value));
+        plan.minWidth = Math.max(0, Math.min(1e3, +$2("minimum13").value));
         if (n) {
-          n.widthCm = Math.max(0, Math.min(1e3, +$("width13").value));
-          n.restricted = $("deny13").checked;
+          n.widthCm = Math.max(0, Math.min(1e3, +$2("width13").value));
+          n.restricted = $2("deny13").checked;
         }
         save();
       }
@@ -4446,7 +6572,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         report("Mapped levels " + levels.size + " · " + Math.min(100, Math.round(levels.size * 100 / (building.floors || 4))) + "% of model levels · " + groups.length + " connected groups · " + (plan.links.length - links.length) + " blocked links · " + plan.nodes.filter((n2) => n2.kind === "Door" && !n2.widthCm).length + " missing door widths");
       }
       if (k === "bulk") {
-        const count = Math.min(80, Math.max(1, Math.floor(+$("count13").value)));
+        const count = Math.min(80, Math.max(1, Math.floor(+$2("count13").value)));
         if (plan.nodes.length + count > 500) throw Error("Plan limit reached.");
         for (let i = 0; i < count; i++) plan.nodes.push({ x: 0.08 + i % 10 * 0.09, y: 0.1 + Math.floor(i / 10) * 0.11, label: autoLabel(floor, "Room"), kind: "Room", floor });
         save();
@@ -4479,7 +6605,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         notice(err.message);
       }
     };
-    $("csv13").onchange = async (e) => {
+    $2("csv13").onchange = async (e) => {
       try {
         const file = e.target.files[0];
         if (!file || file.size > 2e5) throw Error("Choose an Atlas CSV under 200 KB.");
@@ -4496,15 +6622,15 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         notice(err.message);
       }
     };
-    function tap(pt) {
+    function tap(pt2) {
       if (!["curve", "polygon", "restricted", "warp", "note"].includes(tools.mode)) return false;
-      tools.pts.push(pt);
+      tools.pts.push(pt2);
       try {
         if (tools.mode === "note") {
-          (plan.annotations ?? (plan.annotations = [])).push({ ...pt, label: tools.label, floor });
+          (plan.annotations ?? (plan.annotations = [])).push({ ...pt2, label: tools.label, floor });
           finish();
         } else if (tools.mode === "warp" && tools.pts.length === 4) {
-          backgrounds.set(bgKey, rectify(backgrounds.get(bgKey), tools.pts, +$("contrast13").value));
+          backgrounds.set(bgKey, rectify(backgrounds.get(bgKey), tools.pts, +$2("contrast13").value));
           if (plan.guides?.[floor]) Object.assign(plan.guides[floor], { x: 0, y: 0, scale: 100, rotation: 0 });
           finish();
         } else if (tools.mode === "curve" && tools.pts.length === 3) {
@@ -4558,6 +6684,146 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     return { tap, paint };
   }
 
+  // explore-campus/maps/indoor/workshop.mjs
+  function draftLevel(level, rows) {
+    const nodes = [], links = [];
+    function add(kind, x, y) {
+      const i = nodes.length;
+      nodes.push({ kind, x, y, floor: level, label: "Draft " + kind + " " + (i + 1), ...kind === "Room" ? { w: 102, h: 72 } : {} });
+      return i;
+    }
+    let previous = add("Entrance", 0.08, 0.5);
+    for (let x of [0.23, 0.49, 0.75]) {
+      const hall = add("Corridor", x, 0.5);
+      links.push([previous, hall]);
+      previous = hall;
+      for (let y of rows === 2 ? [0.21, 0.79] : [0.21]) {
+        const door = add("Door", x, y < 0.5 ? 0.32 : 0.68);
+        links.push([hall, door], [door, add("Room", x, y)]);
+      }
+    }
+    links.push([previous, add("Stairs", 0.91, 0.5)]);
+    return { nodes, links };
+  }
+  function auditDraft(plan) {
+    const { nodes, links } = plan;
+    let overlaps = 0;
+    nodes.forEach((a, i) => {
+      if (a.kind !== "Room") return;
+      for (const b of nodes.slice(i + 1)) if (b.kind === "Room" && b.floor === a.floor && Math.abs(a.x - b.x) * 1600 < (+a.w || 24) + (+b.w || 24) && Math.abs(a.y - b.y) * 920 < (+a.h || 24) + (+b.h || 24)) overlaps++;
+    });
+    const open = links.filter(([a, b]) => permittedLink(plan, nodes[a], nodes[b]));
+    const seen = new Set(nodes.flatMap((n, i) => n.kind === "Entrance" ? [i] : []));
+    let count;
+    do {
+      count = seen.size;
+      for (const [a, b] of open) if (seen.has(a) || seen.has(b)) {
+        seen.add(a);
+        seen.add(b);
+      }
+    } while (count !== seen.size);
+    return { "Unreachable from entrances": nodes.length - seen.size, "Blocked links": links.length - open.length, "Room overlaps (bounding boxes)": overlaps, "Rooms without a linked door": nodes.filter((n, i) => n.kind === "Room" && !links.some((pair) => pair.includes(i) && pair.some((j) => nodes[j].kind === "Door"))).length };
+  }
+  function workshop({ c, $: $2, canvas, floor, plan, esc, store, guest, notice, replace }) {
+    const { nodes, links } = plan;
+    const levels = [...new Set(nodes.map((n) => n.floor))].sort((a2, b2) => a2 - b2);
+    const key2 = store() + ".versions16";
+    let versions = [];
+    if (!guest) try {
+      const a2 = JSON.parse(localStorage.getItem(key2));
+      if (Array.isArray(a2)) versions = a2.slice(0, 8);
+    } catch {
+    }
+    const list = nodes.map((n, i) => '<option value="' + i + '">L' + n.floor + " · " + esc(n.label) + "</option>").join("");
+    const box = document.createElement("details");
+    box.id = "work16";
+    box.innerHTML = "<summary>Floor workshop · " + levels.length + " levels · " + nodes.length + " points · " + links.length + " links</summary><p>Local draft only. Templates are fictional and must be replaced with a surveyed plan before use.</p>" + levels.map((n) => '<button data-level16="' + n + '">L' + n + " · " + nodes.filter((p) => p.floor === n).length + " points</button>").join("") + '<h4>1 · Choose an empty level</h4><input type="number" min="-5" max="60" id="level16" value="' + floor + '"><h4>2 · Select a draft template</h4><select id="layout16"><option value="1">Single row · 3 rooms</option><option value="2">Double row · 6 rooms</option></select><button id="create16">3 · Add template</button><h4>Level ' + floor + ' · Layout in drawing pixels</h4><button draggable="true" id="stairs16">Drag stairs onto plan or tap to add</button><button id="align16">Align room rows</button><label>Corridor stroke <input type="range" min="2" max="32" id="width16" value="' + (+plan.corridorWidth || 8) + '"></label>' + (nodes.length ? '<h4>Graph & dimensions</h4><label>Point A<select id="pointA16">' + list + '</select></label><label>Width<input type="number" id="w16" min="4" max="300"></label><label>Height<input type="number" id="h16" min="4" max="300"></label><button id="dims16">Resize room</button><label>Point B<select id="pointB16">' + list + '</select></label><button id="edge16">Connect</button><button id="cut16">Disconnect</button>' : "") + "<h4>Validation · schematic checks</h4>" + Object.entries(auditDraft(plan)).map(([l, n]) => "<div>" + l + " · " + n + "</div>").join("") + "<h4>Version history</h4>" + (guest ? "Guest session · use Export to keep drafts." : '<button id="version16">Save snapshot</button>' + versions.map((v, i) => '<button data-version16="' + i + '">Restore ' + esc(new Date(v?.at).toLocaleString()) + "</button>").join(""));
+    canvas.before(box);
+    const update = (fn, l = floor) => {
+      try {
+        const p = structuredClone(plan);
+        fn(p);
+        replace(p, l);
+        $2("work16").open = true;
+      } catch (e) {
+        notice(e.message);
+      }
+    };
+    box.querySelectorAll("[data-level16]").forEach((btn) => btn.onclick = () => update(() => {
+    }, +btn.dataset.level16));
+    box.querySelectorAll("[data-version16]").forEach((btn) => btn.onclick = () => {
+      if (confirm("Restore this snapshot over your current draft?")) update((p) => {
+        for (const k of Object.keys(p)) delete p[k];
+        Object.assign(p, versions[+btn.dataset.version16].plan);
+      });
+    });
+    if (!guest) $2("version16").onclick = () => {
+      try {
+        localStorage.setItem(key2, JSON.stringify([{ at: Date.now(), plan }, ...versions].slice(0, 8)));
+        update(() => {
+        });
+      } catch {
+        notice("Snapshot unavailable. Export your plan.");
+      }
+    };
+    $2("create16").onclick = () => {
+      const l = $2("level16").valueAsNumber;
+      if (!Number.isInteger(l) || l < -5 || l > 60 || levels.includes(l) || ["walls", "zones", "annotations"].some((k) => plan[k]?.some((v) => v.floor === l))) return notice("Select an empty level from −5 to 60.");
+      const d = draftLevel(l, +$2("layout16").value);
+      update((p) => {
+        p.nodes.push(...d.nodes);
+        p.links.push(...d.links.map((pair) => pair.map((i) => i + nodes.length)));
+      }, l);
+    };
+    $2("align16").onclick = () => update((p) => {
+      const rows = [];
+      for (const n of p.nodes.filter((n2) => n2.floor === floor && n2.kind === "Room").sort((a2, b2) => a2.y - b2.y)) {
+        const row = rows.find((y) => Math.abs(y - n.y) < 0.09);
+        if (row == null) rows.push(n.y);
+        else n.y = row;
+      }
+    });
+    $2("width16").onchange = (e) => update((p) => p.corridorWidth = +e.target.value);
+    const stairs = (x, y) => update((p) => p.nodes.push({ kind: "Stairs", label: "Stairs " + (nodes.length + 1), floor, x, y }));
+    $2("stairs16").onclick = () => stairs(0.5, 0.5);
+    $2("stairs16").ondragstart = (e) => e.dataTransfer.setData("application/x-siet", "stairs");
+    canvas.ondragover = (e) => {
+      if (e.dataTransfer.types.includes("application/x-siet")) e.preventDefault();
+    };
+    canvas.ondrop = (e) => {
+      if (e.dataTransfer.getData("application/x-siet") !== "stairs") return;
+      e.preventDefault();
+      const r = canvas.getBoundingClientRect();
+      stairs((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+    };
+    if (!nodes.length) return;
+    const a = $2("pointA16"), b = $2("pointB16");
+    a.value = nodes.findIndex((n) => n.floor === floor && n.kind === "Room");
+    if (a.selectedIndex < 0) a.selectedIndex = 0;
+    a.onchange = () => {
+      const n = nodes[a.value];
+      $2("w16").value = +n.w || 24;
+      $2("h16").value = +n.h || 24;
+      $2("dims16").disabled = n.kind !== "Room";
+    };
+    a.onchange();
+    $2("dims16").onclick = () => update((p) => {
+      for (const k of ["w", "h"]) {
+        const v = $2(k + "16").valueAsNumber;
+        if (!Number.isFinite(v) || v < 4 || v > 300) throw Error("Use 4–300 pixels.");
+        p.nodes[a.value][k] = v;
+      }
+    });
+    const matches = (l) => l.includes(+a.value) && l.includes(+b.value);
+    $2("edge16").onclick = () => update((p) => {
+      if (a.value === b.value || links.some(matches) || !permittedLink(p, nodes[a.value], nodes[b.value])) throw Error("Choose two distinct, unconnected, accessible points.");
+      p.links.push([+a.value, +b.value]);
+    });
+    $2("cut16").onclick = () => {
+      if (a.value !== b.value) update((p) => p.links = p.links.filter((l) => !matches(l)));
+    };
+  }
+
   // explore-campus/maps/indoor/floors.mjs
   function floorPath(plan, a, b, liftOnly = false) {
     const queue = [[a]], seen = /* @__PURE__ */ new Set([a]);
@@ -4578,7 +6844,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
   }
   function floorEditor(c, { buildings, place, name, esc, options, notice, hosted, call, download: download2, guest, key: key2, route, connection, reduced, t, qr }) {
     let building = buildings.find((p) => p.id === place) || buildings[0], floor = 0, plan, start2 = 0, end = 0, path = [], stamp = "", drag = -1, avoidStairs = false;
-    const $ = (id) => c.querySelector("#" + id), store = () => key2 + ".floor." + building.id;
+    const $2 = (id) => c.querySelector("#" + id), store = () => key2 + ".floor." + building.id;
     const tools = { show: false, snap: true };
     const past = [], future = [], backgrounds = /* @__PURE__ */ new Map();
     let repaint, checkpoint = "", drawing = false, sceneMode = false, spacing = 1.5, linkStart = null, playToken = 0;
@@ -4615,12 +6881,12 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         path = floorPath(plan, start2, end);
       }
       render();
-      if (path.length) $("find").click();
+      if (path.length) $2("find").click();
     }
     const kinds = ["Door", "Room", "Corridor", "Entrance", "Stairs", "Lift"];
     function check(p) {
       if (!Array.isArray(p.nodes) || !Array.isArray(p.links) || p.nodes.length > 500 || p.links.length > 2e3 || p.nodes.some((n) => !kinds.includes(n.kind) || typeof n.label !== "string" || !n.label.trim() || n.label.length > 80 || !Number.isInteger(n.floor) || n.floor < -5 || n.floor > 60 || ![n.x, n.y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1))) throw Error("Invalid plan");
-      if (p.walls && (!Array.isArray(p.walls) || p.walls.length > 2e3 || p.walls.some((w) => ![w.a, w.b].every((pt) => pt && Number.isFinite(pt.x) && Number.isFinite(pt.y))))) throw Error("Invalid walls");
+      if (p.walls && (!Array.isArray(p.walls) || p.walls.length > 2e3 || p.walls.some((w) => ![w.a, w.b].every((pt2) => pt2 && Number.isFinite(pt2.x) && Number.isFinite(pt2.y))))) throw Error("Invalid walls");
       if (p.guides && (typeof p.guides !== "object" || Object.values(p.guides).some((g) => !g || !Object.values(g).every(Number.isFinite)))) throw Error("Invalid calibration");
       if (p.zones && (!Array.isArray(p.zones) || p.zones.some((z) => !Array.isArray(z.pts) || z.pts.length < 3 || z.pts.some((p2) => ![p2.x, p2.y].every(Number.isFinite))))) throw Error("Invalid polygon");
       if (p.annotations && !Array.isArray(p.annotations)) throw Error("Invalid annotations");
@@ -4659,7 +6925,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       floor = plan.nodes[end]?.floor || 0;
       linkStart = null;
       save(true);
-      $("draft").open = true;
+      $2("draft").open = true;
     }
     const autoLabel = (level, kind, nodes = plan.nodes) => {
       let k = 1, label;
@@ -4672,13 +6938,13 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       playToken++;
       const items = plan.nodes.map((n, i) => [i, "L" + n.floor + " · " + n.label + " · " + n.kind]);
       c.innerHTML = '<select id="block" aria-label="Building">' + options(buildings.map((p) => [p.id, name(p)]), building.id) + "</select><p>Unverified schematic · " + plan.nodes.length + ' points. No indoor GPS. Check corridors before use.</p><div class="stack"><button id="outdoor">Outdoor directions</button><button id="lower">−</button><b>Level ' + floor + '</b><button id="higher">+</button></div><canvas id="floorMap" width="800" height="460" aria-label="Indoor draft"></canvas><div id="walkthrough"></div><label>Search rooms and levels<input type="search" id="roomQuery" placeholder="Find a room in this diagram"></label><div id="roomResults"></div><label>From<select id="nodeA">' + options(items, start2) + '</select></label><label>To<select id="nodeB">' + options(items, end) + '</select></label><label><input type="checkbox" id="liftOnly"> Exclude stair nodes</label><button id="find" class="primary">Trace indoor route</button><details ' + (plan.nodes.length ? "" : "open") + ' id="draft"><summary>Edit floor diagram</summary><p>Name a point, choose its type and tap the grid to place it. Drag to adjust. Connect points only along real corridors. Level 0 is ground.</p><input placeholder="Room or landmark" maxlength="80" id="room"><select id="nodeType">' + options(kinds.map((k) => [k, k]), "Room") + '</select><button id="join">Link From and To</button><button id="unlink">Unlink</button><button id="removeNode">Delete To</button></details><button id="exportPlan">Export JSON</button><label>Import JSON<input id="importPlan" type="file" accept=".json"></label>' + (hosted ? '<button id="loadPlan">Load campus plan</button><button id="publishPlan">Publish as admin</button>' : "");
-      $("floorMap").insertAdjacentHTML("beforebegin", '<div class="stack"><button id="toggle3">' + (sceneMode ? "2D" : "3D") + '</button><button id="connectivity">Check connections</button><button id="animatePath">Play route</button></div><section id="modelPanel" hidden><canvas width="800" height="460" id="level3d"></canvas><label>Floor spacing<input type="range" min="0" max="4" step=".1" id="spacing" value="' + spacing + '"></label><small>Drag to rotate · schematic only</small></section>');
-      $("draft").insertAdjacentHTML("afterbegin", '<div class="stack"><button id="undo" ' + (past.length ? "" : "disabled") + '>Undo</button><button id="redo" ' + (future.length ? "" : "disabled") + '>Redo</button><button id="copyFloor">Copy to next level</button><button id="drawCorridor" aria-pressed="' + drawing + '">Draw corridor</button><button id="dragRoom" draggable="true">Drag a room</button></div><small>Leave names blank for automatic numbering. Draw corridors by tapping successive points.</small><label>Floor image · local reference<input type="file" accept="image/png,image/jpeg,image/webp" id="floorImage"></label><button id="eraseImage">Remove image</button>');
-      $("find").insertAdjacentHTML("afterend", '<details><summary>Connect outdoor and indoor routes</summary><label>Outdoor door<select id="door">' + options((building.gates || []).map((g, i) => [i, g.label]), 0) + '</select></label><label>Matching indoor entrance<select id="entry">' + options(items.filter(([i]) => plan.nodes[i].kind === "Entrance"), start2) + '</select></label><button id="linkDoor">Navigate to door, then room</button></details>');
-      let canvas = $("floorMap"), ctx = canvas.getContext("2d"), nodes = plan.nodes;
+      $2("floorMap").insertAdjacentHTML("beforebegin", '<div class="stack"><button id="toggle3">' + (sceneMode ? "2D" : "3D") + '</button><button id="connectivity">Check connections</button><button id="animatePath">Play route</button></div><section id="modelPanel" hidden><canvas width="800" height="460" id="level3d"></canvas><label>Floor spacing<input type="range" min="0" max="4" step=".1" id="spacing" value="' + spacing + '"></label><small>Drag to rotate · schematic only</small></section>');
+      $2("draft").insertAdjacentHTML("afterbegin", '<div class="stack"><button id="undo" ' + (past.length ? "" : "disabled") + '>Undo</button><button id="redo" ' + (future.length ? "" : "disabled") + '>Redo</button><button id="copyFloor">Copy to next level</button><button id="drawCorridor" aria-pressed="' + drawing + '">Draw corridor</button><button id="dragRoom" draggable="true">Drag a room</button></div><small>Leave names blank for automatic numbering. Draw corridors by tapping successive points.</small><label>Floor image · local reference<input type="file" accept="image/png,image/jpeg,image/webp" id="floorImage"></label><button id="eraseImage">Remove image</button>');
+      $2("find").insertAdjacentHTML("afterend", '<details><summary>Connect outdoor and indoor routes</summary><label>Outdoor door<select id="door">' + options((building.gates || []).map((g, i) => [i, g.label]), 0) + '</select></label><label>Matching indoor entrance<select id="entry">' + options(items.filter(([i]) => plan.nodes[i].kind === "Entrance"), start2) + '</select></label><button id="linkDoor">Navigate to door, then room</button></details>');
+      let canvas = $2("floorMap"), ctx = canvas.getContext("2d"), nodes = plan.nodes;
       floorExtensions({
         c,
-        $,
+        $: $2,
         floor,
         building,
         buildings,
@@ -4716,7 +6982,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       });
       const bgKey = store() + "." + floor;
       const design = edit13({
-        $,
+        $: $2,
         plan,
         floor,
         tools,
@@ -4742,16 +7008,25 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           save();
         }
       });
+      workshop({ c, $: $2, canvas, floor, plan, esc, store, guest, notice, replace: (p, l) => {
+        plan = check(p);
+        start2 = end = 0;
+        floor = l;
+        tools.pts = [];
+        tools.proposed = [];
+        tools.mode = tools.first = null;
+        save();
+      } });
       canvas.hidden = !!sceneMode;
       canvas.style.display = sceneMode ? "none" : "block";
-      $("modelPanel").hidden = !sceneMode;
-      $("toggle3").onclick = () => {
+      $2("modelPanel").hidden = !sceneMode;
+      $2("toggle3").onclick = () => {
         sceneMode = !sceneMode;
         render();
       };
-      $("undo").onclick = () => rewind(past, future);
-      $("redo").onclick = () => rewind(future, past);
-      $("copyFloor").onclick = () => {
+      $2("undo").onclick = () => rewind(past, future);
+      $2("redo").onclick = () => rewind(future, past);
+      $2("copyFloor").onclick = () => {
         if (floor >= 60 || nodes.some((n) => n.floor === floor + 1) || !nodes.some((n) => n.floor === floor)) return notice("Choose a populated floor with an empty level above.");
         const clone = structuredClone(plan), map = /* @__PURE__ */ new Map();
         nodes.forEach((n, i) => {
@@ -4770,35 +7045,35 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           notice(e.message);
         }
       };
-      $("connectivity").onclick = () => {
+      $2("connectivity").onclick = () => {
         const groups = components(plan);
         notice(!nodes.length ? "No points yet" : groups.length === 1 ? "All points connected" : "Disconnected groups · " + groups.map((g) => nodes[g[0]].label + " (" + g.length + ")").join(" / "));
       };
-      $("linkDoor").onclick = () => {
-        const input = $("entry").value;
+      $2("linkDoor").onclick = () => {
+        const input = $2("entry").value;
         if (!input || !nodes[end] || +input === end) return notice("Select an indoor entrance and a different destination.");
-        const entry = +input, gate = +$("door").value;
+        const entry = +input, gate = +$2("door").value;
         if (!floorPath(plan, entry, end, avoidStairs).length || building.gates[gate]?.closed) return notice("No connection recorded.");
         if (confirm(t("Confirm the matching door. Indoor tracking is manual."))) route(building, { id: building.id, start: entry, end, gate, avoidStairs, plan });
       };
-      $("drawCorridor").onclick = () => {
+      $2("drawCorridor").onclick = () => {
         drawing = !drawing;
-        $("draft").open = true;
+        $2("draft").open = true;
         linkStart = null;
-        $("drawCorridor").setAttribute("aria-pressed", drawing);
+        $2("drawCorridor").setAttribute("aria-pressed", drawing);
       };
-      $("dragRoom").ondragstart = (e) => e.dataTransfer.setData("text/plain", "SIET-room");
+      $2("dragRoom").ondragstart = (e) => e.dataTransfer.setData("text/plain", "SIET-room");
       canvas.ondragover = (e) => e.preventDefault();
       canvas.ondrop = (e) => {
         e.preventDefault();
         if (e.dataTransfer.getData("text/plain") === "SIET-room" && nodes.length < 500) {
-          nodes.push({ ...mouse(e), floor, kind: "Room", label: $("room").value.trim() || autoLabel(floor, "Room") });
+          nodes.push({ ...mouse(e), floor, kind: "Room", label: $2("room").value.trim() || autoLabel(floor, "Room") });
           end = nodes.length - 1;
           save();
-          $("draft").open = true;
+          $2("draft").open = true;
         }
       };
-      $("floorImage").onchange = async (e) => {
+      $2("floorImage").onchange = async (e) => {
         try {
           const f = e.target.files[0];
           if (!f) return;
@@ -4815,7 +7090,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           notice(e2.message);
         }
       };
-      $("eraseImage").onclick = () => {
+      $2("eraseImage").onclick = () => {
         backgrounds.get(bgKey)?.close?.();
         backgrounds.delete(bgKey);
         draw();
@@ -4824,9 +7099,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       const xy = (n) => [n.x * 800, n.y * 460];
       function draw() {
         if (sceneMode) {
-          const spread = levelView($("level3d"), plan, floor, path, reduced, t);
+          const spread = levelView($2("level3d"), plan, floor, path, reduced, t);
           spread(spacing);
-          $("spacing").oninput = (e) => {
+          $2("spacing").oninput = (e) => {
             spacing = +e.target.value;
             spread(spacing);
           };
@@ -4859,7 +7134,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           ctx.moveTo(...xy(nodes[a]));
           ctx.lineTo(...xy(nodes[b]));
           ctx.strokeStyle = !permittedLink(plan, nodes[a], nodes[b]) ? "#ff4343" : path.includes(a) && path.includes(b) && Math.abs(path.indexOf(a) - path.indexOf(b)) === 1 ? "#49ffbb" : "#808da8";
-          ctx.lineWidth = 8;
+          ctx.lineWidth = Math.max(2, Math.min(32, +plan.corridorWidth || 8));
           ctx.stroke();
         }
         ctx.font = "bold 22px system-ui";
@@ -4886,22 +7161,22 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           ctx.fillText(t("No plan recorded for this level"), 400, 225);
         }
       }
-      $("liftOnly").checked = avoidStairs;
-      $("liftOnly").onchange = (e) => {
+      $2("liftOnly").checked = avoidStairs;
+      $2("liftOnly").onchange = (e) => {
         avoidStairs = e.target.checked;
         if (path.length) trace();
       };
       function trace() {
         playToken++;
         if (start2 === end || !nodes[start2] || !nodes[end]) return notice("Select two different points.");
-        path = floorPath(plan, start2, end, $("liftOnly").checked);
+        path = floorPath(plan, start2, end, $2("liftOnly").checked);
         draw();
-        $("walkthrough").innerHTML = path.length ? path.map((i) => '<button data-level="' + nodes[i].floor + '">L' + nodes[i].floor + " · " + esc(nodes[i].label) + "</button>").join(" → ") : "No connection recorded.";
+        $2("walkthrough").innerHTML = path.length ? path.map((i) => '<button data-level="' + nodes[i].floor + '">L' + nodes[i].floor + " · " + esc(nodes[i].label) + "</button>").join(" → ") : "No connection recorded.";
         if (path.length) {
           const m = indoorMeasure(plan, path);
-          $("walkthrough").append(document.createTextNode(m == null ? " · Set grid widths and level heights for distance." : " · ~" + m.toFixed(1) + " m including vertical rise"));
+          $2("walkthrough").append(document.createTextNode(m == null ? " · Set grid widths and level heights for distance." : " · ~" + m.toFixed(1) + " m including vertical rise"));
         }
-        $("walkthrough").onclick = (e) => {
+        $2("walkthrough").onclick = (e) => {
           if (e.target.dataset.level) {
             floor = +e.target.dataset.level;
             render();
@@ -4909,14 +7184,14 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           }
         };
       }
-      $("animatePath").onclick = () => {
+      $2("animatePath").onclick = () => {
         if (!path.length) trace();
-        if (!path.length || !$("walkthrough").childElementCount) return;
+        if (!path.length || !$2("walkthrough").childElementCount) return;
         if (reduced) return notice("Select a step to change floors.");
         const savedPath = path.slice();
         let stop = ++playToken;
         let i = 0, since = performance.now(), currentFloor = floor;
-        function frame(now) {
+        function frame2(now) {
           if (stop !== playToken || !c.isConnected || !c.closest("dialog")?.open) return;
           const a = nodes[savedPath[i]], b = nodes[savedPath[i + 1]] || a;
           if (a.floor !== currentFloor || sceneMode) {
@@ -4928,7 +7203,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           }
           const pos = Math.min(1, (now - since) / 1100);
           const [x, y] = xy(a), [u, v] = xy(b);
-          const pen = $("floorMap").getContext("2d");
+          const pen = $2("floorMap").getContext("2d");
           repaint();
           pen.beginPath();
           pen.arc(x + (u - x) * (a.floor === b.floor ? pos : 0), y + (v - y) * (a.floor === b.floor ? pos : 0), 11, 0, 7);
@@ -4951,9 +7226,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
             i++;
             since = now;
           }
-          if (i < savedPath.length) requestAnimationFrame(frame);
+          if (i < savedPath.length) requestAnimationFrame(frame2);
         }
-        requestAnimationFrame(frame);
+        requestAnimationFrame(frame2);
       };
       function change(n) {
         tools.pts = [];
@@ -4964,34 +7239,34 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         render();
         if (path.length) trace();
       }
-      $("block").onchange = (e) => {
+      $2("block").onchange = (e) => {
         building = buildings.find((p) => p.id == e.target.value);
         load();
       };
-      $("outdoor").onclick = () => route(building);
-      $("lower").onclick = () => change(floor - 1);
-      $("higher").onclick = () => change(floor + 1);
+      $2("outdoor").onclick = () => route(building);
+      $2("lower").onclick = () => change(floor - 1);
+      $2("higher").onclick = () => change(floor + 1);
       function resetTrace() {
         playToken++;
         path = [];
-        $("walkthrough").textContent = "";
+        $2("walkthrough").textContent = "";
         draw();
       }
-      $("nodeA").onchange = (e) => {
+      $2("nodeA").onchange = (e) => {
         start2 = +e.target.value;
         resetTrace();
       };
-      $("nodeB").onchange = (e) => {
+      $2("nodeB").onchange = (e) => {
         end = +e.target.value;
         resetTrace();
         render();
       };
-      $("find").onclick = trace;
-      $("roomQuery").oninput = (e) => {
+      $2("find").onclick = trace;
+      $2("roomQuery").oninput = (e) => {
         const q = e.target.value.toLowerCase().trim();
-        $("roomResults").innerHTML = q ? items.filter(([i, text]) => text.toLowerCase().includes(q)).slice(0, 12).map(([i, text]) => '<button data-dest="' + i + '">' + esc(text) + "</button>").join("") || "No matching rooms" : "";
+        $2("roomResults").innerHTML = q ? items.filter(([i, text]) => text.toLowerCase().includes(q)).slice(0, 12).map(([i, text]) => '<button data-dest="' + i + '">' + esc(text) + "</button>").join("") || "No matching rooms" : "";
       };
-      $("roomResults").onclick = (e) => {
+      $2("roomResults").onclick = (e) => {
         if (e.target.dataset.dest) {
           end = +e.target.dataset.dest;
           floor = nodes[end].floor;
@@ -5005,24 +7280,24 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         return { x: Math.min(0.98, Math.max(0.02, (e.clientX - b.left) / b.width)), y: Math.min(0.95, Math.max(0.05, (e.clientY - b.top) / b.height)) };
       };
       canvas.onpointerdown = (e) => {
-        if (!$("draft").open || sceneMode) return;
-        let pt = mouse(e);
-        if (design.tap(pt)) return;
+        if (!$2("draft").open || sceneMode) return;
+        let pt2 = mouse(e);
+        if (design.tap(pt2)) return;
         if (tools.mode === "wall") {
           if (!tools.first) {
-            tools.first = pt;
+            tools.first = pt2;
             notice("Tap the second endpoint");
             return;
           }
           if ((plan.walls || []).length >= 2e3) return notice("Wall limit reached");
-          (plan.walls ?? (plan.walls = [])).push({ floor, a: tools.first, b: pt });
+          (plan.walls ?? (plan.walls = [])).push({ floor, a: tools.first, b: pt2 });
           tools.first = tools.mode = null;
           save();
           return;
         }
         if (tools.mode === "door") {
           if (nodes.length >= 500) return notice("Point limit reached");
-          nodes.push({ ...pt, floor, kind: "Door", label: autoLabel(floor, "Door") });
+          nodes.push({ ...pt2, floor, kind: "Door", label: autoLabel(floor, "Door") });
           tools.mode = null;
           end = nodes.length - 1;
           save();
@@ -5030,38 +7305,38 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         }
         if (drawing && tools.snap && nodes[linkStart]?.floor === floor) {
           const prior = nodes[linkStart];
-          if (Math.abs(prior.x - pt.x) < 0.02) pt.x = prior.x;
-          if (Math.abs(prior.y - pt.y) < 0.035) pt.y = prior.y;
+          if (Math.abs(prior.x - pt2.x) < 0.02) pt2.x = prior.x;
+          if (Math.abs(prior.y - pt2.y) < 0.035) pt2.y = prior.y;
           for (const [a, b] of plan.links) if (nodes[a].floor === floor && nodes[b].floor === floor) {
-            const [x, y] = xy(nodes[a]), [u, v] = xy(nodes[b]), [q, r] = xy(pt);
+            const [x, y] = xy(nodes[a]), [u, v] = xy(nodes[b]), [q, r] = xy(pt2);
             const k = ((q - x) * (u - x) + (r - y) * (v - y)) / ((u - x) ** 2 + (v - y) ** 2);
             if (k > 0 && k < 1 && Math.hypot(x + k * (u - x) - q, y + k * (v - y) - r) < 10) {
-              pt = { x: (x + k * (u - x)) / 800, y: (y + k * (v - y)) / 460 };
+              pt2 = { x: (x + k * (u - x)) / 800, y: (y + k * (v - y)) / 460 };
               break;
             }
           }
         }
-        drag = nodes.findIndex((n) => n.floor === floor && Math.hypot((n.x - pt.x) * 800, (n.y - pt.y) * 460) < 22);
+        drag = nodes.findIndex((n) => n.floor === floor && Math.hypot((n.x - pt2.x) * 800, (n.y - pt2.y) * 460) < 22);
         if (drawing) {
           if (plan.links.length >= 2e3 || nodes.length >= 500) return notice("Plan limit reached");
-          const index = drag < 0 ? nodes.push({ ...pt, label: autoLabel(floor, "Corridor"), kind: "Corridor", floor }) - 1 : drag;
+          const index = drag < 0 ? nodes.push({ ...pt2, label: autoLabel(floor, "Corridor"), kind: "Corridor", floor }) - 1 : drag;
           drag = -1;
           if (nodes[linkStart]?.floor === floor && linkStart !== index && !plan.links.some((x) => x.includes(linkStart) && x.includes(index))) plan.links.push([linkStart, index]);
           linkStart = end = index;
           save();
-          $("draft").open = true;
+          $2("draft").open = true;
           return;
         }
         if (drag >= 0) {
           canvas.setPointerCapture(e.pointerId);
           return;
         }
-        let label = $("room").value.trim() || autoLabel(floor, $("nodeType").value);
+        let label = $2("room").value.trim() || autoLabel(floor, $2("nodeType").value);
         if (!label || nodes.length >= 500) return notice("Enter a point name first. Maximum 500 points.");
-        nodes.push({ ...pt, label, floor, kind: $("nodeType").value });
+        nodes.push({ ...pt2, label, floor, kind: $2("nodeType").value });
         end = nodes.length - 1;
         save();
-        $("draft").open = true;
+        $2("draft").open = true;
       };
       canvas.onpointermove = (e) => {
         if (drag >= 0) {
@@ -5073,10 +7348,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         if (drag >= 0) {
           drag = -1;
           save();
-          $("draft").open = true;
+          $2("draft").open = true;
         }
       };
-      $("join").onclick = () => {
+      $2("join").onclick = () => {
         if (plan.links.some((l) => l.includes(start2) && l.includes(end))) return;
         plan.links.push([start2, end]);
         try {
@@ -5086,18 +7361,18 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           notice(e.message);
         }
       };
-      $("unlink").onclick = () => {
+      $2("unlink").onclick = () => {
         plan.links = plan.links.filter((l) => !l.includes(start2) || !l.includes(end));
         save();
       };
-      $("removeNode").onclick = () => {
+      $2("removeNode").onclick = () => {
         if (!nodes[end] || !confirm(t("Remove this point and its links?"))) return;
         plan.links = plan.links.filter((l) => !l.includes(end)).map((l) => l.map((i) => i > end ? i - 1 : i));
         nodes.splice(end, 1);
         start2 = end = 0;
         save();
       };
-      $("exportPlan").onclick = () => download2("SIET-" + building.id + "-floors.json", JSON.stringify({ ...plan, building: building.id }));
+      $2("exportPlan").onclick = () => download2("SIET-" + building.id + "-floors.json", JSON.stringify({ ...plan, building: building.id }));
       const replace = (text) => {
         let p = check(JSON.parse(text));
         if (p.building != null && p.building !== building.id) throw Error("Wrong building");
@@ -5109,7 +7384,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         return true;
       };
       const nodesLevel = () => plan.nodes[0]?.floor ?? 0;
-      $("importPlan").onchange = async (e) => {
+      $2("importPlan").onchange = async (e) => {
         try {
           const file = e.target.files[0];
           if (file.size > 15e5) throw Error("File too large");
@@ -5119,7 +7394,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         }
       };
       if (hosted) {
-        $("loadPlan").onclick = async () => {
+        $2("loadPlan").onclick = async () => {
           try {
             const r = await call("floor", { place: building.id });
             if (!r) return notice("No campus plan published yet.");
@@ -5128,7 +7403,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
             notice(e.message);
           }
         };
-        $("publishPlan").onclick = async () => {
+        $2("publishPlan").onclick = async () => {
           try {
             if (!nodes.length || !confirm(t("Publish this unverified plan to visitors?"))) return;
             stamp = await call("publish-floor", { place: building.id, body: JSON.stringify(plan), stamp });
@@ -5146,7 +7421,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
   // explore-campus/tools/tools.mjs
   function campusTools(api) {
     const { data, places, s, esc, name, options, post, pack: pack2, map, state, choose } = api;
-    const $ = (q) => document.querySelector(q), hub = $("#hub"), at = (id) => places.find((p) => p.id == id);
+    const $2 = (q) => document.querySelector(q), hub = $2("#hub"), at2 = (id) => places.find((p) => p.id == id);
     let cleanup = () => {
     }, user, guest = false, group = [], base = "32", tripIndex = 0, share, shareTimer;
     const key2 = vaultPrefix() + "atlas.ten." + (pack2 ? "local" : location.host), fresh = () => ({ favs: [], history: [], schedule: [], board: [], receipts: [], prefs: {} });
@@ -5177,7 +7452,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     const picker = (id, value, label = "", items = places) => sel(id, items.map((p) => [p.id, name(p)]), value, label);
     const field = (id, ph, value = "", type = "text") => "<label>" + esc(ph) + '<input type="' + type + '" id="' + id + '" maxlength="120" value="' + esc(value) + '"></label>';
     const note = (t) => "<p>" + esc(t) + "</p>";
-    const target = () => s.dest?.id > 0 ? s.dest : at(8) || places[0], point = (p) => approach(p, edges(data.lines)).point;
+    const target = () => s.dest?.id > 0 ? s.dest : at2(8) || places[0], point = (p) => approach(p, edges(data.lines)).point;
     const freshPoint = () => s.position && Date.now() - state().lastFix < 25e3 && s.accuracy <= 25 ? s.position : null;
     const hosted = !pack2;
     const off = () => note("This copy runs locally. Connect to the full campus server to share updates with other visitors.");
@@ -5188,7 +7463,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       return obj;
     }
     function notice(x) {
-      let el = $("#toolStatus");
+      let el = $2("#toolStatus");
       if (el) el.textContent = x;
     }
     function cleanupNow() {
@@ -5215,24 +7490,24 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       s.dismiss?.();
       hub.classList.toggle("library", tab === "home");
       cleanupNow();
-      hub.innerHTML = '<div class="hubTop">' + (tab === "home" ? "<small>SIET &nbsp; / &nbsp; V14</small>" : btn("back", "‹ " + L("Tools", "ಸಾಧನ", "साधन"))) + btn("close", "×", "dismiss") + "</div><h2>" + (tab === "home" ? L("Campus tools", "ಪರಿಸರ ಸಾಧನಗಳು", "परिसर साधन") : title(tab)) + '</h2><div id="content"></div><output role="status" id="toolStatus"></output>';
+      hub.innerHTML = '<div class="hubTop">' + (tab === "home" ? "<small>SIET &nbsp; / &nbsp; V16</small>" : btn("back", "‹ " + L("Tools", "ಸಾಧನ", "साधन"))) + btn("close", "×", "dismiss") + "</div><h2>" + (tab === "home" ? L("Campus tools", "ಪರಿಸರ ಸಾಧನಗಳು", "परिसर साधन") : title(tab)) + '</h2><div id="content"></div><output role="status" id="toolStatus"></output>';
       if (!hub.open) hub.showModal();
       hub.scrollTop = 0;
       hub.setAttribute("aria-label", hub.querySelector("h2").textContent);
       hub.querySelector(".dismiss").setAttribute("aria-label", L("Close", "ಮುಚ್ಚಿ", "बंद करें"));
-      const content = $("#content");
+      const content = $2("#content");
       if (tab === "home") {
         content.innerHTML = '<input id="toolSearch" type="search" placeholder="Find a tool" aria-label="Find a tool"><div id="toolMatches" hidden></div><div id="toolGroups"><div class="stack">' + btn("place", s.dest ? name(s.dest) + " · QR ↗" : L("Find a destination", "ಸ್ಥಳ ಹುಡುಕಿ", "स्थान खोजें"), "selected") + btn("look", L("Display & language", "ಭಾಷೆ", "भाषा")) + "</div>" + next.home() + suite.home() + [0, 8, 14].map((start2, i) => "<h3>" + [L("Explore", "ಅನ್ವೇಷಿಸಿ", "खोजें"), L("Campus life", "ವಿದ್ಯಾರ್ಥಿ ಜೀವನ", "छात्र जीवन"), L("Utilities", "ಸೌಲಭ್ಯಗಳು", "सुविधाएँ")][i] + '</h3><div class="tiles">' + Object.keys(links).slice(start2, [8, 14, 24][i]).map((id, j) => '<button data-do="' + id + '"><i>' + icons[start2 + j] + "</i>" + title(id) + "</button>").join("") + "</div>").join("") + note((guest ? "Guest · " : user.profile ? user.profile + " · " : "") + (hosted ? "Campus server" : "Standalone") + " · " + places.length + " places · " + data.closed.length + " road closures") + "</div>";
-        $("#toolSearch").oninput = (e) => {
-          const q = e.target.value.trim().toLowerCase(), results = $("#toolMatches");
+        $2("#toolSearch").oninput = (e) => {
+          const q = e.target.value.trim().toLowerCase(), results = $2("#toolMatches");
           results.hidden = !q;
-          $("#toolGroups").hidden = !!q;
+          $2("#toolGroups").hidden = !!q;
           const hits = Object.keys(links).filter((k) => links[k].some((n) => n.toLowerCase().includes(q)));
           results.innerHTML = hits.map((k) => btn(k, title(k), "item")).join("") || note(api.t("No results"));
         };
       } else Promise.resolve(pages[tab](content)).catch((e) => notice(e.message));
     }
-    $("#tools").onclick = () => open();
+    $2("#tools").onclick = () => open();
     hub.onclick = async (e) => {
       let b = e.target.closest("[data-do]");
       if (!b) return;
@@ -5241,10 +7516,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         if (links[act]) return open(act);
         if (act === "close") return close();
         if (act === "back") return open();
-        if (act === "go" && $("#askText")) suite.searched($("#askText").value);
+        if (act === "go" && $2("#askText")) suite.searched($2("#askText").value);
         if (act === "go") {
           close();
-          return choose(at(arg));
+          return choose(at2(arg));
         }
         await actions[act]?.(arg, b);
       } catch (err) {
@@ -5272,11 +7547,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       c.innerHTML = sel("locale", [["en", "English"], ["kn", "ಕನ್ನಡ"], ["hi", "हिन्दी"]], state().kn ? "kn" : state().hi ? "hi" : "en", "Language") + [["theme", ["light", "dark"], "Interface"], ["palette", ["classic", "forest", "coast", "sand"], "Map colours"], ["sky", ["day", "sunrise", "sunset", "night", "auto"], "Daylight"]].map(([k, arr, label]) => sel(k, arr.map((x) => [x, x]), p[k], label)).join("") + [["smooth", "Reduce small GPS jumps"], ["buzz", "Vibrate before turns"], ["landmarks", "Name landmarks at turns"], ["eco", "Battery saver · lower rendering and next GPS request precision"]].map(([k, label]) => '<label><input type="checkbox" id="' + k + '" ' + (p[k] ? "checked" : "") + "> " + label + "</label>").join("") + btn("apply", "Apply settings", "primary") + "<h3>Online layers</h3>" + note("Only campus coordinates are requested. These services need internet access.") + btn("sat", s.satellite ? "Hide satellite" : "Satellite · Esri") + btn("weather", "Load campus weather") + btn("clearFx", "Clear effects") + '<div id="wx"></div>';
     };
     actions.apply = () => {
-      for (let k of ["theme", "palette", "sky"]) user.prefs[k] = $("#" + k).value;
-      for (let k of ["smooth", "buzz", "eco", "landmarks"]) user.prefs[k] = $("#" + k).checked;
+      for (let k of ["theme", "palette", "sky"]) user.prefs[k] = $2("#" + k).value;
+      for (let k of ["smooth", "buzz", "eco", "landmarks"]) user.prefs[k] = $2("#" + k).checked;
       save();
       apply();
-      api.language($("#locale").value);
+      api.language($2("#locale").value);
       open("look");
       notice("Saved");
     };
@@ -5286,7 +7561,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       let a = (await r.json()).current;
       if (!Number.isFinite(a?.temperature_2m)) throw Error("Missing weather data");
       s.cloudy = a.cloud_cover > 60;
-      let fx = $("#weatherFx");
+      let fx = $2("#weatherFx");
       fx.hidden = false;
       fx.className = a.precipitation > 0 ? "rain" : s.cloudy ? "overcast" : "sunny";
       fx.textContent = "Open-Meteo · " + a.temperature_2m + "°C · " + a.precipitation + " mm";
@@ -5294,7 +7569,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       map.draw();
     };
     actions.clearFx = () => {
-      $("#weatherFx").hidden = true;
+      $2("#weatherFx").hidden = true;
       s.cloudy = false;
       map.draw();
       notice("Weather effects off");
@@ -5302,7 +7577,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     actions.sat = () => {
       if (s.satellite) {
         s.satellite = null;
-        $("#credits")?.remove();
+        $2("#credits")?.remove();
         map.draw();
         return open("look");
       }
@@ -5316,7 +7591,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         img.onerror = () => {
           if (s.satellite && tiles.every((t) => t.img.complete && !t.img.naturalWidth)) {
             s.satellite = null;
-            $("#credits").textContent = "Imagery unavailable · using plan";
+            $2("#credits").textContent = "Imagery unavailable · using plan";
             map.draw();
           }
         };
@@ -5331,7 +7606,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           ctx2.restore();
         }
       };
-      $("#credits")?.remove();
+      $2("#credits")?.remove();
       let link = document.createElement("a");
       link.id = "credits";
       link.textContent = "Imagery © Esri, Maxar, Earthstar Geographics & GIS community";
@@ -5348,7 +7623,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       let q = new window.AtlasQR(-1, 1);
       q.addData(typeof p === "string" ? p : code(p));
       q.make();
-      const size = q.getModuleCount(), canvas = $("#qr"), ctx2 = canvas.getContext("2d");
+      const size = q.getModuleCount(), canvas = $2("#qr"), ctx2 = canvas.getContext("2d");
       canvas.width = canvas.height = (size + 8) * 8;
       ctx2.fillStyle = "white";
       ctx2.fillRect(0, 0, canvas.width, canvas.height);
@@ -5367,7 +7642,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       selected = p;
       let photos = p.photos.map((n) => '<button data-do="photo:' + Number(n) + '"><img alt="' + esc(name(p)) + '" src="' + esc(api.photoURL(n)) + '"></button>').join("");
       c.innerHTML = picker("placePick", p.id) + note(p.description || p.kind) + '<div class="stack">' + btn("go:" + p.id, "Directions", "selected") + btn("star", user.favs.includes(p.id) ? "★ Saved" : "☆ Save") + btn("anchor", "Start here") + (p.kind === "building" ? btn("floors", "Floors") : "") + '</div><div class="gallery">' + photos + '</div><div class="pair"><canvas id="qr" aria-label="Destination QR"></canvas><div>' + note(code(p)) + btn("sharePlace", "Share") + btn("downloadQR", "Save QR") + "</div></div>" + note(hosted ? "Visitors need access to this server." : "The code works in Tools › Scan QR. The shared map link opens the estimated outdoor approach.");
-      $("#placePick").onchange = (e) => placeCard(c, at(e.target.value));
+      $2("#placePick").onchange = (e) => placeCard(c, at2(e.target.value));
       qr(p);
     }
     pages.place = (c) => placeCard(c, target());
@@ -5377,12 +7652,12 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     actions.downloadQR = () => {
       let a = document.createElement("a");
-      a.href = $("#qr").toDataURL();
+      a.href = $2("#qr").toDataURL();
       a.download = "SIET-" + selected.id + ".png";
       a.click();
     };
     actions.photo = (n) => {
-      let v = $("#viewer");
+      let v = $2("#viewer");
       v.querySelector("img").src = api.photoURL(n);
       v.querySelector("p").textContent = name(selected);
       v.showModal();
@@ -5390,10 +7665,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     actions.star = () => {
       user.favs = user.favs.includes(selected.id) ? user.favs.filter((i) => i !== selected.id) : [...user.favs, selected.id];
       save();
-      placeCard($("#content"), selected);
+      placeCard($2("#content"), selected);
     };
     actions.sharePlace = () => shareText(name(selected) + " · " + code(selected) + (hosted ? "" : " https://maps.google.com/?q=" + gps(point(selected)).join(",")));
-    pages.saved = (c) => c.innerHTML = "<h3>Favourites</h3>" + list(user.favs.map(at).filter(Boolean)) + "<h3>Recent</h3>" + list(user.history.map(at).filter(Boolean)) + btn("clearHistory", "Clear history");
+    pages.saved = (c) => c.innerHTML = "<h3>Favourites</h3>" + list(user.favs.map(at2).filter(Boolean)) + "<h3>Recent</h3>" + list(user.history.map(at2).filter(Boolean)) + btn("clearHistory", "Clear history");
     actions.clearHistory = () => {
       user.history = [];
       save();
@@ -5414,23 +7689,23 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }
     pages.ask = (c) => {
       c.innerHTML = field("askText", "Find a place or ask “Where is the canteen?”") + btn("mic", "Voice search") + btn("answer", "Find") + '<div id="matches"></div>' + note("Answers use the campus directory. Your browser may send speech to its voice service.");
-      $("#askText").oninput = actions.answer;
-      $("#askText").onkeydown = (e) => {
+      $2("#askText").oninput = actions.answer;
+      $2("#askText").onkeydown = (e) => {
         if (e.key === "Enter") actions.answer();
       };
     };
     actions.answer = () => {
-      let text = $("#askText").value, items = [.../* @__PURE__ */ new Set([...suite.lookup(text), ...suggest(text)])];
+      let text = $2("#askText").value, items = [.../* @__PURE__ */ new Set([...suite.lookup(text), ...suggest(text)])];
       const cmd = text.trim().toLowerCase();
       const command = { "my location": "gpsOn", "ನನ್ನ ಸ್ಥಳ": "gpsOn", "मेरा स्थान": "gpsOn", "my routes": "journeys", "मेरे मार्ग": "journeys", "ನನ್ನ ಮಾರ್ಗಗಳು": "journeys", "nearby": "near", "ಹತ್ತಿರ": "near", "आसपास": "near" };
       if (Object.hasOwn(command, cmd)) {
-        $("#matches").innerHTML = btn(command[cmd], text, "primary");
+        $2("#matches").innerHTML = btn(command[cmd], text, "primary");
         return;
       }
       const find = (q) => places.find((p2) => [p2.name, p2.kn, p2.hindi].some((n) => n?.toLowerCase() === q.trim().toLowerCase())) || suggest(q)[0] || closeNames(places, q)[0];
       const asked = routeCommand(text, find);
       if (asked) {
-        $("#matches").innerHTML = btn("pair:" + asked[0].id + "-" + asked[1].id, name(asked[0]) + " → " + name(asked[1]), "primary");
+        $2("#matches").innerHTML = btn("pair:" + asked[0].id + "-" + asked[1].id, name(asked[0]) + " → " + name(asked[1]), "primary");
         return;
       }
       if (!items.length) items = closeNames(places, text);
@@ -5443,10 +7718,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           if (path) answer += " · about " + Math.round(length(path)) + " m on foot, " + Math.ceil(length(path) / 78) + " min";
         }
       }
-      $("#matches").innerHTML = p ? note(answer) + list(items) : note("Try a campus name, hostel, parking, sport or hospital.");
+      $2("#matches").innerHTML = p ? note(answer) + list(items) : note("Try a campus name, hostel, parking, sport or hospital.");
     };
     actions.pair = (arg) => {
-      const [a, b] = arg.split("-").map(at);
+      const [a, b] = arg.split("-").map(at2);
       close();
       api.manual(a, b);
     };
@@ -5456,9 +7731,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       let v = new Voice();
       v.lang = document.documentElement.lang + "-IN";
       v.onresult = (e) => {
-        if ($("#askText")) {
-          $("#askText").value = e.results[0][0].transcript;
-          suite.searched($("#askText").value);
+        if ($2("#askText")) {
+          $2("#askText").value = e.results[0][0].transcript;
+          suite.searched($2("#askText").value);
           actions.answer();
           notice("");
         }
@@ -5499,9 +7774,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }
     const diagram = '<canvas id="scheme" aria-label="Campus route diagram"></canvas>';
     pages.trip = (c) => {
-      let a = at(base), total = 0, paths = [], html = "", ok = group.length > 0;
+      let a = at2(base), total = 0, paths = [], html = "", ok = group.length > 0;
       for (let [i, id] of group.entries()) {
-        let b = at(id), path = api.runTrip(a, b).paths[0];
+        let b = at2(id), path = api.runTrip(a, b).paths[0];
         if (path) {
           paths.push(path);
           total += length(path);
@@ -5510,11 +7785,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         a = b;
       }
       c.innerHTML = picker("startTrip", base, "Walking from") + picker("stopTrip", target().id, "Next stop") + btn("addStop", "Add stop") + btn("resetTrip", "Clear") + (group.length > 1 ? btn("optimise", "Optimise stops") : "") + diagram + html + (ok ? note(Math.round(total) + " m · " + Math.ceil(total / 78) + " min on foot · select a leg for directions") + btn("stage:0", "Open first leg", "primary") : "");
-      $("#startTrip").onchange = (e) => {
+      $2("#startTrip").onchange = (e) => {
         base = e.target.value;
         open("trip");
       };
-      schematic($("#scheme"), paths);
+      schematic($2("#scheme"), paths);
       if (group.length) c.insertAdjacentHTML("beforeend", btn("roundTrip", "Return to first place"));
       for (const b of c.querySelectorAll("[data-stop]")) {
         b.ondragstart = (e) => e.dataTransfer.setData("text/plain", "stop" + b.dataset.stop);
@@ -5529,7 +7804,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     function moveStop(i, j) {
       if (group[i] != null && group[j] != null) {
         group.splice(j, 0, ...group.splice(i, 1));
-        $("#legBar")?.remove();
+        $2("#legBar")?.remove();
         open("trip");
       }
     }
@@ -5541,7 +7816,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       open("trip");
     };
     actions.addStop = () => {
-      let n = +$("#stopTrip").value;
+      let n = +$2("#stopTrip").value;
       if (n === (group.at(-1) ?? +base)) throw Error("Select a different stop");
       if (group.length >= 12) throw Error("Up to 12 stops");
       group.push(n);
@@ -5550,44 +7825,44 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     actions.optimise = async () => {
       const ids = [+base, ...group], cost = [];
       for (const a of ids) {
-        if (!$("#startTrip")) return;
+        if (!$2("#startTrip")) return;
         notice("Optimising… " + (cost.length + 1) + " / " + ids.length);
         cost.push(ids.map((b) => {
           if (a === b) return 0;
-          const path = api.runTrip(at(a), at(b)).paths[0];
+          const path = api.runTrip(at2(a), at2(b)).paths[0];
           return path ? length(path) : Infinity;
         }));
         await new Promise((resolve) => setTimeout(resolve, 0));
       }
-      if (ids.join() !== [+base, ...group].join() || !$("#startTrip")) return;
+      if (ids.join() !== [+base, ...group].join() || !$2("#startTrip")) return;
       group = orderStops(group, cost);
-      $("#legBar")?.remove();
+      $2("#legBar")?.remove();
       open("trip");
       notice("Shortest stop order");
     };
     actions.drop = (i) => {
-      $("#legBar")?.remove();
+      $2("#legBar")?.remove();
       group.splice(+i, 1);
       open("trip");
     };
     actions.resetTrip = () => {
-      $("#legBar")?.remove();
+      $2("#legBar")?.remove();
       group = [];
       open("trip");
     };
     actions.stage = (i) => {
       tripIndex = +i;
       close();
-      api.manual(at(group[tripIndex - 1] ?? base), at(group[i]));
+      api.manual(at2(group[tripIndex - 1] ?? base), at2(group[i]));
       tripBar();
     };
     function tripBar() {
-      $("#legBar")?.remove();
+      $2("#legBar")?.remove();
       if (!group.length) return;
       let bar = document.createElement("div");
       bar.id = "legBar";
       bar.innerHTML = btn("route", "Leg " + (tripIndex + 1) + " / " + group.length) + (tripIndex < group.length - 1 ? btn("next", "Next →") : "") + btn("end", "End");
-      $("#tripContent").insertBefore(bar, $("main"));
+      $2("#tripContent").insertBefore(bar, $2("main"));
       bar.onclick = (e) => {
         let a = e.target.dataset.do;
         if (a === "route") open("trip");
@@ -5599,9 +7874,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       c.innerHTML = note("Walk between landmarks, explore each stop and use Ground preview for a moving view. These are modelled scenes.") + btn("tour:0", "Engineering orientation", "primary") + btn("tour:1", "Medical orientation", "primary") + list(places.filter((p) => p.kind === "gate" || p.kind === "fountain"));
     };
     actions.tour = (i) => {
-      $("#legBar")?.remove();
+      $2("#legBar")?.remove();
       base = i === "0" ? "32" : "33";
-      group = (i === "0" ? [35, 8, 5, 6, 27] : [3, 21, 13, 15]).filter(at);
+      group = (i === "0" ? [35, 8, 5, 6, 27] : [3, 21, 13, 15]).filter(at2);
       open("trip");
     };
     pages.sim = (c) => {
@@ -5609,16 +7884,16 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       let timer;
       cleanup = () => clearInterval(timer);
       function update() {
-        let a = at($("#simA").value), b = at($("#simB").value), mode = $("#simMode").value;
-        let r = journey(data, a, b, state().strict, mode), l = r.legs?.[0], path = r.paths[0], out = $("#model");
+        let a = at2($2("#simA").value), b = at2($2("#simB").value), mode = $2("#simMode").value;
+        let r = journey(data, a, b, state().strict, mode), l = r.legs?.[0], path = r.paths[0], out = $2("#model");
         if (!path || length(path) < 1) {
-          schematic($("#scheme"), []);
+          schematic($2("#scheme"), []);
           out.textContent = "Choose two connected places";
-          $("#slider").oninput = null;
+          $2("#slider").oninput = null;
           return;
         }
         const render = () => {
-          let left = length(path) * Number($("#slider").value) / 100, step = path[0], speed = Math.min(15, Math.max(1, +$("#pace").value || 4.7)), m = 0;
+          let left = length(path) * Number($2("#slider").value) / 100, step = path[0], speed = Math.min(15, Math.max(1, +$2("#pace").value || 4.7)), m = 0;
           for (let [a2, b2] of edges([path])) {
             let n = dist(a2, b2);
             if (left <= n) {
@@ -5630,10 +7905,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           }
           let drive = l ? length(l.drive) : 0;
           m = (length(path) - drive) * 0.06 / speed + drive / (mode === "cycle" ? 150 : 210);
-          schematic($("#scheme"), [path], step);
-          out.textContent = Math.round(length(path)) + " m · " + m.toFixed(1) + " min · " + $("#slider").value + "%" + (l?.walk.length ? " · includes parking and walk" : "");
+          schematic($2("#scheme"), [path], step);
+          out.textContent = Math.round(length(path)) + " m · " + m.toFixed(1) + " min · " + $2("#slider").value + "%" + (l?.walk.length ? " · includes parking and walk" : "");
         };
-        $("#slider").oninput = render;
+        $2("#slider").oninput = render;
         render();
       }
       c.querySelectorAll("select,#pace").forEach((el) => el.onchange = update);
@@ -5643,7 +7918,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           timer = null;
           return;
         }
-        let x = $("#slider");
+        let x = $2("#slider");
         if (+x.value === 100) x.value = 0;
         timer = setInterval(() => {
           x.value = +x.value + 1;
@@ -5657,9 +7932,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       update();
     };
     pages.drive = (c) => {
-      let pin = user.pin, xy = pin?.xy, pt = freshPoint();
-      c.innerHTML = btn("go:4", "Campus parking") + btn("parkHere", "Save my GPS position") + btn("gpsOn", "Enable GPS") + (pin ? diagram + note("Parked · " + new Date(pin.date).toLocaleString() + " · ±" + pin.accuracy + " m" + (pt ? " · " + Math.round(dist(xy, pt)) + " m straight line" : "")) + btn("findCar", "Show pin on map") + btn("eraseCar", "Remove pin") : "") + note("The yellow pin is stored on this device until removed. Check parking permissions.");
-      if (pin) schematic($("#scheme"), [], xy);
+      let pin = user.pin, xy = pin?.xy, pt2 = freshPoint();
+      c.innerHTML = btn("go:4", "Campus parking") + btn("parkHere", "Save my GPS position") + btn("gpsOn", "Enable GPS") + (pin ? diagram + note("Parked · " + new Date(pin.date).toLocaleString() + " · ±" + pin.accuracy + " m" + (pt2 ? " · " + Math.round(dist(xy, pt2)) + " m straight line" : "")) + btn("findCar", "Show pin on map") + btn("eraseCar", "Remove pin") : "") + note("The yellow pin is stored on this device until removed. Check parking permissions.");
+      if (pin) schematic($2("#scheme"), [], xy);
     };
     actions.parkHere = () => {
       if (!freshPoint()) throw Error("A recent campus GPS reading within ±25 m is needed.");
@@ -5688,10 +7963,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }).sort((a, b) => a.d - b.d);
       const conflicts = clashes(user.schedule);
       let next2 = agenda.find((x) => x.d >= now && x.type === "Class");
-      c.innerHTML = field("nickname", "Display name", user.profile) + btn("profile", "Save profile") + btn("guest", guest ? "Leave guest mode" : "Use as guest") + note(guest ? "Temporary session. Leaving discards guest entries." : "Saved on this device. Guest mode hides your personal lists.") + (next2 ? btn("go:" + next2.place, "Next class · " + next2.title + " → " + name(at(next2.place)), "primary") : "") + agenda.map((x) => '<div class="card">' + (conflicts.has(x.i) ? '<strong class="warn">Schedule conflict</strong><br>' : "") + esc(x.type + " · " + x.title) + "<br>" + esc((x.repeat ? day[x.day] + " · " : "") + x.d.toLocaleString()) + "<br>" + btn("go:" + x.place, name(at(x.place))) + btn("removeEvent:" + x.i, "Remove") + "</div>").join("") + "<h3>Add to schedule</h3>" + sel("kind", ["Class", "Exam", "Event"].map((x) => [x, x]), "Class") + field("subject", "Title") + field("when", "Local date and time", "", "datetime-local") + picker("venue", target().id, "Venue") + field("duration", "Duration in minutes", 60, "number") + '<label><input id="repeat" type="checkbox"> Repeat weekly</label>' + btn("addEvent", "Save to timetable", "primary");
+      c.innerHTML = field("nickname", "Display name", user.profile) + btn("profile", "Save profile") + btn("guest", guest ? "Leave guest mode" : "Use as guest") + note(guest ? "Temporary session. Leaving discards guest entries." : "Saved on this device. Guest mode hides your personal lists.") + (next2 ? btn("go:" + next2.place, "Next class · " + next2.title + " → " + name(at2(next2.place)), "primary") : "") + agenda.map((x) => '<div class="card">' + (conflicts.has(x.i) ? '<strong class="warn">Schedule conflict</strong><br>' : "") + esc(x.type + " · " + x.title) + "<br>" + esc((x.repeat ? day[x.day] + " · " : "") + x.d.toLocaleString()) + "<br>" + btn("go:" + x.place, name(at2(x.place))) + btn("removeEvent:" + x.i, "Remove") + "</div>").join("") + "<h3>Add to schedule</h3>" + sel("kind", ["Class", "Exam", "Event"].map((x) => [x, x]), "Class") + field("subject", "Title") + field("when", "Local date and time", "", "datetime-local") + picker("venue", target().id, "Venue") + field("duration", "Duration in minutes", 60, "number") + '<label><input id="repeat" type="checkbox"> Repeat weekly</label>' + btn("addEvent", "Save to timetable", "primary");
     };
     actions.profile = () => {
-      user.profile = $("#nickname").value.trim();
+      user.profile = $2("#nickname").value.trim();
       save();
       open("student");
     };
@@ -5703,15 +7978,16 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       suite.clear();
       next.clear();
       group = [];
-      $("#legBar")?.remove();
+      $2("#legBar")?.remove();
       api.guest();
       apply();
+      s.refresh16?.();
       open("student");
     };
     actions.addEvent = () => {
-      let date = $("#when").value, title2 = $("#subject").value.trim(), d = new Date(date);
+      let date = $2("#when").value, title2 = $2("#subject").value.trim(), d = new Date(date);
       if (!title2 || !Number.isFinite(+d)) throw Error("Enter a title and valid time");
-      user.schedule.push({ duration: Math.max(1, Math.min(1440, Math.round(+$("#duration").value) || 60)), date, title: title2, day: d.getDay(), time: date.slice(11), type: $("#kind").value, place: +$("#venue").value, repeat: $("#repeat").checked });
+      user.schedule.push({ duration: Math.max(1, Math.min(1440, Math.round(+$2("#duration").value) || 60)), date, title: title2, day: d.getDay(), time: date.slice(11), type: $2("#kind").value, place: +$2("#venue").value, repeat: $2("#repeat").checked });
       save();
       open("student");
     };
@@ -5720,11 +7996,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       save();
       open("student");
     };
-    const pub = (p) => '<div class="card"><small>' + esc(p.kind) + (p.whenAt ? " · " + esc(new Date(p.whenAt).toLocaleString()) : "") + "</small><p>" + esc(p.body) + "</p>" + btn("go:" + p.place, "→ " + name(at(p.place))) + "</div>";
+    const pub = (p) => '<div class="card"><small>' + esc(p.kind) + (p.whenAt ? " · " + esc(new Date(p.whenAt).toLocaleString()) : "") + "</small><p>" + esc(p.body) + "</p>" + btn("go:" + p.place, "→ " + name(at2(p.place))) + "</div>";
     pages.board = async (c) => {
       c.innerHTML = sel("postType", ["Lost", "Found", ...hosted ? [] : ["Event", "Notice", "Announcement"]].map((x) => [x, x])) + picker("postVenue", target().id) + field("postBody", "Message · avoid personal details") + (hosted ? "" : field("localTime", "Event date, if applicable", "", "datetime-local")) + btn("sendBoard", hosted ? "Submit for moderation" : "Save local post") + note(hosted ? "Approved posts become public." : "These entries stay on this device.") + '<div id="posts"></div>';
       let items = hosted ? (await call("news")).board : user.board;
-      c.querySelector("#posts").innerHTML = items.length ? items.filter((r) => at(r.place)).map((r, i) => pub(r) + (hosted ? "" : btn("eraseBoard:" + i, "Remove"))).join("") : note("No notices yet.");
+      c.querySelector("#posts").innerHTML = items.length ? items.filter((r) => at2(r.place)).map((r, i) => pub(r) + (hosted ? "" : btn("eraseBoard:" + i, "Remove"))).join("") : note("No notices yet.");
     };
     actions.eraseBoard = (i) => {
       user.board.splice(+i, 1);
@@ -5732,12 +8008,12 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       open("board");
     };
     actions.sendBoard = async () => {
-      let b = { body: $("#postBody").value.trim(), place: +$("#postVenue").value, kind: $("#postType").value, whenAt: $("#localTime")?.value || "" };
+      let b = { body: $2("#postBody").value.trim(), place: +$2("#postVenue").value, kind: $2("#postType").value, whenAt: $2("#localTime")?.value || "" };
       if (!b.body) throw Error("Add a message");
       if (hosted) {
         let r = await call("board", b);
         notice("Post #" + r.id + " · " + r.state);
-        $("#postBody").value = "";
+        $2("#postBody").value = "";
       } else {
         user.board.unshift(b);
         save();
@@ -5748,7 +8024,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       c.innerHTML = field("contact", "Trusted contact number", user.contact, "tel") + btn("contactSave", "Save contact") + (user.contact ? '<div class="stack"><a class="item" href="tel:' + esc(user.contact) + '">Open dialler</a>' + btn("sos", "Share SOS message") + "</div>" : "") + note("You choose the recipient and confirm sending. No emergency service is contacted automatically.") + btn("go:3", "Hospital") + "<h3>Report a hazard</h3>" + picker("issuePlace", target().id) + field("issueBody", "Obstruction or hazard") + btn("hazard", hosted ? "Submit hazard" : "Save hazard report") + user.receipts.map((r, i) => btn("track:" + i, "Check issue #" + r.id)).join("");
     };
     actions.contactSave = () => {
-      let n = $("#contact").value.replace(/[ -]/g, "");
+      let n = $2("#contact").value.replace(/[ -]/g, "");
       if (n && !/^\+?\d{3,15}$/.test(n)) throw Error("Check number");
       user.contact = n;
       save();
@@ -5759,9 +8035,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       return shareText("I need help at SIET." + (xy ? " My approximate location (±" + Math.round(s.accuracy) + " m) https://maps.google.com/?q=" + gps(xy).join(",") : " GPS unavailable."));
     };
     actions.hazard = async () => {
-      let text = $("#issueBody").value.trim();
+      let text = $2("#issueBody").value.trim();
       if (!text) throw Error("Describe the problem");
-      let b = { text: "Hazard · " + text, id: +$("#issuePlace").value };
+      let b = { text: "Hazard · " + text, id: +$2("#issuePlace").value };
       if (hosted) {
         let r = await call("report", b);
         receipt(r);
@@ -5811,7 +8087,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     function clearShare() {
       clearInterval(shareTimer);
       share = null;
-      $("#liveBadge")?.remove();
+      $2("#liveBadge")?.remove();
     }
     actions.revoke = async () => {
       let old = share;
@@ -5833,7 +8109,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       badge.id = "liveBadge";
       badge.textContent = "Sharing GPS · Manage";
       badge.onclick = () => open("location");
-      $("aside").prepend(badge);
+      $2("aside").prepend(badge);
       shareTimer = setInterval(() => update().catch(() => notice("Offline · sharing paused")), 8e3);
       open("location");
       await update();
@@ -5849,7 +8125,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     });
     function decode(raw) {
       const room = String(raw).match(/^SIETROOM:(\d+):(\d+):(.+)$/);
-      if (room && at(room[1])?.kind === "building") {
+      if (room && at2(room[1])?.kind === "building") {
         connection = { id: +room[1], start: +room[2], anchor: decodeURIComponent(room[3]) };
         open("floors");
         connection = null;
@@ -5857,14 +8133,14 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
       if (extras.routeHash(String(raw).split("#").at(-1))) return;
       let match = String(raw).trim().match(/^(?:SIET:|(?:https?:\/\/[^\s#]+)?#place=)?(\d+)$/i);
-      let p = match && at(match[1]);
+      let p = match && at2(match[1]);
       if (!p) throw Error("Unknown campus code");
       selected = p;
       cleanupNow();
-      $("#content").innerHTML = "<h3>" + esc(name(p)) + "</h3>" + note("Confirm that this sign matches your location. This sets a manual start.") + btn("anchor", "I am here", "primary") + btn("go:" + p.id, "Use as destination");
+      $2("#content").innerHTML = "<h3>" + esc(name(p)) + "</h3>" + note("Confirm that this sign matches your location. This sets a manual start.") + btn("anchor", "I am here", "primary") + btn("go:" + p.id, "Use as destination");
     }
     pages.scan = (c) => c.innerHTML = field("scanText", "Place code or link, e.g. SIET:8") + btn("parse", "Check code") + btn("camera", "Scan with camera") + "<video muted playsinline></video>";
-    actions.parse = () => decode($("#scanText").value);
+    actions.parse = () => decode($2("#scanText").value);
     async function camera(scan) {
       if (scan && !window.BarcodeDetector) throw Error("Camera decoding unavailable. Use your phone scanner and paste the code.");
       if (!navigator.mediaDevices) throw Error("Camera access requires a supported secure browser.");
@@ -5910,13 +8186,13 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       };
       for (let k of ["deviceorientationabsolute", "deviceorientation"]) addEventListener(k, on);
       const update = () => {
-        let pos = freshPoint(), label = $("#direction");
+        let pos = freshPoint(), label = $2("#direction");
         if (!label) return;
         if (!pos) {
           label.textContent = "Waiting for GPS";
           return;
         }
-        let q = point(at($("#arDest").value)), bearing = (360 + Math.atan2(q[0] - pos[0], pos[1] - q[1]) * 180 / Math.PI) % 360;
+        let q = point(at2($2("#arDest").value)), bearing = (360 + Math.atan2(q[0] - pos[0], pos[1] - q[1]) * 180 / Math.PI) % 360;
         let delta = (bearing - (heading || 0) + 540) % 360 - 180;
         label.innerHTML = (heading == null ? "Compass unavailable · bearing " + Math.round(bearing) + "°" : '<span style="display:inline-block;transform:rotate(' + delta + 'deg)">↑</span> ' + (Math.abs(delta) < 12 ? "Ahead" : delta > 0 ? "Right" : "Left")) + " · " + Math.round(dist(pos, q)) + " m direct";
       };
@@ -5936,14 +8212,14 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       if (door) b.gateIndex = door.gate;
       choose(b);
     } });
-    function landmark(pt) {
-      let p = places.slice().sort((a, b) => dist(center(a), pt) - dist(center(b), pt))[0];
-      return dist(center(p), pt) < 46 ? " · " + name(p) : "";
+    function landmark(pt2) {
+      let p = places.slice().sort((a, b) => dist(center(a), pt2) - dist(center(b), pt2))[0];
+      return dist(center(p), pt2) < 46 ? " · " + name(p) : "";
     }
     async function hash() {
       if (extras.routeHash(location.hash.slice(1))) return;
       let q = new URLSearchParams(location.hash.slice(1));
-      if (q.has("place") && at(q.get("place"))) choose(at(q.get("place")));
+      if (q.has("place") && at2(q.get("place"))) choose(at2(q.get("place")));
       if (q.has("live") && hosted) {
         clearInterval(peerTimer);
         let first = true;
@@ -5977,12 +8253,13 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     function launch() {
       apply();
       portal(ctx);
+      atlas16(ctx);
       hash().catch(() => {
       });
       addEventListener("hashchange", () => hash().catch(() => {
       }));
       if (!hosted) return;
-      const rev = $("#revision");
+      const rev = $2("#revision");
       let seen = false;
       setInterval(async () => {
         if (document.hidden || !navigator.onLine || seen) return;
@@ -5993,12 +8270,12 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           rev.textContent = "Map changed · reload";
           rev.onclick = () => location.reload();
           if (state().active || s.dest) api.onUpdate();
-          if (!s.dest && !hub.open && !$("#query").value && !document.querySelector("dialog[open],details[open]") && !share && state().watch == null) location.reload();
+          if (!s.dest && !hub.open && !$2("#query").value && !document.querySelector("dialog[open],details[open]") && !share && state().watch == null) location.reload();
         } catch {
         }
       }, 2e4);
     }
-    const ctx = { api, pages, actions, at, btn, field, sel, picker, list, note, notice, download: download2, open, close, qr, shareText, apply, freshPoint, point, schematic, diagram, user: () => user, guest: () => guest, save, clean: (fn) => {
+    const ctx = { api, pages, actions, at: at2, btn, field, sel, picker, list, note, notice, download: download2, open, close, qr, shareText, apply, freshPoint, point, schematic, diagram, user: () => user, guest: () => guest, save, clean: (fn) => {
       cleanup = fn;
     }, links, key: key2, floors: (b) => {
       connection = null;
@@ -6189,13 +8466,13 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       if (s.path?.length) {
         for (const alt of s.alternatives || []) {
           c.setLineDash([10, 6]);
-          shape(alt.map((pt) => project2(pt)), null, s.v12?.vision === "orange" ? "#eb5d16" : "#ffb63c", 5, false);
+          shape(alt.map((pt2) => project2(pt2)), null, s.v12?.vision === "orange" ? "#eb5d16" : "#ffb63c", 5, false);
           c.setLineDash([]);
         }
         let pts = s.path.map((q) => project2(q));
         shape(pts, null, "white", 9, false);
-        shape(pts, null, s.v12?.vision === "purple" ? "#732ace" : s.v12?.vision === "orange" ? "#006dac" : "#0669ff", 6, false);
-        if (s.drive) shape(s.drive.map((q) => project2(q)), null, "#923cff", 6, false);
+        shape(pts, null, s.colors16 === "mono" ? "#111111" : s.colors16 === "blue" ? "#005dbf" : s.colors16 === "purple" ? "#7529af" : s.v12?.vision === "purple" ? "#732ace" : s.v12?.vision === "orange" ? "#006dac" : "#0669ff", 6, false);
+        if (s.drive) shape(s.drive.map((q) => project2(q)), null, { blue: "#be4700", purple: "#b78400", mono: "#333333" }[s.colors16] || "#923cff", 6, false);
         c.setLineDash([4, 18]);
         c.lineDashOffset = s.reduced ? 0 : -performance.now() / 45;
         shape(pts, null, "#9aeaff", 2, false);
@@ -6248,9 +8525,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         dot(q, 6, weak ? "#a55200" : "#116cef");
       }
       for (let i of d.closed) if (all[i]) shape(all[i].map((v) => project2(v)), null, "#f33c49", 6, false);
-      for (let [pt, color] of [[s.parkPin, "#ffbf2e"], [s.peer, "#c641fa"]]) if (pt) {
-        dot(project2(pt), 9, "white");
-        dot(project2(pt), 6, color);
+      for (let [pt2, color] of [[s.parkPin, "#ffbf2e"], [s.peer, "#c641fa"]]) if (pt2) {
+        dot(project2(pt2), 9, "white");
+        dot(project2(pt2), 6, color);
       }
       function priority(p) {
         return (p === s.dest ? 100 : s.matches.has(p) ? 50 : 0) + (p.appearance?.priority2D ?? 0);
@@ -6262,16 +8539,16 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }
     function fly(x, y, k) {
       let id = ++anim, t = performance.now(), a = cx, b = cy, l = scale;
-      function frame() {
+      function frame2() {
         if (anim !== id) return;
         let f = s.reduced ? 1 : 1 - (1 - Math.min(1, (performance.now() - t) / 500)) ** 3;
         cx = a + (x - a) * f;
         cy = b + (y - b) * f;
         scale = l + (k - l) * f;
         draw();
-        if (f < 1) requestAnimationFrame(frame);
+        if (f < 1) requestAnimationFrame(frame2);
       }
-      frame();
+      frame2();
     }
     function fit(pts, routeView = false) {
       draw();
@@ -6363,17 +8640,19 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
   }
 
   // explore-campus/app.mjs
+  var import_QRCode = __toESM(require_QRCode(), 1);
+  window.AtlasQR = import_QRCode.default;
   var pack = window.ATLAS;
   async function start() {
     extendLanguage();
-    const $ = (x) => document.querySelector(x), main = $("main"), q = $("#query"), data = pack?.data || await (await fetch("/api/data")).json();
+    const $2 = (x) => document.querySelector(x), main = $2("main"), q = $2("#query"), data = pack?.data || await (await fetch("/api/data")).json();
     const places = data.places.filter((p) => !p.restricted && !["boundary", "road"].includes(p.kind)), net = edges(data.lines);
     const post = (kind, body, base = "") => fetch(base + "/api/" + kind, { method: "POST", redirect: "error", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const esc = (x) => String(x).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
     let parked = false, leg = null, kn = false, from = "gps", mode = "walk", strict = false, voice = false, heading = false, active = false, route, index = 0, watch, progress = 0, bad = 0, last = "", status = "Select a destination", category = "", statusReached = false, requested = false, tourFrame = 0;
     let hi = false, tools, priorFix, hapticKey = "";
     places.forEach((p) => Object.defineProperty(p, "hindi", { value: hindiPlaces[p.id] || p.name }));
-    const t = (x) => hi ? Object.hasOwn(hindi, x) ? hindi[x] : x : kn ? (Object.hasOwn(dict, x) ? dict[x] : null) || String(x).replace(/^GPS ±(\d+) m$/, "ಜಿಪಿಎಸ್ ±$1 ಮೀ") : x, name = (p) => hi ? p.hindi || p.name : kn ? p.kn : p.name;
+    const t = (x) => hi ? Object.hasOwn(hindi, x) ? hindi[x] : x : kn ? (Object.hasOwn(dict, x) ? dict[x] : null) || String(x).replace(/^GPS ±(\d+) m$/, "ಜಿಪಿಎಸ್ ±$1 ಮೀ") : x, name = (p) => s.dual16 && p.kn ? p.name + " · " + p.kn : hi ? p.hindi || p.name : kn ? p.kn : p.name;
     const s = { kn, hidden: /* @__PURE__ */ new Set(), matches: /* @__PURE__ */ new Set(), reduced: matchMedia("(prefers-reduced-motion:reduce)").matches, name };
     for (let b of document.querySelectorAll("[data-move]")) b.setAttribute("aria-label", { w: "Forward", s: "Back", a: "Left", d: "Right" }[b.dataset.move]);
     const monitor = tripMonitor(s, data), field = fieldGuide(s, data);
@@ -6402,7 +8681,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     if (Array.isArray(saved.hidden)) s.hidden = new Set(saved.hidden.filter((k) => layers.includes(k)));
     heading = saved.heading === true;
     voice = saved.voice === true;
-    const overview = createMap($("#plan"), data, s, choose);
+    const overview = createMap($2("#plan"), data, s, choose);
     let twin, view3 = false;
     const photoURL = (n) => {
       n = { 11: 6, 24: 18 }[n] || n;
@@ -6414,38 +8693,64 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       let pose = view3 ? twin.pose() : overview.pose();
       closeTour();
       view3 = !!on && !!twin;
-      $("#viewport").hidden = !view3;
-      $("#plan").hidden = view3;
+      $2("#viewport").hidden = !view3;
+      $2("#plan").hidden = view3;
       document.body.classList.toggle("virtual", view3);
-      $("#view").textContent = view3 ? "3D" : "2D";
+      $2("#view").textContent = view3 ? "3D" : "2D";
       const switchLabel = "Switch to " + (view3 ? "2D" : "3D");
-      $("#view").title = $("#view").dataset.label = switchLabel;
-      $("#view").setAttribute("aria-label", switchLabel);
+      $2("#view").title = $2("#view").dataset.label = switchLabel;
+      $2("#view").setAttribute("aria-label", switchLabel);
       if (view3) {
         twin.resize();
         twin.restore(pose);
         twin.sync();
       } else overview.restore(pose);
     }
-    try {
-      $("#viewport").hidden = false;
-      twin = window.startCampus(data, s, choose, photoURL, { center, edges, inside, dist, accessNetwork, snap, clearLine, canWalk });
-      view3 = true;
-      $("#plan").hidden = true;
-      document.body.classList.add("virtual");
-      $("#world").addEventListener("webglcontextlost", (e) => {
-        e.preventDefault();
-        switchWorld(false);
-        $("#view").hidden = true;
-        $("#flatOnly").hidden = false;
-        twin = null;
-      });
-    } catch (e) {
-      console.warn("2D fallback", e);
-      $("#viewport").hidden = true;
-      $("#view").hidden = true;
-      $("#flatOnly").hidden = false;
-      overview.draw();
+    let scenePending = false;
+    function loadScene() {
+      if (twin || scenePending) return;
+      scenePending = true;
+      function mount() {
+        try {
+          window.loadAtlasScene?.();
+          $2("#viewport").hidden = false;
+          twin = window.startCampus(data, s, choose, photoURL, { center, edges, inside, dist, accessNetwork, snap, clearLine, canWalk });
+          view3 = true;
+          $2("#plan").hidden = true;
+          document.body.classList.add("virtual");
+          new ResizeObserver(() => {
+            if (view3) twin?.resize();
+          }).observe($2("#viewport"));
+          if (s.path) fitRoute();
+          else if (s.dest) twin.fit(s.dest.pts);
+          $2("#world").addEventListener("webglcontextlost", (e) => {
+            e.preventDefault();
+            switchWorld(false);
+            $2("#view").hidden = true;
+            $2("#flatOnly").hidden = false;
+            twin = null;
+          });
+        } catch (e) {
+          console.warn("2D fallback", e);
+          $2("#viewport").hidden = true;
+          $2("#view").hidden = true;
+          $2("#flatOnly").hidden = false;
+          overview.draw();
+        }
+      }
+      if (pack || window.startCampus) mount();
+      else {
+        const tag = document.createElement("script");
+        tag.src = "/scene.js";
+        tag.onload = mount;
+        tag.onerror = () => {
+          scenePending = false;
+          $2("#view").hidden = true;
+          $2("#flatOnly").hidden = false;
+          overview.draw();
+        };
+        document.head.append(tag);
+      }
     }
     const current = () => view3 ? twin : overview;
     const map = {
@@ -6475,16 +8780,16 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }
     function closeTour() {
       clearTimeout(tourFrame);
-      if ($("#walk")?.open) $("#walk").close();
-      if (!$("#tour")) return;
-      $("#tour").remove();
-      $("#turn").hidden = true;
-      if (s.path && $("#steps")) steps(progress, false, true);
+      if ($2("#walk")?.open) $2("#walk").close();
+      if (!$2("#tour")) return;
+      $2("#tour").remove();
+      $2("#turn").hidden = true;
+      if (s.path && $2("#steps")) steps(progress, false, true);
     }
     function tour() {
       if (!twin) return openWalk(data, s.path, kn, (done) => steps(done, true), () => {
-        if (s.path && $("#steps")) {
-          $("#turn").hidden = true;
+        if (s.path && $2("#steps")) {
+          $2("#turn").hidden = true;
           steps(progress, false, true);
         }
       });
@@ -6493,7 +8798,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       let el = document.createElement("div");
       el.id = "tour";
       el.innerHTML = "<button>" + t("Play") + '</button><input type="range" min="0" step=".1" value="0" aria-label="' + t("Distance along route") + '"><output></output><button aria-label="' + t("Close") + '">×</button>';
-      $("#viewport").append(el);
+      $2("#viewport").append(el);
       let slider = el.querySelector("input"), play = el.querySelector("button"), n = length(s.path), before, playing = false;
       slider.max = Math.ceil(n * 10) / 10;
       let lastMeter = -1;
@@ -6506,16 +8811,16 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         twin.follow(along(s.path, u), along(s.path, Math.min(n, u + 3)));
         el.querySelector("output").textContent = Math.round(m) + " / " + Math.round(n) + " m";
       }
-      function frame() {
+      function frame2() {
         if (!playing || !el.isConnected) return;
         if (document.hidden) return pause();
         const now = performance.now();
-        const next = +slider.value + Math.min(250, now - before) * 9e-3;
+        const next = +slider.value + Math.min(250, now - before) * 9e-3 * (s.speed16 || 1);
         slider.value = next >= n - 0.1 ? slider.max : next;
         before = now;
         update();
         if (+slider.value >= n) pause();
-        else tourFrame = setTimeout(frame, s.eco ? 95 : 33);
+        else tourFrame = setTimeout(frame2, s.eco ? 95 : 33);
       }
       function pause() {
         clearTimeout(tourFrame);
@@ -6528,7 +8833,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         playing = true;
         play.textContent = t("Pause");
         before = performance.now();
-        tourFrame = setTimeout(frame, s.eco ? 95 : 33);
+        tourFrame = setTimeout(frame2, s.eco ? 95 : 33);
       };
       slider.oninput = () => {
         pause();
@@ -6540,9 +8845,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       };
       update();
     }
-    $("#foot").addEventListener("click", closeTour);
+    $2("#foot").addEventListener("click", closeTour);
     function btn(id, fn) {
-      $("#" + id).onclick = fn;
+      $2("#" + id).onclick = fn;
     }
     function setStatus(x) {
       status = x;
@@ -6550,10 +8855,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       if (preview) {
         const info = s.position ? (kn ? "ಜಿಪಿಎಸ್" : "GPS") + " ±" + measure(Math.ceil(s.accuracy)) : kn ? "ಜಿಪಿಎಸ್ ನಿರೀಕ್ಷೆ" : "Waiting for GPS";
         const caption = exitStart.id === s.dest.id ? kn ? "ಅದೇ ಕಟ್ಟಡ" : hi ? "यही भवन" : "Same building" : kn ? "ಹೊರಗಿನ ಮಾರ್ಗ ನೋಟ" : hi ? "बाहरी मार्ग" : "Outdoor preview";
-        $("#status").textContent = info + " · " + caption;
+        $2("#status").textContent = info + " · " + caption;
         return;
       }
-      $("#status").textContent = t(x);
+      $2("#status").textContent = t(x);
     }
     function stop() {
       if (active) tools?.next.finish();
@@ -6569,16 +8874,16 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       active = false;
       progress = bad = 0;
       last = "";
-      $("#turn").hidden = true;
+      $2("#turn").hidden = true;
       hapticKey = "";
       window.speechSynthesis?.cancel();
     }
     function expandTrip(expanded) {
-      $("#tripContent").hidden = !expanded;
-      $("#sheetToggle").setAttribute("aria-expanded", String(expanded));
-      $("#sheetToggle").textContent = t(expanded ? "Minimise" : "Route details");
+      $2("#tripContent").hidden = !expanded;
+      $2("#sheetToggle").setAttribute("aria-expanded", String(expanded));
+      $2("#sheetToggle").textContent = t(expanded ? "Minimise" : "Route details");
       document.body.classList.toggle("compactTrip", !expanded);
-      $("#tripContent").scrollTop = 0;
+      $2("#tripContent").scrollTop = 0;
     }
     function syncBar() {
       let links = data.roadStarts.map((o, i) => ["link" + i, name(o)]);
@@ -6586,7 +8891,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       if (custom) order.push(custom);
       const placeOpts = order.map((x) => [x.id, name(x)]);
       const set = (id, items, value) => {
-        const e = $("#" + id), key2 = JSON.stringify(items);
+        const e = $2("#" + id), key2 = JSON.stringify(items);
         if (e.dataset.items !== key2) {
           e.innerHTML = options(items, value);
           e.dataset.items = key2;
@@ -6597,10 +8902,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       set("to", [["", t("Select a destination")], ...placeOpts], s.dest?.id ?? "");
       set("mode", [["walk", t("Walk")], ["chair", t("Wheelchair · unverified")], ["cycle", t("Bicycle")], ["bike", t("Bike")], ["car", t("Car")]], mode);
       document.body.classList.toggle("routing", !!s.dest);
-      $("#sheetToggle").hidden = $("#endRoute").hidden = !s.dest;
+      $2("#sheetToggle").hidden = $2("#endRoute").hidden = !s.dest;
     }
-    $("#to").onchange = (e) => e.target.value === "" ? clearRoute() : choose(place(e.target.value));
-    $("#from").onchange = (e) => {
+    $2("#to").onchange = (e) => e.target.value === "" ? clearRoute() : choose(place(e.target.value));
+    $2("#from").onchange = (e) => {
       requested = false;
       parked = false;
       from = e.target.value;
@@ -6618,7 +8923,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         map.draw();
       }
     };
-    $("#mode").onchange = (e) => {
+    $2("#mode").onchange = (e) => {
       parked = false;
       mode = e.target.value;
       index = 0;
@@ -6655,14 +8960,14 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       let hits = [.../* @__PURE__ */ new Set([...tools?.suite.lookup(q.value) || [], ...search(places, q.value)])];
       let found = (hits.length ? hits : closeNames(places, q.value)).filter((x) => !category || x.kind === category);
       s.matches = new Set(q.value ? found : []);
-      $("#hits").innerHTML = '<select id="category" aria-label="' + t("Category") + '">' + options(["", "gate", "building", "sports", "park", "parking", "fountain"].map((k) => [k, t(k || "All places")]), category) + "</select><h3>" + t("Places") + " · " + found.length + '</h3><p class="warn">' + t("Route includes estimates. Confirm access on site.") + "</p>" + found.map((p) => '<button class="item" data-id="' + p.id + '">' + esc(name(p)) + (library && p.id === 8 ? "<small>" + t("Central library · Engineering entrance only") + "</small>" : "") + "<small>" + esc(t(p.kind)) + "</small></button>").join("") + (found.length ? "" : t("No results"));
-      if (library && found.some((p) => p.id === 8)) $("#hits").insertAdjacentHTML("beforeend", '<p class="libraryNote">' + t("The library room and floor are unverified.") + ' <a target="_blank" rel="noopener noreferrer" href="https://shrideviengineering.org/our-library/">' + t("Library website") + " ↗</a></p>");
-      $("#category").onchange = (e) => {
+      $2("#hits").innerHTML = '<select id="category" aria-label="' + t("Category") + '">' + options(["", "gate", "building", "sports", "park", "parking", "fountain"].map((k) => [k, t(k || "All places")]), category) + "</select><h3>" + t("Places") + " · " + found.length + '</h3><p class="warn">' + t("Route includes estimates. Confirm access on site.") + "</p>" + found.map((p) => '<button class="item" data-id="' + p.id + '">' + esc(name(p)) + (library && p.id === 8 ? "<small>" + t("Central library · Engineering entrance only") + "</small>" : "") + "<small>" + esc(t(p.kind)) + "</small></button>").join("") + (found.length ? "" : t("No results"));
+      if (library && found.some((p) => p.id === 8)) $2("#hits").insertAdjacentHTML("beforeend", '<p class="libraryNote">' + t("The library room and floor are unverified.") + ' <a target="_blank" rel="noopener noreferrer" href="https://shrideviengineering.org/our-library/">' + t("Library website") + " ↗</a></p>");
+      $2("#category").onchange = (e) => {
         category = e.target.value;
         refreshPlaces();
       };
-      $("#hits").querySelectorAll("[data-id]").forEach((b) => b.onclick = () => choose(places.find((p) => p.id == b.dataset.id)));
-      $("#hits").scrollTop = 0;
+      $2("#hits").querySelectorAll("[data-id]").forEach((b) => b.onclick = () => choose(places.find((p) => p.id == b.dataset.id)));
+      $2("#hits").scrollTop = 0;
     }
     const drafts = /* @__PURE__ */ new Map();
     let reportBase = "";
@@ -6679,8 +8984,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       if (e.target.matches("#issue textarea")) drafts.set(s.dest?.id, e.target.value);
       if (e.target.id === "endpoint") {
         reportBase = e.target.value.trim();
-        $("#report").hidden = !reportOrigin(reportBase);
-        $("#issue output").textContent = reportBase && !reportOrigin(reportBase) ? t("Use a valid HTTPS server address.") : "";
+        $2("#report").hidden = !reportOrigin(reportBase);
+        $2("#issue output").textContent = reportBase && !reportOrigin(reportBase) ? t("Use a valid HTTPS server address.") : "";
       }
     });
     function report() {
@@ -6690,7 +8995,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }
     main.addEventListener("click", async (e) => {
       if (!["report", "saveReport"].includes(e.target.id)) return;
-      let text = $("#issue textarea").value.trim(), result = $("#issue output");
+      let text = $2("#issue textarea").value.trim(), result = $2("#issue output");
       if (!text) {
         result.textContent = t("Please enter a message");
         return;
@@ -6739,9 +9044,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       let item = e.target.closest("[data-photo]");
       if (!item) return;
       let n = Number(item.dataset.photo);
-      $("#viewer img").src = photoURL(n);
-      $("#viewer p").textContent = t("Photo") + " " + n;
-      $("#viewer").showModal();
+      $2("#viewer img").src = photoURL(n);
+      $2("#viewer p").textContent = t("Photo") + " " + n;
+      $2("#viewer").showModal();
     });
     let loadingMap, streetInstance, contextSession = 0;
     function contextButton(loc) {
@@ -6750,7 +9055,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }
     function loadStreets() {
       if (!loadingMap) loadingMap = new Promise((ok, fail) => {
-        if (!$("#streetCSS")) {
+        if (!$2("#streetCSS")) {
           const css = document.createElement("link");
           css.id = "streetCSS";
           css.rel = "stylesheet";
@@ -6769,7 +9074,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       });
       return loadingMap;
     }
-    const modal = $("#contextMap");
+    const modal = $2("#contextMap");
     modal.onclose = () => {
       contextSession++;
       streetInstance?.remove();
@@ -6882,7 +9187,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       index = 0;
       plan();
       map.fit([...p.pts, route.b.point]);
-      $("#tripContent").scrollTop = 0;
+      $2("#tripContent").scrollTop = 0;
       if (from !== "gps") {
         setStatus("Manual preview");
         if (s.path) fitRoute();
@@ -6892,15 +9197,29 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     function place(id) {
       return id == -1 ? custom : places.find((p) => p.id == id);
     }
-    function setPin(pt) {
-      const hit = snap(pt, available(data, "walk", strict));
-      if (!hit.point || hit.d > 20 || !clearLine(pt, hit.point, data)) {
+    function setPin(pt2, asStart = false) {
+      const hit = snap(pt2, available(data, "walk", strict));
+      if (!hit.point || hit.d > 20 || !clearLine(pt2, hit.point, data)) {
         setStatus("Pick a point near an open path");
         return;
       }
       if (from === "-1") from = "gps";
       custom = Object.assign([...hit.point], { id: -1, name: "Map pin", kn: "ನಕ್ಷೆ ಗುರುತು", hindi: "मानचित्र पिन", point: hit.point, kind: "pin", pts: [hit.point], photos: [], description: "Snapped to a mapped walking path." });
       mode = "walk";
+      if (asStart === true) {
+        const dest = s.dest;
+        stop();
+        stopTracking();
+        from = "-1";
+        s.reveal();
+        if (dest && dest.id !== -1) choose(dest);
+        else {
+          list();
+          setStatus("Select a destination");
+          s.browse?.();
+        }
+        return true;
+      }
       choose(custom);
     }
     function openRoute(a, b, m = "walk") {
@@ -6984,7 +9303,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         mark.textContent = t("Amber shows the other route");
         controls.append(mark);
       }
-      $("#use").before(controls);
+      $2("#use").before(controls);
       const summary = document.createElement("section");
       summary.className = "routeSummary";
       const heading2 = document.createElement("div");
@@ -6997,7 +9316,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         let panel = document.createElement("section");
         panel.className = "tracking";
         panel.innerHTML = '<b id="completion"></b> · ' + t(live ? "Remaining" : "Manual preview") + ' <output id="countdown"></output><progress aria-label="' + t("Distance remaining") + '" id="remain"></progress>';
-        const parent = $("#liveActions") || summary;
+        const parent = $2("#liveActions") || summary;
         parent.after(panel);
         if (live) {
           const pause = document.createElement("button");
@@ -7009,7 +9328,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
             monitor.lock(!s.paused && s.stayAwake);
             if (s.paused) {
               monitor.hold();
-              $("#turn").hidden = true;
+              $2("#turn").hidden = true;
               render();
               setStatus("Paused");
             } else {
@@ -7025,16 +9344,16 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         say.id = "repeatTurn";
         say.textContent = t("Repeat turn");
         say.onclick = () => {
-          if (!s.paused && $("#turn").textContent) speak($("#turn").textContent);
+          if (!s.paused && $2("#turn").textContent) speak($2("#turn").textContent);
         };
         panel.append(say);
       }
       btn("morePlace", () => tools.open(p.id < 0 ? "near" : "place"));
-      if ($("#parked")) btn("parked", () => switchToWalk(true));
-      if ($("#arrived")) btn("arrived", () => {
+      if ($2("#parked")) btn("parked", () => switchToWalk(true));
+      if ($2("#arrived")) btn("arrived", () => {
         if (confirm(t("End guidance and mark this trip as arrived?"))) finishTrip(true);
       });
-      if ($("#exitChoice")) $("#exitChoice").onchange = (e) => {
+      if ($2("#exitChoice")) $2("#exitChoice").onchange = (e) => {
         const choice = exitChoices().find((x) => x.choice === e.target.value);
         if (!choice) return;
         setExit(choice, true);
@@ -7042,7 +9361,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         plan();
         if (s.path) fitRoute();
       };
-      if (g) $("#gate").onchange = (e) => {
+      if (g) $2("#gate").onchange = (e) => {
         p.gateIndex = +e.target.value;
         index = 0;
         plan();
@@ -7062,14 +9381,14 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         plan();
         fitRoute();
       });
-      if ($("#locate")) btn("locate", () => {
+      if ($2("#locate")) btn("locate", () => {
         requested = true;
         track(true);
       });
-      if ($("#preview")) btn("preview", tour);
+      if ($2("#preview")) btn("preview", tour);
       if (manual && s.path) manualDeck(main, t, mode === "chair" ? t("Unverified wheelchair route. Ramps, steps, slopes and kerbs have not been surveyed.") : leg ? t(phase) + (leg.walk.length ? " · " + t("Park and walk") + " " + measure(length(leg.walk)) : "") : null);
       if (exitStart && s.path) steps();
-      if ($("#go")) {
+      if ($2("#go")) {
         btn("go", () => {
           if (active) {
             stop();
@@ -7082,8 +9401,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           begin();
         });
         if (pendingWalk || length(s.path) <= 1) {
-          if ($("#preview")) $("#preview").hidden = true;
-          $("#turn").textContent = $("#steps").textContent = t(pendingWalk ? "Waiting for a walking position" : "Near estimated entrance");
+          if ($2("#preview")) $2("#preview").hidden = true;
+          $2("#turn").textContent = $2("#steps").textContent = t(pendingWalk ? "Waiting for a walking position" : "Near estimated entrance");
         } else steps();
       }
     }
@@ -7112,12 +9431,13 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       map.draw();
       fitRoute();
       render();
-      if (from === "gps") $("#tripContent").scrollTop = 0;
+      if (from === "gps") $2("#tripContent").scrollTop = 0;
       if (!pack && navigator.onLine !== false) post("count", { id: s.dest.id }).catch(() => {
       });
       if (from !== "gps") setStatus("GPS required for live progress");
     }
     function finishTrip(manual = false) {
+      s.arrived16?.(s.dest);
       if (active && from === "gps") {
         monitor.visit(s.dest);
         tools.suite.record();
@@ -7134,7 +9454,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       map.draw();
       map.fit([...s.dest.pts, route.b.point]);
       if (view3 && !s.reduced && s.dest.kind === "building") twin.lens(5, s.dest);
-      $("#tripContent").scrollTop = 0;
+      $2("#tripContent").scrollTop = 0;
     }
     function switchToWalk(manual = false) {
       if (!active || from !== "gps" || !leg?.walk.length && !pendingWalk) return;
@@ -7181,7 +9501,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       render();
       fitRoute();
       if (length(s.path) <= 1) {
-        $("#turn").hidden = true;
+        $2("#turn").hidden = true;
         setStatus("Near estimated entrance");
       }
     }
@@ -7214,15 +9534,15 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         const original = msg;
         msg = (item) => original(item) + esc(tools.landmark(along(s.path, item[0])));
       }
-      $("#steps").innerHTML = '<progress max="1" value="' + done / length(s.path) + '"></progress><b>' + measure(rem) + " · " + duration(minutes(s.path, index, done)) + (exitStart ? "" : " · " + t("Arrival") + " " + new Date(Date.now() + minutes(s.path, index, done) * 6e4).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) + "</b>";
-      if (from !== "gps" && $("#steps").closest(".previewDeck")) turnPages($("#steps"), up.map(msg), t);
-      else $("#steps").insertAdjacentHTML("beforeend", "<p>" + t("Upcoming turns") + "<br>" + up.map(msg).join("<br>") + "</p>");
+      $2("#steps").innerHTML = '<progress max="1" value="' + done / length(s.path) + '"></progress><b>' + measure(rem) + " · " + duration(minutes(s.path, index, done)) + (exitStart ? "" : " · " + t("Arrival") + " " + new Date(Date.now() + minutes(s.path, index, done) * 6e4).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) + "</b>";
+      if (from !== "gps" && $2("#steps").closest(".previewDeck")) turnPages($2("#steps"), up.map(msg), t);
+      else $2("#steps").insertAdjacentHTML("beforeend", "<p>" + t("Upcoming turns") + "<br>" + up.map(msg).join("<br>") + "</p>");
       if (active && !preview) {
         tools?.next.step(done, up[0]);
         monitor.update(rem, length(s.path), minutes(s.path, index, done), !s.paused && from === "gps");
         if (s.paused) {
           monitor.hold();
-          $("#turn").hidden = true;
+          $2("#turn").hidden = true;
           return;
         }
         if (from === "gps" && s.autoZoom && up.length && up[0][0] - done < 24 && zoomTurn !== String(up[0][0]) && !s.reduced && s.loc) {
@@ -7231,8 +9551,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         }
       }
       if (!active && !preview || !up.length) return;
-      $("#turn").hidden = false;
-      $("#turn").textContent = msg(up[0]);
+      $2("#turn").hidden = false;
+      $2("#turn").textContent = msg(up[0]);
       if (preview || silent) return;
       let key2 = up[0].join("/") + (up[0][0] - done < (s.v13?.adaptive ? leg ? 43 : 13 : 20));
       if (s.buzz && key2 !== hapticKey && from === "gps") {
@@ -7252,28 +9572,30 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     const localFile = ["file:", "content:", "blob:", "data:"].includes(location.protocol);
     const android = /Android/i.test(navigator.userAgent), windows = /Windows/i.test(navigator.userAgent);
     btn("pickStart", () => {
-      const field2 = $("#manualFrom");
-      field2.innerHTML = $("#from").innerHTML;
+      const field2 = $2("#manualFrom");
+      field2.innerHTML = $2("#from").innerHTML;
       field2.querySelector("[value=gps]")?.remove();
       field2.insertAdjacentHTML("afterbegin", '<option value="" selected disabled>' + t("Choose a starting point") + "</option>");
       field2.value = "";
-      $("#startChoice").showModal();
+      $2("#startChoice").showModal();
     });
-    $("#manualFrom").onchange = (e) => {
+    $2("#manualFrom").onchange = (e) => {
       const value = e.target.value;
       if (!value) return;
-      $("#startChoice").close();
-      $("#from").value = value;
-      $("#from").dispatchEvent(new Event("change", { bubbles: true }));
+      $2("#startChoice").close();
+      $2("#from").value = value;
+      $2("#from").dispatchEvent(new Event("change", { bubbles: true }));
       expandTrip(true);
     };
     btn("helpGPS", () => {
-      $("#gpsAdvice").textContent = $("#gpsDetail").textContent;
-      $("#helpDialog").showModal();
+      $2("#gpsAdvice").textContent = $2("#gpsDetail").textContent;
+      $2("#helpDialog").showModal();
     });
     function showHelp(code) {
       problem = code;
-      const panel = $("#gpsHelp");
+      s.problem16 = code;
+      s.signal16?.(code);
+      const panel = $2("#gpsHelp");
       panel.hidden = !code || !!(s.dest && exitStart && ["road", "weak"].includes(code));
       if (!code) return;
       const msg = (en, ka) => kn ? ka : hi ? hindi[en] || en : en;
@@ -7297,9 +9619,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         text.unshift(acc + (code === "weak" ? msg("Approximate location. Navigation needs accuracy of 25 m or better. Try outdoors.", "ಅಂದಾಜು ಸ್ಥಳ. ಮಾರ್ಗದರ್ಶನಕ್ಕೆ 25 ಮೀ ಅಥವಾ ಉತ್ತಮ ನಿಖರತೆ ಬೇಕು. ಹೊರಗೆ ಪ್ರಯತ್ನಿಸಿ.") : msg("Your location is visible. Move to a mapped path or choose a nearby starting place.", "ನಿಮ್ಮ ಸ್ಥಳ ಕಾಣುತ್ತಿದೆ. ನಕ್ಷೆಯಲ್ಲಿರುವ ದಾರಿಗೆ ಹೋಗಿ ಅಥವಾ ಹತ್ತಿರದ ಪ್ರಾರಂಭ ಸ್ಥಳ ಆರಿಸಿ.")));
       }
       if (code === "outside") text.push(msg("Your device reports a point outside the campus boundary. Check precise location and try outdoors.", "ನಿಮ್ಮ ಸಾಧನವು ಆವರಣದ ಹೊರಗಿನ ಸ್ಥಳ ತೋರಿಸುತ್ತಿದೆ. ನಿಖರ ಸ್ಥಳ ಪರಿಶೀಲಿಸಿ."));
-      $("#pickStart").hidden = active || !!exitStart;
-      $("#gpsDetail").textContent = text.join("\n");
-      $("#retryGPS").hidden = code === "road";
+      $2("#pickStart").hidden = active || !!exitStart;
+      $2("#gpsDetail").textContent = text.join("\n");
+      $2("#retryGPS").hidden = code === "road";
     }
     function forgetPosition() {
       priorFix = null;
@@ -7308,9 +9630,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       s.position = s.loc = null;
       s.accuracy = null;
       lastFix = 0;
-      $("#recenter").hidden = true;
+      $2("#recenter").hidden = true;
     }
     function stopTracking() {
+      s.cancel16?.();
       clearWatch();
       forgetPosition();
       showHelp("");
@@ -7325,7 +9648,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       } catch {
       }
       watch = null;
-      $("#gps").setAttribute("aria-pressed", "false");
+      $2("#gps").setAttribute("aria-pressed", "false");
     }
     function lost(reason, code = "stale", keepPin = false) {
       if (active && from === "gps" && !s.paused && ["last", "timeout", "stale", "weak", "unavailable"].includes(code)) recover = true;
@@ -7342,12 +9665,12 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       showHelp(code);
       setStatus(from === "gps" ? reason : "Manual preview");
       map.draw();
-      if (changed && !$("#issue")?.open && ["denied", "policy", "insecure", "timeout", "unavailable"].includes(code)) $("#tripContent").scrollTop = 0;
-      if ($("#issue")?.open && !active && !changed) return;
+      if (changed && !$2("#issue")?.open && ["denied", "policy", "insecure", "timeout", "unavailable"].includes(code)) $2("#tripContent").scrollTop = 0;
+      if ($2("#issue")?.open && !active && !changed) return;
       if (from === "gps" && s.dest) {
         if (active) {
-          $("#turn").textContent = t(reason);
-          if ($("#steps")) $("#steps").textContent = t(reason);
+          $2("#turn").textContent = t(reason);
+          if ($2("#steps")) $2("#steps").textContent = t(reason);
         } else if (changed || !exitStart && s.path) {
           plan();
           if (exitStart && s.path) fitRoute();
@@ -7374,7 +9697,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         return blocked("denied");
       }
       if (typeof provider?.watchPosition !== "function") return blocked("unavailable");
-      $("#gps").setAttribute("aria-pressed", "true");
+      $2("#gps").setAttribute("aria-pressed", "true");
       setStatus("GPS pending");
       function fix({ coords, timestamp }) {
         if (session !== serial) return;
@@ -7382,6 +9705,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         if (![latitude, longitude, accuracy, timestamp].every(Number.isFinite) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180 || accuracy < 0 || Date.now() - timestamp > 2e4 || timestamp > Date.now() + 5e3) return lost("Weak GPS", "stale");
         if (accuracy > 100) return lost("Weak GPS", "weak");
         let p = local(latitude, longitude);
+        s.raw16 = p.slice();
         if (s.smooth && priorFix && timestamp - priorFix.at < 5e3 && timestamp > priorFix.at && accuracy <= 16 && accuracy >= priorFix.a && dist(p, priorFix.p) < Math.min(4, accuracy * 0.5)) {
           const w = Math.min(0.68, Math.max(0.12, 0.68 - dist(p, priorFix.p) * 0.16));
           const filtered = p.map((v, i) => v * (1 - w) + priorFix.p[i] * w);
@@ -7394,7 +9718,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         s.position = p;
         s.accuracy = accuracy;
         lastFix = timestamp;
-        $("#recenter").hidden = false;
+        $2("#recenter").hidden = false;
+        s.sample16?.(p, accuracy, timestamp);
         const m = from === "gps" && !parked ? mode : "walk";
         const reachable = canStartHere(data, p, accuracy, m, strict);
         if (focusNext || first && !active && (!s.dest || accuracy > 25 || !reachable)) {
@@ -7404,7 +9729,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         }
         if (!s.paused) tools?.next.observe(p, timestamp, accuracy);
         if (!s.paused) field.observe(p, timestamp, accuracy, active);
-        if (active && !s.paused && s.v12?.spin && field.state.heading != null && !s.reduced && accuracy <= 16) map.heading(field.state.heading);
+        if (!s.lock16 && active && !s.paused && s.v12?.spin && field.state.heading != null && !s.reduced && accuracy <= 16) map.heading(field.state.heading);
         if (accuracy > 25) return lost("Weak GPS", "weak", true);
         if (active && s.paused) {
           s.loc = reachable ? p : null;
@@ -7420,7 +9745,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
             s.loc = null;
             showHelp("");
             setStatus("On the walking route? Confirm parking to continue on foot.");
-            $("#turn").textContent = t(status);
+            $2("#turn").textContent = t(status);
             map.draw();
             return;
           }
@@ -7431,12 +9756,12 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         s.loc = p;
         showHelp("");
         if (from === "gps" && !statusReached) setStatus("GPS ±" + Math.round(coords.accuracy) + " m");
-        if (from === "gps" && heading && Number.isFinite(coords.heading)) map.heading(coords.heading);
+        if (!s.lock16 && from === "gps" && heading && Number.isFinite(coords.heading)) map.heading(coords.heading);
         map.draw();
         if (!s.dest || from !== "gps") return;
-        if (active && $("#tour")) closeTour();
+        if (active && $2("#tour")) closeTour();
         if (!active) {
-          if (statusReached || !leavingExit && (document.activeElement?.matches("textarea,#endpoint") || $("#issue")?.open || $("#tour"))) return;
+          if (statusReached || !leavingExit && (document.activeElement?.matches("textarea,#endpoint") || $2("#issue")?.open || $2("#tour"))) return;
           plan();
           if (requested && s.path) begin();
           else if ((first || leavingExit) && s.path) fitRoute();
@@ -7546,9 +9871,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       let fields = ["Large text", "High contrast", "Reduced motion", "Heading up", "Voice", "Avoid estimated junctions and approaches"];
       let states = [s.large, document.body.classList.contains("contrast"), s.reduced, heading, voice, strict];
       let check = (k, v) => '<label><input type="checkbox" ' + (v ? "checked" : "") + ">" + t(k) + "</label>";
-      $("#preferences").innerHTML = "<h2>" + t("Settings") + "</h2>" + fields.map((k, i) => check(k, states[i])).join("") + "<h3>" + t("Layers") + "</h3>" + layers.map((k) => check(k, !s.hidden.has(k))).join("") + "<h3>" + t("Photos") + '</h3><div class="gallery">' + Array.from({ length: 25 }, (_, i) => [11, 24].includes(i + 1) ? "" : photo(i + 1)).join("") + "</div><p>SIET · Tumakuru<br>" + t("Route includes estimates. Confirm access on site.") + "</p>" + (pack ? "" : '<a href="/admin.html">' + t("Admin") + "</a>");
+      $2("#preferences").innerHTML = "<h2>" + t("Settings") + "</h2>" + fields.map((k, i) => check(k, states[i])).join("") + "<h3>" + t("Layers") + "</h3>" + layers.map((k) => check(k, !s.hidden.has(k))).join("") + "<h3>" + t("Photos") + '</h3><div class="gallery">' + Array.from({ length: 25 }, (_, i) => [11, 24].includes(i + 1) ? "" : photo(i + 1)).join("") + "</div><p>SIET · Tumakuru<br>" + t("Route includes estimates. Confirm access on site.") + "</p>" + (pack ? "" : '<a href="/admin.html">' + t("Admin") + "</a>");
       if (!strictReady) {
-        const box = $("#preferences").querySelectorAll("input")[5];
+        const box = $2("#preferences").querySelectorAll("input")[5];
         box.disabled = true;
         box.setAttribute("aria-describedby", "surveyLimit");
         const reason = document.createElement("p");
@@ -7556,7 +9881,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         reason.textContent = t("Surveyed routes unavailable. At least two places need surveyed entrances.");
         box.closest("label").after(reason);
       }
-      $("#preferences").querySelectorAll("input").forEach((el, i) => el.onchange = () => {
+      $2("#preferences").querySelectorAll("input").forEach((el, i) => el.onchange = () => {
         let v = el.checked;
         if (i === 0) {
           s.large = v;
@@ -7591,12 +9916,12 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         remember();
         map.draw();
       });
-      $("#settings").showModal();
+      $2("#settings").showModal();
     }
     btn("opts", settings);
     document.querySelectorAll("[aria-label]").forEach((el) => el.dataset.label = el.getAttribute("aria-label"));
     btn("lang", () => {
-      let writing = $("#issue")?.open;
+      let writing = $2("#issue")?.open;
       closeTour();
       if (hi) {
         hi = false;
@@ -7605,14 +9930,14 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       refreshLanguage(writing);
     });
     function refreshLanguage(writing) {
-      $("#sheetToggle").textContent = t($("#tripContent").hidden ? "Route details" : "Minimise");
+      $2("#sheetToggle").textContent = t($2("#tripContent").hidden ? "Route details" : "Minimise");
       document.querySelectorAll("[data-label]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.label)));
-      $("#hint").textContent = t("Drag to orbit · Scroll to zoom");
-      $("#foot").textContent = t(twin?.ground ? "Aerial" : "Walk");
+      $2("#hint").textContent = t("Drag to orbit · Scroll to zoom");
+      $2("#foot").textContent = t(twin?.ground ? "Aerial" : "Walk");
       s.kn = kn;
       document.documentElement.lang = hi ? "hi" : kn ? "kn" : "en";
-      $("#tools").textContent = kn ? "ಸಾಧನ" : t("Tools");
-      $("#lang").textContent = hi ? "English" : kn ? "English" : "Kannada";
+      $2("#tools").textContent = kn ? "ಸಾಧನ" : t("Tools");
+      $2("#lang").textContent = hi ? "English" : kn ? "English" : "Kannada";
       document.querySelectorAll("[data-t]").forEach((el) => {
         var _a;
         (_a = el.dataset).t || (_a.t = el.textContent);
@@ -7624,8 +9949,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       if (s.dest) render();
       else list();
       if (writing) {
-        $(".deckTabs [data-section=actions]")?.click();
-        $("#issue").open = true;
+        $2(".deckTabs [data-section=actions]")?.click();
+        $2("#issue").open = true;
       }
       ;
       remember();
@@ -7636,7 +9961,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         e.preventDefault();
         s.browse?.();
       }
-      if (e.key === "Escape" && $("#tour")) {
+      if (e.key === "Escape" && $2("#tour")) {
         closeTour();
         fitRoute();
       }
@@ -7657,9 +9982,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     btn("endRoute", clearRoute);
     btn("reportMenu", () => {
       expandTrip(true);
-      const issue = $("#issue");
+      const issue = $2("#issue");
       if (issue) {
-        $(".deckTabs [data-section=actions]")?.click();
+        $2(".deckTabs [data-section=actions]")?.click();
         issue.open = true;
         issue.scrollIntoView({ block: "start" });
       }
@@ -7701,14 +10026,15 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       refreshPlaces();
     };
     q.onkeydown = (e) => {
-      if (e.key === "Enter") $("#hits .item")?.click();
+      if (e.key === "Enter") $2("#hits .item")?.click();
     };
     list();
     setStatus("Select a destination");
-    if (twin) new ResizeObserver(() => {
-      if (view3) twin.resize();
-    }).observe($("#viewport"));
     tools = campusTools({
+      manualPin: (p) => setPin(p, true),
+      loadScene,
+      minutes,
+      fitRoute,
       refreshPlaces,
       expandTrip,
       field,
@@ -7741,7 +10067,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       language: (lang) => {
         hi = lang === "hi";
         kn = lang === "kn";
-        refreshLanguage($("#issue")?.open);
+        refreshLanguage($2("#issue")?.open);
       },
       locate: () => {
         s.reveal?.();
@@ -7753,7 +10079,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         if (watch == null) track(true);
       },
       preview: () => {
-        if (s.path && $("#steps")) tour();
+        if (s.path && $2("#steps")) tour();
       },
       manual: openRoute,
       t,
@@ -7787,7 +10113,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         s.browse?.();
       },
       reset: () => {
-        $("#clear").click();
+        $2("#clear").click();
       },
       searchText: (text) => {
         s.reveal?.();
@@ -7810,7 +10136,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         map.draw();
         setStatus("Map updated · reload before continuing");
         main.innerHTML = '<p class="warn">New campus data is available. Reload the map to check for closures.</p><button class="primary" id="reloadNow">Reload map</button>';
-        $("#reloadNow").onclick = () => location.reload();
+        $2("#reloadNow").onclick = () => location.reload();
         document.body.classList.add("needsUpdate");
       },
       guest: () => {
@@ -7825,7 +10151,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     if (saved.hi === true) {
       hi = true;
       refreshLanguage(false);
-    } else if (saved.kn === true) $("#lang").click();
+    } else if (saved.kn === true) $2("#lang").click();
     monitor.attach(tools);
     translateInterface(() => hi ? "hi" : kn ? "kn" : "en", t);
     installAtlas(pack, s, t);

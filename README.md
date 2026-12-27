@@ -1,6 +1,8 @@
-# SIET Campus Atlas V15
+# SIET Campus Atlas V16
 
-[Open the live campus map](https://gnanun.github.io/siet-campus-atlas/) · [SIET-V15.html](html/SIET-V15.html) · [Earlier editions](html/) · [Source ZIP](https://github.com/gnanun/siet-campus-atlas/archive/refs/heads/main.zip) · [Build and deployment checks](https://github.com/gnanun/siet-campus-atlas/actions/workflows/standalone.yml)
+[Open the live campus map](https://gnanun.github.io/siet-campus-atlas/) · [SIET-V16.html](html/SIET-V16.html) · [Earlier editions](html/) · [Source ZIP](https://github.com/gnanun/siet-campus-atlas/archive/refs/heads/main.zip) · [Build and deployment checks](https://github.com/gnanun/siet-campus-atlas/actions/workflows/standalone.yml)
+
+The first dashboard visit in each tab shows a skippable ten-second welcome. Open **More → Campus workspace** for the V16 tools.
 
 Choose **Explore campus** on the Shridevi Group of Institutions dashboard. Choose a destination, then use live location or select a start such as Engineering Entrance. Use **More → Tools** for the tour, saved trips and Floor studio. All ten directory cards open previews. Their indoor guides are still in preparation.
 
@@ -20,7 +22,7 @@ Open the HTTPS site for phone GPS and offline installation. For a portable copy,
 | [tests](tests/) and [docs](docs/) | Unit, map, browser and integration checks, field notes and guides |
 | [html](html/) | Current and previous portable builds |
 
-See [V15 improvements](docs/V15.md), [V14 migration and QA](docs/V14.md), [V13](docs/V13.md), [V12](docs/V12.md), [V11](docs/V11.md) and [V10](docs/V10-features.md). Older documents can refer to paths from those releases.
+See [V16 features and limits](docs/V16.md), [V15 improvements](docs/V15.md), [V14 migration and QA](docs/V14.md), [V13](docs/V13.md), [V12](docs/V12.md), [V11](docs/V11.md) and [V10](docs/V10-features.md). Older documents can refer to paths from those releases.
 
 ## Build from Git
 

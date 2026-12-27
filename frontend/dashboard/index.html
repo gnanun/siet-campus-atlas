@@ -29,14 +29,15 @@
  <path d="M4 197H696 M60 196V77H260V45H440V77H640V197 M260 197V45M440 197V45M242 45H458L350 8Z M300 197V138H400V197 M322 197V138M378 197V138M48 77H260M440 77H652"/>
  <defs><pattern id="win13" width="38" height="41" patternUnits="userSpaceOnUse"><rect x="7" y="9" width="23" height="20" rx="2" fill="currentColor" opacity=".22"/></pattern></defs>
  <path fill="url(#win13)" stroke="none" d="M65 82h187v106H65zM448 82h190v106H448zM276 57h148v78H276z"/></svg>
- <img class="welcomeBrand" src="/shridevi.png" alt="Shridevi Education"><small>Welcome to</small><h1>Shridevi Group of Institutions</h1><div></div><span>Loading your campus…</span>
+ <img class="welcomeBrand" src="/shridevi.png" alt="Shridevi Education"><small>Welcome to</small><h1>Shridevi Group of Institutions</h1><div></div><span id="wait16">Loading your campus…</span><button id="skipWelcome">Skip intro →</button>
 </section>
 <section id="campusHome" tabindex="-1" hidden aria-label="Campus dashboard">
  <div class="homeWrap">
-  <div class="brandRow"><img class="crest" src="/emblem.png" alt=""><div><b>Shridevi</b><small>Group of Institutions</small></div><span class="edition">Campus Atlas</span></div>
+  <div class="brandRow"><img class="crest" src="/emblem.png" alt=""><div><b>Shridevi</b><small>Group of Institutions</small></div><div id="homeControls"></div></div>
   <section class="hero13"><img id="heroPhoto" src="{{entrance}}" alt="Main entrance of Shridevi Institute of Engineering and Technology" width="1120" height="525" fetchpriority="high"><div><small>TUMAKURU &nbsp; / &nbsp; CAMPUS ATLAS</small>
    <h1>Welcome to <br>Shridevi</h1><p>28 places across one campus.</p><button id="exploreCampus">Explore campus <span>↗</span></button></div>
   </section>
+  <div id="homeDiscover"></div>
   <div class="directoryRow"><h2>Campus directory</h2><span>Building guides</span></div>
   <div id="schools"></div>
   <!-- footer -->
@@ -45,7 +46,7 @@
 
 <!-- dialogs -->
 <!-- campus -->
-<script src="/scene.js"></script>
+<dialog id="atlas16" aria-labelledby="atlasTitle"></dialog><div id="toast16" role="status" hidden></div>
 <script type="module" src="app.mjs"></script>
 </body>
 </html>

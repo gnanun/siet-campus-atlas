@@ -1,3 +1,4 @@
+import {accents} from './effects16.js'
 import {environment13} from './atmosphere.js'
 import {effects,traveller} from './environment.js'
 import {motionLayer} from './motion.js'
@@ -6,8 +7,7 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 
 
-import QR from '../../../frontend/components/QRCode/index.js'
-window.AtlasQR=QR
+
 window.startCampus=function(data,state,select,photoURL,geometry){
  const {center,edges,inside,dist,accessNetwork,snap,clearLine,canWalk}=geometry
  const perimeter=data.places.find(p=>p.kind==='boundary')
@@ -26,7 +26,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
  // Horizon haze and high cloud, entirely local.
  const road=[],lamps=[],glow={value:0}
- let water,drone=false,owner=null,avatar=0,stride=0,arrival=0,focusPoint,solarTick=0
+ let fullOrbit=false,water,drone=false,owner=null,avatar=0,stride=0,arrival=0,focusPoint,solarTick=0
  const person=traveller(scene)
  const sky=new T.Mesh(new T.SphereGeometry(2100,36,18),new T.ShaderMaterial({
   uniforms:{drift:{value:0}},side:T.BackSide,depthWrite:false,
@@ -190,6 +190,16 @@ window.startCampus=function(data,state,select,photoURL,geometry){
    ctx.fillStyle=i%2?'rgba(0,0,0,.085)':'rgba(255,255,255,.11)'
    ctx.fillRect(rand()*256,rand()*256,1+rand()*2,1+rand()*2)
   }
+  if(seedColor==='#789554'){
+   for(let i=0;i<8000;i++){
+    const x=i*97.8%256,y=(i*i*1.71)%256
+    ctx.strokeStyle=i%3?'#334f1926':'#d4ec8844';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.sin(i)*2,y-4);ctx.stroke()
+   }
+  }
+  if(seedColor==='#f1ede5'){
+   ctx.strokeStyle='#73655338'
+   for(let y=0;y<256;y+=32)for(let x=y%64?-32:0;x<256;x+=64)ctx.strokeRect(x,y,64,32)
+  }
   if(pavers){
    for(let y=0;y<256;y+=16)for(let x=(y%32?-16:0);x<256;x+=32){
     ctx.fillStyle=rand()>.5?'#8a432326':'#fff3dd2b';ctx.fillRect(x,y,32,16)
@@ -271,7 +281,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
   ring.rotation.x=Math.PI/2;ring.position.copy(pt(1.92,.79));group('fountain').add(ring)
  }
  }
- const tag=document.createElement('button');tag.className='placeTag';tag.onclick=()=>select(p);view.append(tag);tags.push({p,tag,point:vec([x,z],p.kind==='building'?15:p.kind==='gate'?12:2)})
+ const tag=document.createElement('button');tag.className='placeTag';tag.onclick=()=>state.scene16?.info?state.info16(p):select(p);view.append(tag);tags.push({p,tag,point:vec([x,z],p.kind==='building'?15:p.kind==='gate'?12:2)})
  }
  // Merged paving has true cutouts around buildings, playing fields and the fountain.
  for(let [kind,parts] of Object.entries(data.surfaces||{})){
@@ -359,10 +369,12 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  }
  // Painted crossing approaching the engineering court, following the road tangent.
 
+ const crossings=[]
  for(let q of [[522,264],[641,242],[718,217],[601,137]]){
   let {point:[x,z],e:[a,b]}=snap(q,network.base)
   let r=-Math.atan2(b[1]-a[1],b[0]-a[0])
-  for(let i=-14;i<=14;i++){
+  crossings.push([x,z,r])
+  for(let i=-14;i<=14;i++){ 
    let u=x+Math.sin(r)*i*.82,v=z+Math.cos(r)*i*.82
    if([-1.6,0,1.6].every(t=>paved([u+t*Math.cos(r),v-t*Math.sin(r)])))box('road',0xebe7d7,u,.109,v,3.15,.018,.44,r)
   }
@@ -392,7 +404,10 @@ window.startCampus=function(data,state,select,photoURL,geometry){
    vec3 r=reflect(normalize(worldP-cameraPosition),normalize(faceN));
    float h=smoothstep(-.17,.32,r.y);
    float band=sin(r.x*21.+r.z*6.)*.035;
+   float edge=pow(1.-abs(dot(normalize(worldP-cameraPosition),normalize(faceN))),4.);
+   float haze=smoothstep(.6,1.,sin(11.*r.x+sin(6.*r.z))*cos(18.*r.y));
    diffuseColor.rgb*=.49+.92*h+band;
+   diffuseColor.rgb+=vec3(.21,.28,.32)*(edge+.35*haze*h)*(1.-afterDark);
    diffuseColor.rgb+=vec3(.08,.135,.19)*smoothstep(.08,.5,r.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.66,.28),afterDark*step(.15,fract(sin(dot(floor(worldP/3.),vec3(12.3,23.3,31.1)))*4523.)));`)
  }
  const preRoofSeed=seed
@@ -781,6 +796,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  }
  }
  const animate=motionLayer({scene,groups,data,state,network,paved,dist,vec,unit,arcs,canopies:[foliageMat,leafMat]})
+ const accents16=accents({T,group,scene,data,state,vec,center,crossings,perimeter})
  const sky13=environment13({scene,state,cam,groups,road,lawn,leafMat,foliageMat,blocks,vec,network:{base:network.base,data}})
  let bench=null,detailQueue=[],progressive=false
  const climate=effects({groups,scene,cam,sky,hemi,sun,gpu,state,lamps,water,road,glow,network:{base:network.base,data}})
@@ -805,7 +821,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
   scene.fog.color.setHex(state.night?0x14233a:warm?0xf6bea3:0xe2eef5)
   hemi.color.setHex(state.night?0x93b9ff:warm?0xffdaca:0xf1f7ff)
   const o=state.v12||{}
-  const style=[o.opacity,o.soloId,o.cut,o.isolate,o.cutAt,preset,state.night,state.noRoof,state.fade&&!!state.path].join()
+  const style=[o.opacity,o.soloId,o.cut,o.isolate,o.cutAt,preset,state.night,state.noRoof,(state.fade||state.scene16?.clear)&&!!state.path].join()
   if(style!==lastStyle){
    lastStyle=style;gpu.shadowMap.needsUpdate=true
    slice.constant=o.cutAt||7
@@ -819,7 +835,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
      obj.count=n;obj.instanceMatrix.needsUpdate=true;obj.instanceColor.needsUpdate=true;obj.computeBoundingSphere()
     }
     if(id!=null)obj.visible=!o.isolate||id===o.soloId
-    ghost.opacity=state.fade&&state.path ? .2 : (o.opacity||100)/100
+    ghost.opacity=(state.fade||state.scene16?.clear)&&state.path ? .2 : (o.opacity||100)/100
     ghost.clippingPlanes=o.cut?[slice]:null
     obj.material=ghost.opacity<1||o.cut?ghost:opaque
    }
@@ -858,6 +874,9 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  const outline=new T.MeshBasicMaterial({color:0xffffff})
  function sync(){
  const o=state.v13||{}
+ routes.position.y=state.scene16?.raised?3:0
+ blue.color.set(({blue:'#005dbf',purple:'#7529af',mono:'#111111'})[state.colors16]||'#0669ff')
+ motor.color.set(({blue:'#be4700',purple:'#b78400',mono:'#333333'})[state.colors16]||'#923cff')
  const fov=+o.fov||47
  if(fov!==cam.fov){cam.fov=fov;cam.updateProjectionMatrix()}
  if(progressive!==!!o.progressive){
@@ -919,7 +938,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  orbit.addEventListener('start',()=>{flight=null;panStart=arrival=0})
  function resize(){
  if(!canvas.clientWidth)return
- gpu.setPixelRatio(Math.min(quality,state.v13?.quality||1)*(software?Math.min(1,900/canvas.clientWidth):Math.min(1.5,devicePixelRatio)))
+ gpu.setPixelRatio((Number(state.scene16?.quality)||Math.min(quality,state.v13?.quality||1))*(software?Math.min(1,900/canvas.clientWidth):Math.min(1.5,devicePixelRatio)))
  gpu.setSize(canvas.clientWidth,canvas.clientHeight,false)
  cam.aspect=canvas.clientWidth/canvas.clientHeight;cam.updateProjectionMatrix();dirty=true
  }
@@ -1040,7 +1059,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  for(let {p,tag,point} of tags.slice().sort((a,b)=>priority(b.p)-priority(a.p))){
  let v=point.clone().project(cam),x=(v.x+1)*canvas.clientWidth/2,y=(1-v.y)*canvas.clientHeight/2
  if(state.v12?.isolate&&p.id!==state.v12.soloId||state.hidden.has('labels')||!group(p.kind).visible||ground||v.z>=1||v.z<0||x<16||x>canvas.clientWidth-16||y<12||y>canvas.clientHeight-25){tag.hidden=true;continue}
- let text=state.name(p),width=text.length*(state.kn?6:innerWidth<600?3.85:4.2)+(innerWidth<600?12:15)
+ let text=state.name(p)+(state.scene16?.distances?' · '+Math.round(dist(state.position||data.openings.find(o=>o.official).center,center(p)))+' m':''),width=text.length*(state.kn?6:innerWidth<600?3.85:4.2)+(innerWidth<600?12:15)
  if(p.kind==='gate'||(p===state.dest&&state.path))x=Math.max(width+2,Math.min(x,canvas.clientWidth-width-68))
  tag.hidden=(x+width>canvas.clientWidth-57&&y<(innerWidth<760?374:385))||x<width||x+width>canvas.clientWidth||boxes.some(([a,b,w])=>Math.abs(y-b)<(innerWidth<760?36:29)&&Math.abs(x-a)<w+width)
  if(tag.hidden)continue
@@ -1060,9 +1079,9 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  }
  
  if(arrival){
-  const f=Math.min(1,(time-arrival)/4300)
-  const a=.78-1.65*f
-  orbit.target.copy(focusPoint);cam.position.copy(focusPoint).add(new V(87*Math.sin(a),54-20*f,87*Math.cos(a)))
+  const f=Math.min(1,(time-arrival)/(fullOrbit?13000:4300))
+  const a=.78-(fullOrbit?2*Math.PI:1.65)*f
+  orbit.target.copy(focusPoint);cam.position.copy(focusPoint).add(new V(87*Math.sin(a),fullOrbit?48:54-20*f,87*Math.cos(a)))
   orbit.update();dirty=true;if(f===1)arrival=0
  }
  if(panStart){
@@ -1075,7 +1094,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  if(time-lastAnim>(software?170:45)){
   lastAnim=time
   const move=!state.eco&&!state.reduced&&state.motion!==false
-  if(move||dirty||time-solarTick>30000){animate(time/1000,move);sky13(time/1000,move);climate(time/1000,move);dirty=true;solarTick=time}
+  if(move||dirty||time-solarTick>30000){animate(time/1000,move);sky13(time/1000,move);climate(time/1000,move);accents16(time/1000,move);sky.material.uniforms.drift.value=move&&state.scene16?.sky!==false?time*.000024:0;dirty=true;solarTick=time}
  }
  if(flight){
  let t=Math.min(1,(time-flight.start)/760),u=t*t*t*(10+t*(-15+6*t))
@@ -1160,6 +1179,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  yaw=Math.atan2(a[0]-b[0],a[1]-b[1]);pitch=.08;look()
  }
  function lens(id,p){
+  fullOrbit=id===6;if(fullOrbit)id=5
   avatar=arrival=panStart=0;flight=null;keys.clear()
   if(id<3){enter(p);avatar=id;return}
   const t=vec(center(p),4)
@@ -1186,5 +1206,9 @@ window.startCampus=function(data,state,select,photoURL,geometry){
   cam.position.copy(orbit.target).add(arm.setFromSpherical(target));orbit.update();dirty=true
  }
  function benchmark(done){bench={start:performance.now(),frames:0,done};dirty=true}
- return {benchmark,speedTilt,lens,bookmark,recall,snapshot,flyover,pose,restore,follow,sync,resize,home:()=>home(),fit,rotate,heading(h){rotate(null);rotate(-h*Math.PI/180)},zoom(k){if(ground)step(k>1?1:-1,0);else{flight=null;cam.position.sub(orbit.target).divideScalar(k).add(orbit.target);orbit.update()}},get angle(){return ground?yaw:orbit.getAzimuthalAngle()},get ground(){return ground}}
+ return {still16(){gpu.render(scene,cam);return canvas.toDataURL('image/jpeg',.87)},frame16(p,k){
+  const t=vec(center(p),4)
+  arrival=panStart=0;drone=false
+  fly(t,t.clone().add(new V(...[[56,34,79],[0,155,1],[-74,19,-58]][k])),state.reduced)
+ },benchmark,speedTilt,lens,bookmark,recall,snapshot,flyover,pose,restore,follow,sync,resize,home:()=>home(),fit,rotate,heading(h){rotate(null);rotate(-h*Math.PI/180)},zoom(k){if(ground)step(k>1?1:-1,0);else{flight=null;cam.position.sub(orbit.target).divideScalar(k).add(orbit.target);orbit.update()}},get angle(){return ground?yaw:orbit.getAzimuthalAngle()},get ground(){return ground}}
 }

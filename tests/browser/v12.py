@@ -15,7 +15,7 @@ with sync_playwright() as engine:
   p.on('console',lambda e:errors.append(e.text[:300]) if e.type=='error' and 'WebGL context' not in e.text else None)
   p.add_init_script('''Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok){window.testPosition=ok;return 5},clearWatch(){}}})
   window.emitFix=(x,ago)=>testPosition({coords:{latitude:13.378-200/110635,longitude:77.092+x/108320,accuracy:4},timestamp:Date.now()-ago})''')
-  p.goto(url);p.click('#exploreCampus');p.wait_for_selector('[data-id]',state='attached')
+  p.goto(url);p.evaluate("document.getElementById('skipWelcome')?.click()");p.click('#exploreCampus');p.wait_for_selector('[data-id]',state='attached')
   return p
  b=browser(False);p=setup(b,390)
  def click(q):p.locator(q).first.evaluate('x=>x.click()')
@@ -97,7 +97,7 @@ with sync_playwright() as engine:
   assert p.input_value('#block')=='8' and p.input_value('#nodeA')=='0'
  def visuals():
   global p
-  p=setup(g,1280);p.wait_for_selector('body.virtual .placeTag:not([hidden])',timeout=45000)
+  p=setup(g,1280);p.set_default_timeout(55000);p.wait_for_selector('body.virtual .placeTag:not([hidden])',timeout=45000)
   tab('explore');p.check('#rain');p.check('#solar');p.check('#cut');p.check('#isolate');do('visual12')
   p.wait_for_timeout(450);tab('explore');do('saveView');do('loadView:0')
   for i in [1,2,0,3,4,5]:

@@ -1,7 +1,7 @@
 name: Test, sync and publish SIET Campus Atlas
 on:
   push:
-    branches: [main, v15-validation]
+    branches: [main, v16-validation]
   workflow_dispatch:
 
 permissions: {}
@@ -14,7 +14,7 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -32,6 +32,7 @@ jobs:
           node tests/unit/animation.mjs
           node tests/unit/v12.mjs
           node tests/unit/v13.mjs
+          node tests/unit/v16.mjs
           python tests/integration/upgrade.py
           python tests/integration/ops.py
       - name: Build and verify the standalone pages
@@ -51,7 +52,7 @@ jobs:
           python -m pip install -q playwright
           export CHROME="$(which google-chrome)"
           failed=0
-          for suite in v15 v13 v12 v10 local-gps v11 gps-switch recovery field-replay indoor2d indoor3d permissions controls stationary directory cache context print-qr; do
+          for suite in v16 v15 v13 v12 v10 local-gps v11 gps-switch recovery field-replay indoor2d indoor3d permissions controls stationary directory cache context print-qr; do
             echo "Testing $suite"
             python -u "tests/browser/$suite.py" index.html || failed=1
           done

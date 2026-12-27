@@ -29,7 +29,7 @@ with TemporaryDirectory() as tmp,sync_playwright() as w:
    tiles.append(r.request.url)
    r.fulfill(path='assets/icons/192.png',content_type='image/png')
   p.route('https://tile.openstreetmap.org/**',tile)
-  p.reload();p.click('#exploreCampus');p.wait_for_selector('body.virtual .placeTag:not([hidden])')
+  p.reload();p.evaluate("document.getElementById('skipWelcome')?.click()");p.click('#exploreCampus');p.wait_for_selector('body.virtual .placeTag:not([hidden])')
   p.click('#findPlace');p.click('[data-id="8"]');p.select_option('#from','32')
   if p.is_visible('.deckTabs'):p.click('.deckTabs [data-section=actions]')
   p.locator('main details:not(#issue) summary').click();assert not tiles

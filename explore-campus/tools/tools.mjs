@@ -1,3 +1,4 @@
+import {atlas16} from './atlas16.mjs'
 import {portal} from '../../frontend/dashboard/portal.mjs'
 import {nextTools} from './next.mjs'
 import {addSuite} from './suite.mjs'
@@ -47,7 +48,7 @@ export function campusTools(api){
  function open(tab='home'){
  s.dismiss?.();hub.classList.toggle('library',tab==='home')
  cleanupNow()
- hub.innerHTML='<div class="hubTop">'+(tab==='home'?'<small>SIET &nbsp; / &nbsp; V14</small>':btn('back','‹ '+L('Tools','ಸಾಧನ','साधन')))+btn('close','×','dismiss')+'</div><h2>'+(tab==='home'?L('Campus tools','ಪರಿಸರ ಸಾಧನಗಳು','परिसर साधन'):title(tab))+'</h2><div id="content"></div><output role="status" id="toolStatus"></output>'
+ hub.innerHTML='<div class="hubTop">'+(tab==='home'?'<small>SIET &nbsp; / &nbsp; V16</small>':btn('back','‹ '+L('Tools','ಸಾಧನ','साधन')))+btn('close','×','dismiss')+'</div><h2>'+(tab==='home'?L('Campus tools','ಪರಿಸರ ಸಾಧನಗಳು','परिसर साधन'):title(tab))+'</h2><div id="content"></div><output role="status" id="toolStatus"></output>'
  if(!hub.open)hub.showModal()
  hub.scrollTop=0
  hub.setAttribute('aria-label',hub.querySelector('h2').textContent)
@@ -314,7 +315,7 @@ export function campusTools(api){
  '<h3>Add to schedule</h3>'+sel('kind',['Class','Exam','Event'].map(x=>[x,x]),'Class')+field('subject','Title')+field('when','Local date and time','','datetime-local')+picker('venue',target().id,'Venue')+field('duration','Duration in minutes',60,'number')+'<label><input id="repeat" type="checkbox"> Repeat weekly</label>'+btn('addEvent','Save to timetable','primary')
  }
  actions.profile=()=>{user.profile=$('#nickname').value.trim();save();open('student')}
- actions.guest=()=>{if(share)throw Error('Stop location sharing first');connection=null;guest=!guest;user=guest?fresh():read();suite.clear();next.clear();group=[];$('#legBar')?.remove();api.guest();apply();open('student')}
+ actions.guest=()=>{if(share)throw Error('Stop location sharing first');connection=null;guest=!guest;user=guest?fresh():read();suite.clear();next.clear();group=[];$('#legBar')?.remove();api.guest();apply();s.refresh16?.();open('student')}
  actions.addEvent=()=>{
  let date=$('#when').value,title=$('#subject').value.trim(),d=new Date(date)
  if(!title||!Number.isFinite(+d))throw Error('Enter a title and valid time')
@@ -455,7 +456,7 @@ export function campusTools(api){
  }
  }
  function launch(){
- apply();portal(ctx);hash().catch(()=>{});addEventListener('hashchange',()=>hash().catch(()=>{}))
+ apply();portal(ctx);atlas16(ctx);hash().catch(()=>{});addEventListener('hashchange',()=>hash().catch(()=>{}))
  if(!hosted)return
  const rev=$('#revision')
  let seen=false

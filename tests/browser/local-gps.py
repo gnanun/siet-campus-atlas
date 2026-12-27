@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as w:
    else: raise AssertionError('Unexpected file served')
    c=b.new_context(permissions=[],viewport=dict(width=390,height=844),reduced_motion='reduce')
    p=c.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
-   p.goto(url);p.click('#exploreCampus');p.wait_for_selector('[data-id]',state='attached')
+   p.goto(url);p.evaluate("document.getElementById('skipWelcome')?.click()");p.click('#exploreCampus');p.wait_for_selector('[data-id]',state='attached')
    assert p.evaluate('isSecureContext')
    (p.is_visible('#query') or p.click('#findPlace'));p.click('[data-id="8"]')
    expect(p.locator('#status')).to_contain_text('denied')
