@@ -189,9 +189,25 @@ body.needsUpdate #revision{font-weight:bold}
 body.focusNav>aside,body.focusNav>header,body.focusNav>footer{display:none}
 #hub #inside12{height:auto;width:100%}
 @media(max-width:760px){
- body.thumb nav{bottom:calc(38dvh + 10px);top:auto;display:flex;max-width:96vw;overflow:auto;right:2vw}
+ body.thumb nav{bottom:calc(40dvh + 7px);top:auto;display:flex;flex-wrap:nowrap;max-width:96vw;overflow:auto;right:2vw}
  body.thumb nav button{min-width:43px}
  body.thumb.focusNav nav{bottom:16dvh}
  #tripAlert{bottom:auto;top:18dvh;font-size:12px;max-width:68vw}
 }
 
+
+body.focusNav #viewport{inset:0;border-radius:0}
+body.focusNav #turn{left:50%;transform:translateX(-50%);top:10px;max-width:70vw}
+body.focusNav #tripAlert{bottom:72px;top:auto}
+body.thumb:not(.focusNav) footer{display:none}
+@media(max-width:760px){
+ body.thumb:not(.focusNav) #viewport{bottom:calc(40dvh + 58px)}
+ body.thumb:not(.focusNav) nav{left:2vw;justify-content:safe center;max-height:52px}
+ body.thumb.focusNav nav{bottom:132px}
+ body.focusNav #pad,body.focusNav #worldtools{bottom:65px}
+}
+
+@keyframes atlasRainfall{to{background-position:-24px 110px}}
+@media(prefers-reduced-motion:no-preference){
+ body.virtual.atlasRain #viewport::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(104deg,transparent 0 42%,#c5efff44 43% 45%,transparent 46%);background-size:27px 110px;animation:atlasRainfall .5s linear infinite;opacity:.38}
+}

@@ -1,6 +1,5 @@
 import {routeFactors,routeGPX,diagramPDF,vaultPrefix} from './field.mjs'
-import {edges,dist,gps,journey,length,center,approach} from './route.mjs'
-import {along} from './walk.mjs'
+import {edges,dist,journey,center} from './route.mjs'
 import {lifeDesk} from './life.mjs'
 import {profileDesk} from './profile.mjs'
 
@@ -30,7 +29,7 @@ export function addSuite(ctx){
  const tiles=()=>Object.keys(names).filter(k=>!settings().tiles||settings().tiles.includes(k)).map(k=>btn(k,names[k][state().kn?1:state().hi?2:0])).join('')
  const home=()=>'<section class="newDesk"><div class="stack"><strong>V12</strong>'+btn('identity','Customise')+'</div><div class="deskTiles">'+tiles()+'</div></section>'
  const baseClosed=[...data.closed]
- let battery,deadline,mini,animation,latest='',issue='',lastAlert='',priorNight
+ let battery,deadline,mini,animation,lastAlert=''
  function update(){
   const opts=settings()
   s.v12=opts
@@ -38,6 +37,7 @@ export function addSuite(ctx){
   document.body.dataset.vision=['orange','purple'].includes(opts.vision)?opts.vision:''
   document.body.classList.toggle('thumb',!!opts.thumb)
   s.eco=!!user().prefs.eco||!!(opts.autoBattery&&battery&&!battery.charging&&battery.level<.2)
+  document.body.classList.toggle("atlasRain",!!opts.rain&&!s.reduced&&!s.eco)
   const now=Date.now()
   const roads=(opts.avoid||[]).filter(x=>!x.until||x.until>now)
   data.closed=[...new Set([...baseClosed,...roads.map(x=>x.id)])]
@@ -46,7 +46,6 @@ export function addSuite(ctx){
   if(expires)deadline=setTimeout(()=>{update();map.draw()},Math.min(2147483647,expires-now+50))
  }
  function store(){save();apply();update();map.draw()}
- function warn(msg){issue=msg;notice(msg)}
  navigator.getBattery?.().then(b=>{battery=b;for(const k of ['levelchange','chargingchange'])b.addEventListener(k,()=>{update();map.draw()});update()}).catch(()=>{})
  const events=[]
  function diagnostic(e){events.unshift([new Date().toISOString(),String(e?.name||'Error').slice(0,60),Number(e?.lineno)||0]);events.length=Math.min(events.length,24)}
@@ -74,7 +73,7 @@ export function addSuite(ctx){
  setInterval(()=>{
   if(document.hidden)return
   geo.predict(Date.now());live()
-  if(!state().view3&&(s.v12?.predict||s.v12?.arrows&&s.path&&!s.eco&&!s.reduced))map.draw()
+  if(!state().view3&&((s.v12?.predict&&s.loc)||s.v12?.arrows&&s.path&&!s.eco&&!s.reduced))map.draw()
  },350)
  pages.navigator=c=>{
   const o=settings()
@@ -113,9 +112,9 @@ export function addSuite(ctx){
   if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{})
   if(!$('navExit')){
    const exit=document.createElement('button');exit.textContent='Exit focus';exit.id='navExit';document.body.append(exit)
-   exit.onclick=()=>{document.body.classList.remove('focusNav');exit.remove();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});map.draw()}
+   exit.onclick=()=>{document.body.classList.remove('focusNav');exit.remove();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});api.twin()?.resize();map.draw()}
   }
-  map.draw()
+  api.twin()?.resize();map.draw()
  }
  actions.miniNav=async()=>{
   if(!window.documentPictureInPicture)return notice('This browser does not support floating windows. Try Focus map.')
@@ -124,9 +123,9 @@ export function addSuite(ctx){
  }
  pages.explore=c=>{
   const o=settings()
-  c.innerHTML=note('Explore with the movement pad or WASD. Tap a simulated walker to make them wave. A section cut shows the model shell only.')+
+  c.innerHTML=note('Use the movement pad or WASD. In Drone, Q and E adjust altitude. Tap a simulated walker to make them wave. A section cut shows the model shell only.')+
     '<div class="deskTiles">'+['Walk','Third person','Bicycle','Drone','Bird’s eye','Arrival'].map((l,i)=>btn('lens:'+i,l)).join('')+'</div>'+
-    picker('building12',s.dest?.kind==='building'?s.dest.id:8,'Building',places.filter(p=>p.kind==='building'))+
+    picker('building12',s.dest?.kind==='building'?s.dest.id:o.soloId||8,'Building',places.filter(p=>p.kind==='building'))+
     check('isolate','Isolate building',o.isolate)+check('cut','Horizontal section',o.cut)+
     '<label>Section height · metres<input id="cutAt" type="range" min="1" max="17" value="'+(+o.cutAt||7)+'"></label>'+
     '<label>Building opacity<input id="opacity" type="range" min="10" max="100" value="'+(+o.opacity||100)+'"></label>'+
@@ -160,11 +159,22 @@ export function addSuite(ctx){
    const nearest=places.slice().sort((m,n)=>dist(center(m),mid)-dist(center(n),mid))[0]
    return '#'+(i+1)+' · '+name(nearest)+' · '+Math.round(dist(a,b))+' m'
   }
-  c.innerHTML=note('Personal detours affect new routes on this device. Select a segment to highlight it.')+diagram+
+  c.innerHTML=note('Personal detours affect new routes on this device. Choose a segment to highlight it.')+diagram+
    sel('segment',network.map((_,i)=>[i,label(i)]).filter(([i])=>!baseClosed.includes(i)),0)+sel('duration12',[[0,'Until removed'],[30,'30 minutes'],[120,'2 hours'],[1440,'One day']],0)+
    btn('block12','Avoid segment','primary')+blocked.map(x=>btn('allow12:'+x.id,label(x.id)+' · Reopen')).join('')
   const paint=()=>schematic($('scheme'),[network[+$('segment').value]])
   $('segment').onchange=paint;paint()
+  $('scheme').onclick=e=>{
+   const r=e.target.getBoundingClientRect(),p=[(e.clientX-r.left)*890/r.width,(e.clientY-r.top)*530/r.height]
+   let best=Infinity,selected
+   network.forEach(([[x,y],[a,b]],i)=>{
+    if(baseClosed.includes(i))return
+    const dx=a-x,dy=b-y,t=Math.min(1,Math.max(0,((p[0]-x)*dx+(p[1]-y)*dy)/(dx*dx+dy*dy)))
+    const d=Math.hypot(p[0]-x-t*dx,p[1]-y-t*dy)
+    if(d<best){best=d;selected=i}
+   })
+   if(best<35){$('segment').value=selected;paint()}
+  }
  }
  const roadsChange=()=>{
   if(state().active)throw Error('Stop guidance before changing roads.')

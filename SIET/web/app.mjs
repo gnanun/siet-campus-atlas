@@ -492,7 +492,7 @@ function showHelp(code){
  text.push(msg('Open the campus page directly in a browser. If still blocked, the site owner must allow geolocation.','ನಕ್ಷೆಯನ್ನು ನೇರವಾಗಿ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ತೆರೆಯಿರಿ. ಇನ್ನೂ ಸಮಸ್ಯೆ ಇದ್ದರೆ ಸೈಟ್ ನಿರ್ವಾಹಕರು ಸ್ಥಳಕ್ಕೆ ಅನುಮತಿ ನೀಡಬೇಕು.'))
  }
  if(code==='insecure'||(['denied','unavailable'].includes(code)&&localFile)){
- text.push(localFile?msg('This is a local file. If no prompt appears, open the HTTPS version or run it on localhost on this device.','ಇದು ಸ್ಥಳೀಯ ಫೈಲ್. ಅನುಮತಿ ಕೇಳದಿದ್ದರೆ HTTPS ಅಥವಾ ಈ ಸಾಧನದ localhost ಬಳಸಿ.'):msg('Open V11 over HTTPS or localhost on this device. A plain HTTP link to another computer cannot request location.','ಈ ಸಾಧನದಲ್ಲಿ HTTPS ಅಥವಾ localhost ಬಳಸಿ. ಬೇರೆ ಕಂಪ್ಯೂಟರಿನ HTTP ವಿಳಾಸದಲ್ಲಿ ಸ್ಥಳ ಸಿಗುವುದಿಲ್ಲ.'))
+ text.push(localFile?msg('This is a local file. If no prompt appears, open the HTTPS version or run it on localhost on this device.','ಇದು ಸ್ಥಳೀಯ ಫೈಲ್. ಅನುಮತಿ ಕೇಳದಿದ್ದರೆ HTTPS ಅಥವಾ ಈ ಸಾಧನದ localhost ಬಳಸಿ.'):msg('Open V12 over HTTPS or localhost on this device. A plain HTTP link to another computer cannot request location.','ಈ ಸಾಧನದಲ್ಲಿ HTTPS ಅಥವಾ localhost ಬಳಸಿ. ಬೇರೆ ಕಂಪ್ಯೂಟರಿನ HTTP ವಿಳಾಸದಲ್ಲಿ ಸ್ಥಳ ಸಿಗುವುದಿಲ್ಲ.'))
  }
  if(['denied','unavailable','timeout','weak','stale'].includes(code)){
  if(android)text.push(msg('Turn on Location. In Android, allow your browser to use precise location while using the app.','ಸ್ಥಳ ಆನ್ ಮಾಡಿ. ಆ್ಯಪ್ ಬಳಸುವಾಗ ಬ್ರೌಸರ್‌ಗೆ ನಿಖರ ಸ್ಥಳದ ಅನುಮತಿ ನೀಡಿ.'))
@@ -656,7 +656,7 @@ function settings(){
  let v=el.checked
  if(i===0){s.large=v;document.body.classList.toggle('large',v)}
  if(i===1)document.body.classList.toggle('contrast',v)
- if(i===2)s.reduced=v
+ if(i===2){s.reduced=v;tools.suite.update()}
  if(i===3){heading=v;if(!v)map.rotate(null)}
  if(i===4){voice=v;if(!v)window.speechSynthesis?.cancel();else if(active){last='';steps()}}
  if(i===5){strict=v&&strictReady;index=0;if(s.dest){plan();if(s.path)fitRoute()}}

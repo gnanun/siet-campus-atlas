@@ -1,6 +1,6 @@
 # SIET Campus Atlas
 
-Interactive 2D and 3D campus guide for SIET, Tumakuru. V11 builds on the V10 field-test release. Its outdoor routing network covers 28 public destinations and the Engineering and Medical entrances.
+Interactive 2D and 3D campus guide for SIET, Tumakuru. V12 builds on the V11 field-test release. Its outdoor routing network covers 28 public destinations and the Engineering and Medical entrances.
 
 ## Live campus guide
 
@@ -10,13 +10,17 @@ The [publishing workflow](https://github.com/gnanun/siet-campus-atlas/actions/wo
 
 The full repository and its history are public. The live page includes the photos and campus map. It does not run the Node server, staff dashboard or shared data services. Use the direct link in a browser and allow location when prompted. When an update is ready, finish your trip before reloading.
 
+## V12
+
+[Explore the 100 V12 additions and test coverage](SIET/docs/V12.md). Open **Tools** for the new shortcuts. Choose **Customise** to edit the dashboard. Use **Compare routes** for estimated alternatives, **Floor studio** to work with a building diagram and **Study planner** to plan around classes. GPS predictions are visual estimates only.
+
 ## V11
 
 [Explore all 60 V11 features, testing and limits](SIET/docs/V11.md). Open **Tools** to plan a walk, preview the 3D campus, work on floor plans or check GPS quality. Floor plans start empty unless you have saved or imported one. Traffic is simulated. All 30 outdoor approaches remain estimates.
 
 ## Get the current build
 
-- [SIET-V11.html](html/SIET-V11.html) or [all versioned standalone pages](html/). Select **Download raw file** on the file page.
+- [SIET-V12.html](html/SIET-V12.html) or [all versioned standalone pages](html/). Select **Download raw file** on the file page.
 - [Complete source ZIP from main](https://github.com/gnanun/siet-campus-atlas/archive/refs/heads/main.zip). GitHub packages the current branch, including the HTML archive.
 - [Build status](https://github.com/gnanun/siet-campus-atlas/actions/workflows/standalone.yml). After a direct push, wait for the green check before downloading. A failed build leaves the last generated pages in place.
 
@@ -45,6 +49,7 @@ npm test
 node tests/indoor-graph.mjs
 node tests/v11.mjs
 node tests/animation.mjs
+node tests/v12.mjs
 cd ..
 node scripts/sync.mjs
 node scripts/sync.mjs --check

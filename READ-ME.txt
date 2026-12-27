@@ -1,4 +1,4 @@
-SIET Campus Atlas V11 | Field-test build | 27 December 2026
+SIET Campus Atlas V12 | Field-test build | 27 December 2026
 
 Open https://gnanun.github.io/siet-campus-atlas/ for GPS, installation and offline caching.
 Extract all files first if you downloaded the source archive.
@@ -9,7 +9,7 @@ For routes without GPS, select a destination and change From to either main gate
 Use Tools > Floor studio to draw or import a real building diagram.
 Print campus location cards from SIET/docs/SIET-QR-Sheet.html.
 The full Node server, Android project and setup instructions are in SIET.
-Read SIET/docs/V11.md for the new features and field-test limitations.
+Read SIET/docs/V12.md for the new features and field-test limitations.
 
 ANDROID
 1. Enable device Location. In Android Settings, open Apps > Chrome > Permissions > Location.
@@ -39,7 +39,7 @@ ON CAMPUS
 The blue dot shows an in-campus estimate with reported accuracy up to 25 m.
 Amber means the estimate has more than 25 m and up to 100 m of uncertainty.
 Use the target button to re-centre. Indoor positions can drift. A dot is not
-proof of your building, floor or exact location. V10 does not provide indoor positioning.
+proof of your building, floor or exact location. V12 does not provide indoor positioning.
 When a building is recognised, check the selected exit for an outdoor route preview.
 Live guidance needs a fresh position near a connected path. You can select a
 manual start under From. After 25 seconds without updates a stationary fix is
@@ -50,7 +50,7 @@ Use I’ve arrived to end a trip manually. Confirm only after reaching the desti
 All 30 approaches are estimates. Strict mode is disabled. Wheelchair access is
 unverified. Floor studio starts empty. No verified indoor or emergency routes are bundled.
 Save report downloads a local JSON file. No campus report server has been set up.
-Find source in SIET, QA results in SIET/docs/V10-QA.md and the survey worksheet
+Find source in SIET, QA results in SIET/docs/V12.md and the survey worksheet
 in SIET/docs/field-survey.csv.
 For live turns, choose a destination, keep Live position, and tap Start when available.
 Press GPS again to stop tracking. Manual starts also stop tracking.

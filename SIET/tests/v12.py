@@ -12,7 +12,9 @@ with sync_playwright() as engine:
   p.set_default_timeout(14000)
   p.on('dialog',lambda d:d.accept())
   p.on('pageerror',lambda e:(errors.append(e.stack),print('JS error',e.stack[:350])))
-  p.on('console',lambda e:print('Console error',e.text[:300]) if e.type=='error' else None)
+  p.on('console',lambda e:errors.append(e.text[:300]) if e.type=='error' and 'WebGL context' not in e.text else None)
+  p.add_init_script('''Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok){window.testPosition=ok;return 5},clearWatch(){}}})
+  window.emitFix=(x,ago)=>testPosition({coords:{latitude:13.378-200/110635,longitude:77.092+x/108320,accuracy:4},timestamp:Date.now()-ago})''')
   p.goto(url);p.wait_for_selector('[data-id]')
   return p
  b=browser(False);p=setup(b,390)
@@ -68,6 +70,31 @@ with sync_playwright() as engine:
   with p.expect_navigation():p.set_input_files('#restore12',dict(name='profile.json',mimeType='application/json',buffer=backup))
   p.wait_for_selector('[data-id]');p.fill('#query','WorkshopXYZ');assert p.locator('[data-id="8"]').count()
   assert p.evaluate("!!localStorage.getItem('atlas.active')")
+ def navigation():
+  click('#clear');click('[data-id="8"]')
+  if p.input_value('#from')!='gps':p.select_option('#from','gps')
+  p.evaluate('emitFix(760,6000)');p.evaluate('emitFix(754,1000)')
+  tab('navigator');do('replay')
+  assert int(p.get_attribute('#sample','max'))>=1
+  do('trailClear');do('fullNav')
+  assert not p.is_visible('aside')
+  click('#navExit');assert p.is_visible('aside')
+  tab('device');p.check('#thumb');do('access12');do('close')
+  for width,height in [(320,568),(390,844),(740,360)]:
+   p.set_viewport_size({'width':width,'height':height})
+   assert p.evaluate('''()=>{const box=q=>document.querySelector(q).getBoundingClientRect();return box('nav').bottom<=box('aside').top&&box('nav').right<=innerWidth}''')
+  p.set_viewport_size({'width':390,'height':844})
+  tab('identity')
+  p.set_input_files('#restore12',dict(name='broken.json',mimeType='application/json',buffer=b'{}'))
+  p.wait_for_function("document.querySelector('#toolStatus').textContent.includes('Unsupported')")
+  p.fill('#profile12','New profile')
+  with p.expect_navigation():do('create12')
+  p.wait_for_selector('[data-id]');p.fill('#query','WorkshopXYZ');assert not p.locator('[data-id]').count()
+  tab('identity')
+  with p.expect_navigation():do('switchTo:default')
+  p.wait_for_selector('[data-id]');p.fill('#query','WorkshopXYZ');assert p.locator('[data-id="8"]').count()
+  tab('scan');p.fill('#scanText','SIETROOM:8:0:Door%200-01');do('parse')
+  assert p.input_value('#block')=='8' and p.input_value('#nodeA')=='0'
  def visuals():
   global p
   p=setup(g,1280);p.wait_for_selector('body.virtual .placeTag:not([hidden])',timeout=45000)
@@ -75,11 +102,14 @@ with sync_playwright() as engine:
   p.wait_for_timeout(450);tab('explore');do('saveView');do('loadView:0')
   for i in [1,2,0,3,4,5]:
    tab('explore');do('lens:'+str(i));p.wait_for_timeout(170)
+  tab('navigator');do('fullNav')
+  assert p.locator('#viewport').bounding_box()['x']==0
+  click('#navExit')
   tab('explore');assert file('shot').startswith(b'\x89PNG')
  def check(fn):
   try:fn();print('PASS V12',fn.__name__)
   except Exception as e:
    print('FAIL V12',fn.__name__,str(e)[:320]);traceback.print_exc();errors.append(fn.__name__)
- for test in [routes,study,plans,personal]:check(test)
+ for test in [routes,study,plans,personal,navigation]:check(test)
  b.close();g=browser(True);check(visuals);g.close()
  assert not errors,errors

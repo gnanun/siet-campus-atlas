@@ -25,7 +25,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
  // Horizon haze and high cloud, entirely local.
  const road=[],lamps=[],glow={value:0}
- let water,owner=null,avatar=0,stride=0,arrival=0,focusPoint,solarTick=0
+ let water,drone=false,owner=null,avatar=0,stride=0,arrival=0,focusPoint,solarTick=0
  const person=traveller(scene)
  const sky=new T.Mesh(new T.SphereGeometry(2100,36,18),new T.ShaderMaterial({
   uniforms:{drift:{value:0}},side:T.BackSide,depthWrite:false,
@@ -825,7 +825,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  }
  function highlight(){
   for(const obj of targets)if(obj.userData.trim){
-   obj.userData.trim.visible=hovered===obj.userData.place||state.dest===obj.userData.place
+   obj.userData.trim.visible=(!state.v12?.isolate||obj.userData.place.id===state.v12.soloId)&&(hovered===obj.userData.place||state.dest===obj.userData.place)
    obj.userData.trim.material.color.setHex(state.dest===obj.userData.place?0xffbb38:0x45fff0)
   }
   dirty=true
@@ -907,7 +907,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  cam.aspect=canvas.clientWidth/canvas.clientHeight;cam.updateProjectionMatrix();dirty=true
  }
  function fly(target,eye,instant=false){
- panStart=0;avatar=arrival=0
+ panStart=0;drone=false;avatar=arrival=0
  ground=false;orbit.enabled=true;$('foot').textContent=state.kn?'ನಡೆ':'Walk'
  if(instant||state.reduced||software){flight=null;orbit.target.copy(target);cam.position.copy(eye);orbit.update()}
  else flight={start:performance.now(),target,eye,a:cam.position.clone(),b:orbit.target.clone()}
@@ -945,6 +945,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  }
  function look(){cam.rotation.order='YXZ';cam.rotation.set(pitch,yaw,0);dirty=true}
  function enter(chosen){
+ drone=false;avatar=0;arrival=0;panStart=0
  let p=chosen||state.dest||scenery.find(p=>p.appearance?.home)||blocks[0]||perimeter,path=p.gates?.[p.gateIndex||0]?.path
  let a=path?.at(-2)||[534,263],b=path?.at(-1)||[534,300]
  if(p.kind==='gate'){
@@ -995,7 +996,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  e.preventDefault();flight=null;let m=new V(e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0,0,e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0)
  m.applyAxisAngle(new V(0,1,0),orbit.getAzimuthalAngle()).multiplyScalar(cam.position.distanceTo(orbit.target)*.05)
  orbit.target.add(m);cam.position.add(m);orbit.update()
- }if(ground){keys.add(e.key.toLowerCase());if(e.key.startsWith('Arrow'))e.preventDefault()}}
+ }if(ground||drone){keys.add(e.key.toLowerCase());if(e.key.startsWith('Arrow'))e.preventDefault()}}
  canvas.onkeyup=e=>keys.delete(e.key.toLowerCase());canvas.onblur=()=>keys.clear()
  view.querySelectorAll('[data-move]').forEach(b=>{
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.move)}
@@ -1053,6 +1054,11 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  cam.position.lerpVectors(flight.a,flight.eye,u);orbit.target.lerpVectors(flight.b,flight.target,u)
  orbit.update();if(t===1)flight=null
  }
+ if(drone&&keys.size){
+  const step=new V(Number(keys.has('d'))-Number(keys.has('a')),Number(keys.has('e'))-Number(keys.has('q')),Number(keys.has('s'))-Number(keys.has('w')))
+  step.applyAxisAngle(new V(0,1,0),orbit.getAzimuthalAngle()).multiplyScalar(dt*32)
+  cam.position.add(step);cam.position.y=Math.max(20,Math.min(450,cam.position.y));step.y=0;orbit.target.add(step);orbit.update();dirty=true
+ }
  if(ground&&keys.size){
  let down=(a,b)=>Number(keys.has(a)||keys.has(b))
  const speed=avatar===2?8:4.5
@@ -1065,7 +1071,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  if(cam.position.y<14.4&&blocks.some(p=>inside(pos,p.pts)))cam.position.y=14.4
  cam.lookAt(orbit.target)
  }
- view.classList.toggle('walking',ground)
+ view.classList.toggle('walking',ground||drone)
  // Cull sub-pixel detail by distance. Trees keep their canopy at long range.
  for(let list of [fine,midRange])for(let obj of list){
   if(!obj.boundingSphere)obj.computeBoundingSphere()
@@ -1124,9 +1130,9 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  }
  function lens(id,p){
   avatar=arrival=panStart=0;flight=null;keys.clear()
-  if(id<3){avatar=id;enter(p);return}
+  if(id<3){enter(p);avatar=id;return}
   const t=vec(center(p),4)
-  if(id===3)fly(t,t.clone().add(new V(42,92,76)),true)
+  if(id===3){fly(t,t.clone().add(new V(42,92,76)),true);drone=true;canvas.focus()}
   if(id===4){const target=new V(427,0,250);fly(target,target.clone().add(new V(0,Math.min(2399,Math.max(670,1050/cam.aspect)),1)),true)}
   if(id===5){fly(t,t.clone().add(new V(62,48,65)),true);if(!state.reduced){focusPoint=t;arrival=performance.now()}}
  }

@@ -1,8 +1,9 @@
-# SIET Campus Atlas V11
+# SIET Campus Atlas V12
 27 December 2026 · Field-test build
 
 Open **index.html** at the top level of the ZIP. **Tools** beside the search bar opens the visitor workspace. The existing map, 28 public places, two perimeter gates, 23 photos, five routing modes, settings and manual starts are available from the original controls.
 
+- [V12 changes and testing](docs/V12.md) covers the 100-item upgrade and field limitations.
 - [V11 features and checks](docs/V11.md) covers navigation, the campus simulation, floor tools, language options and offline access.
 - [V10 feature guide](docs/V10-features.md) lists the 62 requested items, limitations, and Floor studio.
 - [V10 test report](docs/V10-QA.md) links to the test evidence.
@@ -22,7 +23,7 @@ Indoor estimates can drift. A route is a planning aid. All 30 approaches are est
 
 ## Run the full server
 
-Use Node.js 24 from this SIET directory. All runtime web bundles are included. A new server starts with the V9 geometry and schema version 9. The application release is V11. Keep a separate STORE for field tests and back up any older database first.
+Use Node.js 24 from this SIET directory. All runtime web bundles are included. A new server starts with the V9 geometry and schema version 9. The application release is V12. Keep a separate STORE for field tests and back up any older database first.
 
 ```sh
 node server.mjs setup
@@ -63,7 +64,8 @@ Run `npm test` for the main Node checks. The extended Linux suite needs /usr/bin
 | Code | Responsibility |
 |---|---|
 | web/app.mjs, guidance.mjs, route.mjs | Visitor UI, parking handoff, GPS, search and graph routing |
-| web/tools.mjs, floors.mjs, locale.mjs, strings.mjs | V10 tools, indoor editor and language resources |
+| web/tools.mjs, floors.mjs, locale.mjs, strings.mjs | Visitor tools, indoor editor and language resources |
+| web/suite.mjs, field.mjs, life.mjs, profile.mjs, studio.mjs | V12 navigation, organisation, profiles and floor workflow |
 | web/map.mjs, walk.mjs, src/campus.js | 2D, ground preview and interactive Three.js |
 | server.mjs, ops.mjs, schema.sql | Server, authentication, operations and persistence |
 | web/admin.mjs, survey.mjs | Moderation, maintenance, publishing and survey workflows |
