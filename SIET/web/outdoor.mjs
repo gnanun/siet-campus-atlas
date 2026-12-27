@@ -29,7 +29,7 @@ export function outdoor(ctx){
  const {api,pages,actions,user,save,at,sel,field,picker,note,check,btn,open,close,notice,download,diagram,schematic,$,pref}=ctx
  const {s,data,places,state,esc,name,map}=api
  const trail=api.field.state.trail
- let samples=[],imported=[],previous,zone=null,edge=null,near=null,lastSample=0,stopped=0,run=null,checkpoint=0,reached=false,checkpointList=[],paused=false,lastBuzz=false,leaving=0
+ let samples=[],imported=[],previous,zone=null,edge=null,near=null,lastSample=0,stopped=0,run=null,checkpointList=[],paused=false,lastBuzz=false,leaving=0
  const anchor=p=>approach(p,edges(data.lines)).point
  const message=document.createElement('div');message.id='nudge13';message.hidden=true;message.setAttribute('role','status')
  const hud=document.createElement('section');hud.id='hud13';hud.hidden=true
@@ -38,8 +38,8 @@ export function outdoor(ctx){
  const inform=text=>{message.textContent=text;message.hidden=false;clearTimeout(leaving);leaving=setTimeout(()=>message.hidden=true,5500)}
  function update(){
   s.v13=pref()
-  $('#turn').setAttribute('aria-live',pref().reader?'polite':'off')
-  $('#turn').setAttribute('aria-atomic','true')
+  $('turn').setAttribute('aria-live',pref().reader?'polite':'off')
+  $('turn').setAttribute('aria-atomic','true')
   document.body.classList.toggle('reader13',!!pref().reader)
  }
  function boundary(p,accuracy){
@@ -61,6 +61,10 @@ export function outdoor(ctx){
   if(pref().record)while(trail.length&&trail[0].time<cutoff)trail.shift()
   if(previous?.time<cutoff)previous=null
   if(imported.length&&imported[0].loaded<cutoff)imported=[]
+  if(checkpointList.some(x=>x.sourceTime<cutoff)){
+   checkpointList=checkpointList.filter(x=>x.sourceTime==null||x.sourceTime>=cutoff)
+   $('returns')?.remove()
+  }
   if(run&&Date.now()-run.start>ttl&&!state().active)run=null
  }
  setInterval(expire,15000)
@@ -116,6 +120,11 @@ export function outdoor(ctx){
   for(const item of checkpointList)item.done=false
  }
  function finish(){
+  // A recalculation may resume the same session before this turn ends.
+  const ended=run
+  queueMicrotask(()=>{if(run===ended&&!state().active)summary()})
+ }
+ function summary(){
   if(!run||run.end)return
   run.end=Date.now()
   run.points=checkpointList.filter(x=>x.done).length
@@ -183,7 +192,7 @@ export function outdoor(ctx){
   const paint=()=>{const seq=imported.length?imported:samples;schematic($('scheme'),seq.length>1?[seq.map(x=>x.p)]:[],seq.at(-1)?.p)}
   paint()
   $('importTrack').onchange=async e=>{
-   try{const file=e.target.files[0];if(!file||file.size>2500000)throw Error('Use a GPX below 2.5 MB.');imported=parseTrack(await file.text(),data);imported[0].loaded=Date.now();paint();notice(imported.length+' points loaded')}catch(e){notice(e.message)}
+   try{const file=e.target.files[0];if(!file||file.size>2500000)throw Error('Use a GPX below 2.5 MB.');imported=parseTrack(await file.text(),data);for(const item of imported)item.loaded=Date.now();paint();notice(imported.length+' points loaded')}catch(e){notice(e.message)}
   }
  }
  actions.apply13=()=>{
@@ -208,7 +217,8 @@ export function outdoor(ctx){
   const seq=(imported.length?imported:samples).slice().reverse()
   if(seq.length<2)throw Error('Record or import a trail first.')
   schematic($('scheme'),[seq.map(x=>x.p)],seq[0].p)
-  checkpointList=seq.filter((_,i)=>i>0&&(i===seq.length-1||i%Math.ceil(seq.length/12)===0)).map((q,i)=>({p:q.p,label:'Return '+(i+1),done:false}))
+  checkpointList=seq.filter((_,i)=>i>0&&(i===seq.length-1||i%Math.ceil(seq.length/12)===0)).map((q,i)=>({p:q.p,sourceTime:q.loaded??q.time,label:'Return '+(i+1),done:false}))
+  $('returns')?.remove()
   $('scheme').insertAdjacentHTML('afterend','<div id="returns">'+checkpointList.map((x,i)=>btn('crumb:'+i,x.label+' · '+format(x.p))).join('')+'</div>')
   notice('Select a return point. Routes recalculate on mapped paths only.')
  }

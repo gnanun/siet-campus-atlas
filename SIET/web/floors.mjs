@@ -88,7 +88,7 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
  restore:p=>{try{plan=check(p);start=end=0;floor=plan.nodes[0]?.floor||0;save()}catch(e){notice(e.message)}}})
  const bgKey=store()+'.'+floor
  const design=edit13({$,plan,floor,tools,building,esc,save,notice,download,backgrounds,bgKey,render,draw,autoLabel,nodeIndex:end,
- indices:()=>[start,end],getPath:floorPath,replace:p=>{plan=check(p);start=end=0;tools.mode=null;save()}})
+ indices:()=>[start,end],getPath:floorPath,replace:p=>{plan=check(p);start=end=0;tools.pts=[];tools.proposed=[];tools.mode=tools.first=null;save()}})
  canvas.hidden=!!sceneMode;canvas.style.display=sceneMode?'none':'block';$('modelPanel').hidden=!sceneMode
  $('toggle3').onclick=()=>{sceneMode=!sceneMode;render()}
  $('undo').onclick=()=>rewind(past,future);$('redo').onclick=()=>rewind(future,past)
@@ -196,7 +196,7 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
   }
   requestAnimationFrame(frame)
  }
- function change(n){tools.mode=tools.first=null;linkStart=null;floor=Math.max(-5,Math.min(60,n));render();if(path.length)trace()}
+ function change(n){tools.pts=[];tools.proposed=[];tools.mode=tools.first=null;linkStart=null;floor=Math.max(-5,Math.min(60,n));render();if(path.length)trace()}
  $('block').onchange=e=>{building=buildings.find(p=>p.id==e.target.value);load()}
  $('outdoor').onclick=()=>route(building)
  $('lower').onclick=()=>change(floor-1);$('higher').onclick=()=>change(floor+1)
