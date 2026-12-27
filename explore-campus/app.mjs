@@ -17,6 +17,7 @@ const pack=window.ATLAS
 async function start(){
 extendLanguage()
 const $=x=>document.querySelector(x),main=$('main'),q=$('#query'),data=pack?.data||await (await fetch('/api/data')).json()
+if(pack?.edition&&!Object.keys(pack.photos).length)for(const p of data.places)p.photos=[]
 const places=data.places.filter(p=>!p.restricted&&!['boundary','road'].includes(p.kind)),net=edges(data.lines)
 const post=(kind,body,base='')=>fetch(base+'/api/'+kind,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -71,6 +72,7 @@ function switchWorld(on){
 let scenePending=false
 function loadScene(){
  if(twin||scenePending)return
+ if(s.lite17){$('#view').hidden=true;$('#view').textContent='2D';return}
  scenePending=true
  function mount(){
  try{
@@ -375,12 +377,18 @@ function openRoute(a,b,m='walk'){
 function origin(){return from==='gps'?(s.loc||exitStart):from.startsWith('link')?data.roadStarts[+from.slice(4)].point:place(from)}
 function arrival(){return route.b.gate?.status==='surveyed'?'Near entrance':'Near estimated entrance'}
 function plan(){
+ s.remember17?.(from,s.dest,mode)
  statusReached=false;stop()
  setExit(matchExit(),chosenExit)
  if(problem){showHelp(problem);setStatus(status)}
  let start=origin()
  if(exitStart?.id===s.dest.id)start=null
  route=start?journey(data,start,s.dest,strict,mode,parked):{b:approach(s.dest,net),paths:[]}
+ if(s.preference17&&from!=='gps'&&mode==='walk'&&route.paths.length){
+  const fn=s.preference17;s.preference17=null
+  const suggested=fn(start,s.dest,strict)
+  if(suggested?.length)route.paths=[suggested,...route.paths.filter(p=>JSON.stringify(p)!==JSON.stringify(suggested))].slice(0,2)
+ }
  if(index>=route.paths.length)index=0
  leg=route.legs?.[index]||null;s.drive=leg?.drive||null;s.offset=Math.max(0,(leg?.first.length||0)-1)
  s.path=route.paths[index]||null
@@ -485,7 +493,8 @@ function begin(){
  if(from!=='gps')setStatus('GPS required for live progress')
 }
 function finishTrip(manual=false){
- s.arrived16?.(s.dest);if(active&&from==="gps"){monitor.visit(s.dest);tools.suite.record()}
+ s.forget17?.()
+ s.return17?.(s.dest);s.arrived16?.(s.dest);if(active&&from==="gps"){monitor.visit(s.dest);tools.suite.record()}
  stop();statusReached=true;setStatus(manual?'Arrival confirmed by you':arrival())
  s.path=s.drive=null;s.alternatives=[];route.paths=[];route.legs=[];leg=null
  render();map.draw();map.fit([...s.dest.pts,route.b.point]);if(view3&&!s.reduced&&s.dest.kind==='building')twin.lens(5,s.dest);$('#tripContent').scrollTop=0
@@ -576,7 +585,7 @@ $('#manualFrom').onchange=e=>{
 btn('helpGPS',()=>{$('#gpsAdvice').textContent=$('#gpsDetail').textContent;$('#helpDialog').showModal()})
 function showHelp(code){
  problem=code
- s.problem16=code;s.signal16?.(code)
+ s.problem16=code;s.issue17?.(code);s.signal16?.(code)
  const panel=$('#gpsHelp')
  panel.hidden=!code||!!(s.dest&&exitStart&&['road','weak'].includes(code))
  if(!code)return
@@ -609,7 +618,7 @@ function forgetPosition(){priorFix=null;field.reset();
  setExit(null);s.position=s.loc=null;s.accuracy=null;lastFix=0;$('#recenter').hidden=true
 }
 function stopTracking(){
- s.cancel16?.()
+ s.cancel16?.();s.cancel17?.()
  clearWatch();forgetPosition();showHelp('');requested=false;parked=false;focusNext=false
 }
 function clearWatch(){
@@ -665,7 +674,7 @@ function track(focus=false){
  if(!inside(p,data.places.find(p=>p.kind==='boundary').pts))return lost('Outside campus','outside')
  const first=!s.position
  priorFix={p,at:timestamp,a:accuracy};s.position=p;s.accuracy=accuracy;lastFix=timestamp;$('#recenter').hidden=false
- s.sample16?.(p,accuracy,timestamp)
+ s.sample16?.(p,accuracy,timestamp);s.sample17?.(p,accuracy,timestamp)
  const m=from==='gps'&&!parked?mode:'walk'
  const reachable=canStartHere(data,p,accuracy,m,strict)
  if(focusNext||(first&&!active&&(!s.dest||accuracy>25||!reachable))){
@@ -684,7 +693,7 @@ function track(focus=false){
    $('#turn').textContent=t(status);map.draw();return
   }
  }
- if(!reachable)return lost('Too far from road · position shown','road',true)
+ if(!reachable){if(active&&from==='gps')recover=true;return lost('Too far from road · position shown','road',true)}
  const leavingExit=!!exitStart
  setExit(null);s.loc=p;showHelp('')
  if(from==='gps'&&!statusReached)setStatus('GPS ±'+Math.round(coords.accuracy)+' m')
@@ -720,12 +729,13 @@ function track(focus=false){
  s.completed=[...s.path.slice(0,(leg?s.offset:0)+es.indexOf(near.e)+1),near.point];field.advance(length(s.completed),progress,s.path,false);progress=length(s.completed);map.draw();steps()
  }
  try{
+ s.request17=()=>{try{provider.getCurrentPosition?.(result=>{if(session===serial&&s.adapt17&&result.timestamp>lastFix)fix(result)},()=>{},{enableHighAccuracy:true,maximumAge:0,timeout:8000})}catch{}}
  const handle=provider.watchPosition(fix,e=>{
  if(session!==serial)return
  if(e.code===1)return blocked('denied')
  if(e.code===3)return lost('GPS timed out','timeout')
  lost('GPS unavailable','unavailable')
- },{enableHighAccuracy:!s.eco,maximumAge:s.eco?5000:2000,timeout:20000})
+ },{enableHighAccuracy:!s.eco,maximumAge:s.eco?5000:s.adapt17?0:2000,timeout:20000})
  if(session===serial)watch=handle
  else provider.clearWatch(handle)
  }catch(e){if(session===serial)blocked(['SecurityError','NotAllowedError'].includes(e.name)?'denied':'unavailable')}
@@ -774,6 +784,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&$('#tour')){closeTour();fitRoute()}
 })
 function clearRoute(){
+ s.forget17?.()
  q.value='';category='';list();map.home()
  if(from!=='gps'||watch==null)setStatus('Select a destination')
 }
@@ -820,4 +831,18 @@ monitor.attach(tools)
 if(!pack&&navigator.onLine!==false)post('count',{}).catch(()=>{})
 if(!pack&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
 }
-start().catch(e=>{console.error(e);document.getElementById('splash13').hidden=true;document.getElementById('status').textContent='Unable to open campus · Reload to retry / ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ'})
+start().catch(e=>{
+ console.error(e)
+ // One bounded recovery attempt for a self-contained build. Retain route fragments.
+ if(pack&&!pack.lite){
+  try{
+   const u=new URL(location.href)
+   if(!u.searchParams.has('lite')&&Date.now()-Number(sessionStorage.getItem('atlas.failure17'))>60000){
+    sessionStorage.setItem('atlas.failure17',String(Date.now()))
+    u.searchParams.set('lite','1')
+    location.replace(u.href)
+    return
+   }
+  }catch{}
+ }
+ document.getElementById('splash13').hidden=true;document.getElementById('status').textContent='Unable to open campus · Reload to retry / ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ'})

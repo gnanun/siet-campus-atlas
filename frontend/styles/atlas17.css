@@ -1,0 +1,82 @@
+/* Keep the campus map independent of the home widget layout. */
+body #splash13 div:before{animation-duration:var(--wait17,10s)}
+body #splash13[data-skin=dawn],.welcome17[data-skin=dawn]{background:linear-gradient(165deg,#ffe1c3,#fff7de 46%,#e6f6ec)}
+body #splash13[data-skin=night],.welcome17[data-skin=night]{background:linear-gradient(#10364e,#0c2234);color:white}
+#splash13[data-skin=night] :is(span,small,button,svg){color:#c8ede6!important}
+#splash13[data-skin=night] img{background:#fff;border-radius:24px}
+.welcome17{position:absolute;inset:0;padding:32px;background:#e5f5f3;display:grid;place-items:center;text-align:center;z-index:4}
+.welcome17 img{max-width:100px}.welcome17 svg{width:70%;max-height:110px}
+@keyframes draw17{from{stroke-dashoffset:2500}to{stroke-dashoffset:0}}
+@keyframes panes17{0%,44%{opacity:0}100%{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ :is(#splash13,.welcome17) svg>path:first-child{stroke-dasharray:2500;animation:draw17 var(--wait17,10s) ease-out both}
+ :is(#splash13,.welcome17) svg>path:last-child{animation:panes17 var(--wait17,10s) both}
+ #campusHome .school:before{transition:opacity .4s,transform .6s}
+}
+body #campusHome #hot17{position:absolute;left:63%;top:53%;width:38px;height:38px;display:grid;place-items:center;padding:0;border:2px solid white;border-radius:50%;font-size:22px;color:white;background:#006b61d9;box-shadow:0 0 0 7px #fffcdf45}
+#campusHome .school{position:relative;isolation:isolate;overflow:hidden}
+#campusHome .school:before{content:"";position:absolute;inset:0;background:var(--photo17,linear-gradient(30deg,#aec0fc,#90f5d9)) center/cover;opacity:0;z-index:-1;transform:scale(1.15)}
+#campusHome .school:is(:hover,:focus-visible):before{opacity:.16;transform:none}
+#launch17{margin:18px 0 10px}
+.row17{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.row17>*{min-width:0;max-width:100%}
+#campusHome #launch17 button,body #atlas16 .row17 button{font-size:14px;padding:9px 12px;border-radius:12px;min-height:38px}
+#campusHome #launch17>.row17 button{color:#15564f;background:transparent;box-shadow:none;padding:8px;border:0}
+body #campusHome #launch17 .primary16{background:#00685e;color:white;padding:10px 18px}
+#widgets17{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:12px;margin:10px 0}
+#widgets17>article{border:1px solid #cee0e4;background:#ffffffbc;border-radius:18px;padding:14px;min-width:0}
+#widgets17 article>.row17:first-child{justify-content:space-between;margin-bottom:10px}
+#widgets17 [draggable]{cursor:grab;color:#618686;font-size:18px}
+body #campusHome #widgets17 :is(button,select){width:auto;max-width:100%;border:1px solid #d4e6e7;background:#f2f9f8;color:#17434b;padding:8px 11px;box-shadow:none;font-size:13px;border-radius:11px}
+body #campusHome #widgets17 button:hover{background:#d8eee9}
+#widgets17 .daily17{display:flex;gap:9px;align-items:center;text-align:left}
+.daily17 img{width:60px;height:56px;object-fit:cover;border-radius:9px}
+#widgets17 label{flex:1 1 120px;margin:0}
+#widgets17 article:has(#mapPreview17){grid-column:1/-1}
+#widgets17 .grid16{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:18px}
+#mapPreview17,#hub #revision17{position:static;width:100%;height:auto;display:block;border-radius:14px}
+#campusHome[data-layout=tiles] #widgets17{grid-template-columns:repeat(2,minmax(0,1fr))}
+#campusHome[data-layout=focus] #widgets17{grid-template-columns:1fr}
+#campusHome[data-layout=focus] #widgets17 article{padding:20px}
+#campusHome[data-mode=night] #widgets17 article{background:#19354a;color:#fff;border-color:#385569}
+body #campusHome[data-mode=night] #launch17>.row17 button{color:#c6e4e8}
+#campusHome .ring17{outline:4px solid #ea9500;outline-offset:3px}
+#coach17,#end17{position:fixed;left:50%;transform:translateX(-50%);bottom:26px;width:min(94vw,450px);z-index:45;padding:20px;color:white;background:#10324a;border:1px solid #c3dddd;box-shadow:0 18px 70px #07152355;border-radius:20px}
+#end17{bottom:auto;top:calc(var(--bar) + 10px);width:max-content;padding:12px 18px}
+#coach17 div{display:flex;gap:8px;margin-top:12px}
+body #atlas16 .row17 label{flex:auto;margin:0}
+body #atlas16 :is(.row17,section,.grid16)>button:disabled{opacity:.48;cursor:default}
+#atlas16 :is(#paths17,#clip17){touch-action:none;cursor:crosshair}
+#atlas16 meter{display:block;width:100%}
+.scroll17{overflow:auto;max-height:350px}
+.scroll17 table{border-collapse:collapse;width:100%;font-size:14px}
+.scroll17 :is(td,th){text-align:left;border:1px solid #91afbf;padding:10px}
+#atlas16 .release17{border-left:3px solid #77b8ac;padding:10px 20px}
+#atlas16 .release17 p{margin:2px}
+#atlas16 .blend17{position:relative;aspect-ratio:16/9;border-radius:17px;overflow:hidden}
+#atlas16 .blend17 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.blend17 img+img{clip-path:inset(0 calc(100% - var(--pct,50%)) 0 0)}
+.blend17:after{content:"";position:absolute;top:0;bottom:0;left:var(--pct,50%);width:3px;background:white}
+#work17{margin:10px 0;background:var(--soft);border-radius:16px;padding:14px}
+#work17 summary{cursor:pointer;font-weight:bold}
+#work17 button{margin:3px}
+#work17 .roomList17{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;max-height:160px;overflow:auto}
+#cross17{position:fixed;transform:translate(-50%,-50%);font-size:25px;pointer-events:none;background:#fff;color:#00383c;line-height:1;border-radius:50%;z-index:100}
+:focus-visible{outline:3px solid #ef9b1a;outline-offset:2px}
+@media(max-width:850px){
+ #widgets17{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:759px){
+ body #campusHome #hot17{left:48%;top:clamp(64px,21vw,136px);width:33px;height:33px}
+ #launch17>.row17{gap:3px}
+ #campusHome #launch17>.row17 button{font-size:13px}
+}
+@media(max-width:600px){
+ #widgets17,#campusHome[data-layout=tiles] #widgets17,#widgets17 .grid16{grid-template-columns:1fr}
+ #widgets17 article>.row17:first-child{margin-bottom:6px}
+ #widgets17>article{padding:12px}
+ #widgets17{gap:8px}
+ #launch17>.row17{display:grid;grid-template-columns:1fr 1fr 1fr}
+ body #campusHome #launch17 .primary16{grid-column:span 2}
+ #atlas16 .row17 button{flex:auto}
+}

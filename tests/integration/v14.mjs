@@ -10,6 +10,9 @@ import release from '../../config/release.json' with {type:'json'}
 const read=p=>readFileSync(p,'utf8')
 const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex')
 const current=hash('index.html')
+assert.equal(hash('html/SIET-V16.html'),'78a4a9fc30ff739bef2c7d1e14b024ef0df7901f196c2a14075b670e35360dd2')
+assert.equal(hash('site-dist/v16/index.html'),hash('html/SIET-V16.html'))
+assert.equal(hash('site-dist/SIET-V17.html'),current)
 assert.equal(hash('html/SIET-V15.html'),'c820c718dd1de0b67b3fa9534a3505256d19f8ac49b44b2c8e75549844aac952')
 assert.equal((await sharp('site-dist/campus-preview.jpg').metadata()).width,1200)
 assert.equal(hash('html/SIET-V14.html'),'5a754829158d83e20030fe6e278d046f7a9d3609ca3102ba5208ac484ce57e92')
@@ -52,4 +55,4 @@ for(const [name,data] of Object.entries(payload.photos)){
 }
 for(const name of ['/app.mjs','/style.css','/shridevi.png','/emblem.png','/streets.js','/admin.mjs'])assert(existsSync(staticFile(name)))
 for(const path of ['/backend/server.mjs','/schema.sql','/photos/../backend/ops.mjs','/database/schema.sql','/store/atlas.db'])assert.equal(staticFile(path),undefined)
-console.log('PASS V16, V15 and V14 archive, standalone, site, dashboard, records, logo, photo integration and server boundaries')
+console.log('PASS V17, V16, V15 and V14 archive, standalone, site, dashboard, records, logo, photo integration and server boundaries')

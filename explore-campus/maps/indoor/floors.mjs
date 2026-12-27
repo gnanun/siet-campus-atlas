@@ -1,3 +1,4 @@
+import {floor17,roomShape17,drawFurniture17} from './work17.mjs'
 import {workshop} from './workshop.mjs'
 import {permittedLink,edit13} from './design.mjs'
 import {floorExtensions,indoorMeasure} from './studio.mjs'
@@ -44,6 +45,7 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
  const kinds=['Door','Room','Corridor','Entrance','Stairs','Lift']
  function check(p){
  if(!Array.isArray(p.nodes)||!Array.isArray(p.links)||p.nodes.length>500||p.links.length>2000||p.nodes.some(n=>!kinds.includes(n.kind)||typeof n.label!=='string'||!n.label.trim()||n.label.length>80||!Number.isInteger(n.floor)||n.floor< -5||n.floor>60||![n.x,n.y].every(v=>Number.isFinite(v)&&v>=0&&v<=1)))throw Error('Invalid plan')
+ if(p.furniture17&&(!Array.isArray(p.furniture17)||p.furniture17.length>500||p.furniture17.some(n=>!n||!Number.isInteger(n.floor)||!['Bed','Table','Chair','Desk','Shelf'].includes(n.kind)||![n.x,n.y].every(v=>Number.isFinite(v)&&v>=0&&v<=1))))throw Error('Invalid furniture')
  if(p.walls&&(!Array.isArray(p.walls)||p.walls.length>2000||p.walls.some(w=>![w.a,w.b].every(pt=>pt&&Number.isFinite(pt.x)&&Number.isFinite(pt.y)))))throw Error('Invalid walls')
  if(p.guides&&(typeof p.guides!=='object'||Object.values(p.guides).some(g=>!g||!Object.values(g).every(Number.isFinite))))throw Error('Invalid calibration')
  if(p.zones&&(!Array.isArray(p.zones)||p.zones.some(z=>!Array.isArray(z.pts)||z.pts.length<3||z.pts.some(p=>![p.x,p.y].every(Number.isFinite)))))throw Error('Invalid polygon')
@@ -90,7 +92,8 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
  const bgKey=store()+'.'+floor
  const design=edit13({$,plan,floor,tools,building,esc,save,notice,download,backgrounds,bgKey,render,draw,autoLabel,nodeIndex:end,
  indices:()=>[start,end],getPath:floorPath,replace:p=>{plan=check(p);start=end=0;tools.pts=[];tools.proposed=[];tools.mode=tools.first=null;save()}})
- workshop({c,$,canvas,floor,plan,esc,store,guest,notice,replace:(p,l)=>{plan=check(p);start=end=0;floor=l;tools.pts=[];tools.proposed=[];tools.mode=tools.first=null;save()}})
+ workshop({c,$,canvas,floor,plan,esc,store,guest,notice:msg=>notice(t(msg)),t,replace:(p,l)=>{plan=check(p);start=end=0;floor=l;tools.pts=[];tools.proposed=[];tools.mode=tools.first=null;save()}})
+ floor17({$,floor,canvas,plan,esc,notice,store,guest,download,replace:p=>{plan=check(p);tools.first=tools.mode=null;save()},route:()=>floorPath(plan,start,end,avoidStairs)})
  canvas.hidden=!!sceneMode;canvas.style.display=sceneMode?'none':'block';$('modelPanel').hidden=!sceneMode
  $('toggle3').onclick=()=>{sceneMode=!sceneMode;render()}
  $('undo').onclick=()=>rewind(past,future);$('redo').onclick=()=>rewind(future,past)
@@ -155,8 +158,9 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
  let [x,y]=xy(n);ctx.fillStyle=path.includes(i)?'#6affca':n.kind==='Room'?'#f7ca72':'#97cfff'
  ctx.save();ctx.translate(x,y);ctx.rotate((+n.rot||0)*Math.PI/180)
  if(!path.includes(i)){if(n.kind==='Door')ctx.fillStyle='#ff8457';if(/^#[a-f0-9]{6}$/i.test(n.tint))ctx.fillStyle=n.tint}
- const w=+n.w||24,h=+n.h||24;ctx.fillRect(-w/2,-h/2,w,h);ctx.restore();ctx.fillStyle='white';ctx.fillText(n.label,Math.min(720,Math.max(80,x)),y>50?y-18:y+36,155)
+ const w=+n.w||24,h=+n.h||24;roomShape17(ctx,n,w,h);ctx.restore();ctx.fillStyle='white';ctx.fillText(n.label,Math.min(720,Math.max(80,x)),y>50?y-18:y+36,155)
  })
+ drawFurniture17(ctx,plan,floor)
  if(!bg&&!nodes.some(n=>n.floor===floor)){ctx.fillStyle='#b9d9df';ctx.fillText(t('No plan recorded for this level'),400,225)}
  }
  $('liftOnly').checked=avoidStairs
@@ -242,7 +246,7 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
   if(nodes[linkStart]?.floor===floor&&linkStart!==index&&!plan.links.some(x=>x.includes(linkStart)&&x.includes(index)))plan.links.push([linkStart,index])
   linkStart=end=index;save();$('draft').open=true;return
  }
- if(drag>=0){canvas.setPointerCapture(e.pointerId);return}
+ if(drag>=0){if(e.isTrusted)canvas.setPointerCapture(e.pointerId);return}
  let label=$('room').value.trim()||autoLabel(floor,$('nodeType').value)
  if(!label||nodes.length>=500)return notice('Enter a point name first. Maximum 500 points.')
  nodes.push({...pt,label,floor,kind:$('nodeType').value});end=nodes.length-1;save();$('draft').open=true

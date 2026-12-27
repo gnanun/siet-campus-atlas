@@ -1,3 +1,4 @@
+import {details17} from './details17.js'
 import {accents} from './effects16.js'
 import {environment13} from './atmosphere.js'
 import {effects,traveller} from './environment.js'
@@ -200,10 +201,24 @@ window.startCampus=function(data,state,select,photoURL,geometry){
    ctx.strokeStyle='#73655338'
    for(let y=0;y<256;y+=32)for(let x=y%64?-32:0;x<256;x+=64)ctx.strokeRect(x,y,64,32)
   }
+  if(seedColor==='#626363'){
+   for(let i=0;i<1200;i++){ctx.fillStyle=i%4?'#161f2321':'#eee7d833';ctx.fillRect(i*23.73%256,i*i*.0693%256,2,1.5)}
+   ctx.strokeStyle='#29252255';ctx.beginPath()
+   for(let x=0;x<=256;x+=2)ctx.lineTo(x,55+Math.sin(x*.141)*4+Math.sin(x*1.4)*2)
+   ctx.stroke()
+  }
+  if(seedColor==='#f1ede5'){
+   for(let i=0;i<60;i++){
+    const x=i*17.1%256,y=i*i*2.37%256
+    const streak=ctx.createLinearGradient(x,y,x,y+36)
+    streak.addColorStop(0,'#674e3626');streak.addColorStop(1,'#73542700')
+    ctx.fillStyle=streak;ctx.fillRect(x,y,2+i%7,36)
+   }
+  }
   if(pavers){
    for(let y=0;y<256;y+=16)for(let x=(y%32?-16:0);x<256;x+=32){
     ctx.fillStyle=rand()>.5?'#8a432326':'#fff3dd2b';ctx.fillRect(x,y,32,16)
-    ctx.strokeStyle='#613a2766';ctx.strokeRect(x,y,32,16)
+    ctx.strokeStyle='#613a2788';ctx.strokeRect(x,y,32,16);ctx.fillStyle='#ffdfa077';ctx.fillRect(x+1,y+1,30,1);ctx.fillStyle='#57301944';ctx.fillRect(x+2,y+14,29,1)
    }
   }
   let t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeat,repeat);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t
@@ -406,7 +421,12 @@ window.startCampus=function(data,state,select,photoURL,geometry){
    float band=sin(r.x*21.+r.z*6.)*.035;
    float edge=pow(1.-abs(dot(normalize(worldP-cameraPosition),normalize(faceN))),4.);
    float haze=smoothstep(.6,1.,sin(11.*r.x+sin(6.*r.z))*cos(18.*r.y));
-   diffuseColor.rgb*=.49+.92*h+band;
+   vec3 sight=normalize(cameraPosition-worldP);
+   vec3 back=worldP-1.7*sight/max(.23,abs(dot(sight,normalize(faceN))));
+   vec2 tile=fract(vec2(dot(back.xz,vec2(-faceN.z,faceN.x))/3.6,back.y/3.2));
+   float interior=step(.05,tile.x)*step(.13,tile.y)*step(tile.y,.93);
+   diffuseColor.rgb*=.46+.87*h+band;
+   diffuseColor.rgb+=vec3(.08,.067,.043)*interior*(1.-edge)*smoothstep(.14,.7,tile.y);
    diffuseColor.rgb+=vec3(.21,.28,.32)*(edge+.35*haze*h)*(1.-afterDark);
    diffuseColor.rgb+=vec3(.08,.135,.19)*smoothstep(.08,.5,r.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.66,.28),afterDark*step(.15,fract(sin(dot(floor(worldP/3.),vec3(12.3,23.3,31.1)))*4523.)));`)
  }
@@ -483,6 +503,12 @@ window.startCampus=function(data,state,select,photoURL,geometry){
     let y=j*3.2,band=eng||clinic,ww=step*(band?.86:.68),wh=hostel&&j?2.32:1.64
     let c=med?[0x3c8ea9,0x38738a,0x477e91]:band?[0x123854,0x174866,0x1b5474]:[0x45525b,0x334b56,0x334356]
     bay(u,y+1.75,.08,ww,wh,.14,c[(i+j)%3],glass)
+    if(hostel&&j>0&&i%3===1){
+     bay(u,y+.23,.72,ww+.52,.19,1.42,cream)
+     for(const h of [.62,1.1,1.26])bay(u,y+h,1.35,ww+.48,.054,.066,steel,detail)
+     for(let k=-2;k<=2;k++)bay(u+k*(ww+.42)/4,y+.73,1.35,.047,1.06,.049,steel,detail)
+     for(const side of [-1,1])bay(u+side*(ww+.42)/2,y+1.26,.79,.049,.066,1.12,steel,detail)
+    }
     bay(u,y+2.69,.37,ww+.27,.15,.92,ivory)
     bay(u,y+.88,.2,ww+.15,.13,.55,0x948e81,detail)
     bay(u,y+1.76,.17,.056,wh,.08,0x9aafad,detail)
@@ -796,6 +822,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  }
  }
  const animate=motionLayer({scene,groups,data,state,network,paved,dist,vec,unit,arcs,canopies:[foliageMat,leafMat]})
+ const details=details17({scene,groups,state,data,unit,inside,center,vec,gpu,cam})
  const accents16=accents({T,group,scene,data,state,vec,center,crossings,perimeter})
  const sky13=environment13({scene,state,cam,groups,road,lawn,leafMat,foliageMat,blocks,vec,network:{base:network.base,data}})
  let bench=null,detailQueue=[],progressive=false
@@ -821,7 +848,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
   scene.fog.color.setHex(state.night?0x14233a:warm?0xf6bea3:0xe2eef5)
   hemi.color.setHex(state.night?0x93b9ff:warm?0xffdaca:0xf1f7ff)
   const o=state.v12||{}
-  const style=[o.opacity,o.soloId,o.cut,o.isolate,o.cutAt,preset,state.night,state.noRoof,(state.fade||state.scene16?.clear)&&!!state.path].join()
+  const style=[state.details17?.wire,o.opacity,o.soloId,o.cut,o.isolate,o.cutAt,preset,state.night,state.noRoof,(state.fade||state.scene16?.clear)&&!!state.path].join()
   if(style!==lastStyle){
    lastStyle=style;gpu.shadowMap.needsUpdate=true
    slice.constant=o.cutAt||7
@@ -1072,6 +1099,12 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  requestAnimationFrame(tick)
  let dt=Math.min(.1,(time-previous)/1000);previous=time
  if(view.hidden||document.hidden||document.body.classList.contains('atHome'))return
+ const wet=!!state.v12?.rain||!!document.querySelector('#weatherFx.rain:not([hidden])')
+ if(stoneMat.userData.wet!==wet){
+  stoneMat.userData.wet=wet
+  stoneMat.color.setHex(wet?0xbab6ac:0xffffff)
+  dirty=true
+ }
  if(bench)dirty=true
  if(detailQueue.length){
   for(const obj of detailQueue.splice(0,3))obj.userData.waiting=false
@@ -1115,7 +1148,12 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  lastFrame=time;dirty=false
  if(!ground){
  let pos=[cam.position.x,cam.position.z]
- if(cam.position.y<14.4&&blocks.some(p=>inside(pos,p.pts)))cam.position.y=14.4
+ if(cam.position.y<26){
+  for(const block of blocks){
+   const top=Math.max(14.4,(block.height||13)+1.6)
+   if(cam.position.y<top&&(inside(pos,block.pts)||snap(pos,edges([[...block.pts,block.pts[0]]])).d<.85))cam.position.y=top
+  }
+ }
  cam.lookAt(orbit.target)
  }
  view.classList.toggle('walking',ground||drone)
@@ -1137,7 +1175,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  }else person(null)
  for(const item of groups.building.children)if(item.userData.batched&&!fine.includes(item)&&!midRange.includes(item))item.visible=!item.userData.waiting
  for(const item of detailQueue)item.visible=false
- gpu.render(scene,cam);labels()
+ details.effects(time/1000,!state.eco&&!state.reduced&&state.motion!==false);details.render();labels()
  if(bench&&++bench.frames>=18){const r=bench;bench=null;r.done(Math.max(1,Math.round(18000/Math.max(1,time-r.start))))}
  if(capture){
   capture=false

@@ -1170,8 +1170,8 @@
     return edges([path]).reduce((n, e) => n + dist(...e), 0);
   }
   var key = (p) => p.map((x) => Math.round(x * 1e5)).join(":");
-  function allowed(g, m, strict) {
-    return !g.closed && g.modes.includes(m) && (!strict || g.status === "surveyed" && validSurvey(g)) && !(g.kind === "stairs" && m !== "walk");
+  function allowed(g, m2, strict) {
+    return !g.closed && g.modes.includes(m2) && (!strict || g.status === "surveyed" && validSurvey(g)) && !(g.kind === "stairs" && m2 !== "walk");
   }
   function available(d, mode = "walk", strict = false) {
     const { base, links } = accessNetwork(d);
@@ -1191,7 +1191,7 @@
     if (data.walls?.some((e) => intersection([a, b], e))) return false;
     return !data.places.some((q) => ["building", "fountain"].includes(q.kind) && (inside(a, q.pts) || inside(b, q.pts) || edges([[...q.pts, q.pts[0]]]).some((e) => intersection([a, b], e))));
   }
-  function routes(data, from, to, strict = false, mode = "walk") {
+  function routes(data, from, to, strict = false, mode = "walk", weight = dist) {
     const all = available(data, mode, strict);
     const a = approach(from, all), b = approach(to, all), empty = { a, b, paths: [] };
     if (from.restricted || to.restricted) return empty;
@@ -1252,7 +1252,7 @@
         todo.delete(k);
         for (let j of graph.get(k)) {
           if (block?.includes(k) && block.includes(j)) continue;
-          let c = low + dist(points.get(j), points.get(k));
+          let c = low + weight(points.get(j), points.get(k));
           if (c < (cost.get(j) ?? Infinity)) {
             cost.set(j, c);
             prev.set(j, k);
@@ -1296,7 +1296,7 @@
     for (let { p, gate: g, joint, path } of links) {
       if (!["building", "park", "sports", "parking", "fountain"].includes(p.kind) || !g.label?.trim() || !g.source?.trim() || !["estimated", "surveyed"].includes(g.status) || !["walkway", "ramp", "stairs", "drive"].includes(g.kind)) throw Error("Enter a name, evidence and access type");
       if (g.status === "surveyed" && !validSurvey(g)) throw Error("Enter a surveyor and a valid on-site survey date");
-      if (!g.modes.length || !g.modes.every((m) => ["walk", "chair", "bike", "car", "cycle"].includes(m)) || g.kind === "stairs" && g.modes.some((m) => m !== "walk") || g.kind !== "drive" && g.modes.some((m) => ["car", "bike", "cycle"].includes(m))) throw Error("Incompatible modes");
+      if (!g.modes.length || !g.modes.every((m2) => ["walk", "chair", "bike", "car", "cycle"].includes(m2)) || g.kind === "stairs" && g.modes.some((m2) => m2 !== "walk") || g.kind !== "drive" && g.modes.some((m2) => ["car", "bike", "cycle"].includes(m2))) throw Error("Incompatible modes");
       if (path.length < 2 || path.length > 100 || joint.d > 4 || !g.path.every((v) => v.length === 2 && v.every(Number.isFinite))) throw Error("Begin on a mapped road and use at least two valid points");
       if (snap(path.at(-1), edges([[...p.pts, p.pts[0]]])).d > 3) throw Error("End within 3 m of the destination perimeter");
       for (let [a, b] of edges([path])) {
@@ -1352,11 +1352,11 @@
   }
 
   // explore-campus/maps/outdoor/walk.mjs
-  function along(path, m) {
+  function along(path, m2) {
     for (let [a, b] of edges([path])) {
       let n = dist(a, b);
-      if (n > 0 && m < n) return a.map((x, i) => x + (b[i] - x) * m / n);
-      m -= n;
+      if (n > 0 && m2 < n) return a.map((x, i) => x + (b[i] - x) * m2 / n);
+      m2 -= n;
     }
     return path.at(-1);
   }
@@ -1441,9 +1441,9 @@
       for (let gate of p.gates || []) {
         let tip = gate.path.at(-1), joint = project(tip, a, b);
         if (dist(tip, joint) > 0.55 || n < 3) continue;
-        let m = dist(a, joint) / n, r = Math.min(m, 1 - m, (["hospital", "engineering", "medical"].includes(p.appearance?.style) ? 5 : 1.65) / n);
+        let m2 = dist(a, joint) / n, r = Math.min(m2, 1 - m2, (["hospital", "engineering", "medical"].includes(p.appearance?.style) ? 5 : 1.65) / n);
         if (r < 0.01) continue;
-        const panel = (l, u, lo, hi, color) => rect(m + l * r, m + u * r, lo, hi, color);
+        const panel = (l, u, lo, hi, color) => rect(m2 + l * r, m2 + u * r, lo, hi, color);
         panel(-1, 1, 0, 3.25, "#253949");
         panel(-0.76, 0.76, 0.06, 2.66, "#39617a");
         for (let j of [-0.75, -0.37, 0, 0.37, 0.75]) panel(j - 9e-3, j + 9e-3, 0.06, 2.66, "#ccd7d7");
@@ -1588,8 +1588,8 @@
         else state.motion = "Weak signal";
         return;
       }
-      const gap = dist(p, last.p), speed = gap / dt2;
-      if (speed > 25 || gap > 3 && !clearLine(last.p, p, data)) {
+      const gap2 = dist(p, last.p), speed = gap2 / dt2;
+      if (speed > 25 || gap2 > 3 && !clearLine(last.p, p, data)) {
         state.warning = "Possible GPS drift";
         state.motion = "Uncertain";
         state.heading = null;
@@ -1597,14 +1597,14 @@
         last = { p, time };
         return;
       }
-      if (gap < Math.max(1.2, accuracy * 0.3) && dt2 < 4) return;
+      if (gap2 < Math.max(1.2, accuracy * 0.3) && dt2 < 4) return;
       if (speed < 0.48) {
         stationary += dt2;
         lastSpeed = 0;
         if (stationary >= 4) state.motion = "Stationary";
       } else {
         const angle = Math.atan2(p[0] - last.p[0], last.p[1] - p[1]);
-        if (active && prior != null && Math.cos(angle - prior) < -0.83 && gap > 4) state.warning = "U-turn detected";
+        if (active && prior != null && Math.cos(angle - prior) < -0.83 && gap2 > 4) state.warning = "U-turn detected";
         prior = angle;
         state.heading = angle * 180 / Math.PI;
         lastSpeed = speed;
@@ -1619,14 +1619,14 @@
       if (done < prev - 3) reverse++;
       else if (done > prev + 1) reverse = 0;
       if (reverse >= 2) state.warning = "Wrong direction? Check the route";
-      lastTurn = turns(path).slice(0, -1).find(([m]) => m > done)?.[0];
+      lastTurn = turns(path).slice(0, -1).find(([m2]) => m2 > done)?.[0];
     }
     function predict(now) {
       const age = last ? (now - last.time) / 1e3 : 0;
       state.prediction = null;
       if (!s.v12?.predict || age < 2 || age > 8 || !lastSpeed || state.heading == null || !s.loc || s.paused) return;
-      const a = state.heading * Math.PI / 180, m = Math.min(12, lastSpeed * age);
-      const point = [last.p[0] + m * Math.sin(a), last.p[1] - m * Math.cos(a)];
+      const a = state.heading * Math.PI / 180, m2 = Math.min(12, lastSpeed * age);
+      const point = [last.p[0] + m2 * Math.sin(a), last.p[1] - m2 * Math.cos(a)];
       if (clearLine(last.p, point, data)) state.prediction = point;
     }
     function draw(c, project2, z) {
@@ -1671,8 +1671,8 @@
       const path = s.path;
       if (path?.length > 1 && o.arrows) {
         const n = length(path), skip = z < 1 ? 100 : 50;
-        for (let m = skip; m < n - 8; m += skip) {
-          const pt2 = project2(along(path, m)), b = project2(along(path, m + 3));
+        for (let m2 = skip; m2 < n - 8; m2 += skip) {
+          const pt2 = project2(along(path, m2)), b = project2(along(path, m2 + 3));
           c.save();
           c.translate(...pt2);
           c.rotate(Math.atan2(b[1] - pt2[1], b[0] - pt2[0]));
@@ -1689,7 +1689,7 @@
           c.fillRect(pt2[0] - 19, pt2[1] + 9, 38, 14);
           c.textAlign = "center";
           c.fillStyle = "white";
-          c.fillText(m + " m", pt2[0], pt2[1] + 20);
+          c.fillText(m2 + " m", pt2[0], pt2[1] + 20);
         }
         if (!s.reduced && !s.eco) {
           c.beginPath();
@@ -1729,9 +1729,9 @@
   }
   function routeCommand(text, find) {
     const str = text.trim().replace(/[?.!]+$/, "").replace(/^(?:(?:please|show|me|navigate|directions?|route|walk|take|go|drive|from|the|get)\s+)+/i, "");
-    const m = str.match(/^(.+?)\s+(?:to|→|से)\s+(.+)$/i) || str.match(/^(.+?)\s+ಇಂದ\s+(.+?)(?:\s+ಗೆ)?$/);
-    if (!m) return null;
-    const a = find(m[1]), b = find(m[2].replace(/^the\s+/i, "").replace(/\s+तक$/, ""));
+    const m2 = str.match(/^(.+?)\s+(?:to|→|से)\s+(.+)$/i) || str.match(/^(.+?)\s+ಇಂದ\s+(.+?)(?:\s+ಗೆ)?$/);
+    if (!m2) return null;
+    const a = find(m2[1]), b = find(m2[2].replace(/^the\s+/i, "").replace(/\s+तक$/, ""));
     return a && b && a.id !== b.id ? [a, b] : null;
   }
   function orderStops(ids, cost) {
@@ -1802,8 +1802,8 @@
     for (const block of parts) {
       const fields = {};
       for (const line of block.split(/END:VEVENT/i)[0].split(/\r?\n/)) {
-        const m = line.match(/^([A-Z-]+)(?:;([^:]*))?:(.*)$/i);
-        if (m) fields[m[1].toUpperCase()] = { v: m[3].replace(/\\([\\,;n])/g, (_, c) => c === "n" ? " " : c), params: m[2] };
+        const m2 = line.match(/^([A-Z-]+)(?:;([^:]*))?:(.*)$/i);
+        if (m2) fields[m2[1].toUpperCase()] = { v: m2[3].replace(/\\([\\,;n])/g, (_, c) => c === "n" ? " " : c), params: m2[2] };
       }
       const val = (k) => fields[k]?.v || "";
       const time = (k) => {
@@ -1836,9 +1836,9 @@
       out.textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
     }
     setInterval(timer, 1e3);
-    async function lock(on) {
-      desired = on;
-      if (!on || document.hidden) {
+    async function lock(on2) {
+      desired = on2;
+      if (!on2 || document.hidden) {
         wake?.release().catch(() => {
         });
         wake = null;
@@ -2260,6 +2260,241 @@
     "ramp": "रैंप"
   });
 
+  // frontend/i18n/v16.mjs
+  var language16 = `
+Unable to complete this action. Try again or switch to 2D.|ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ 2D ಬಳಸಿ.|दोबारा कोशिश करें या 2D चुनें।
+Campus workspace|ಆವರಣ ಕಾರ್ಯಸ್ಥಳ|परिसर कार्यक्षेत्र
+V17 workspace|V17 ಕಾರ್ಯಸ್ಥಳ|V17 कार्यक्षेत्र
+Find a place or tool|ಸ್ಥಳ ಅಥವಾ ಸಾಧನ ಹುಡುಕಿ|स्थान या साधन खोजें
+Route studio|ಮಾರ್ಗ ವಿನ್ಯಾಸ|मार्ग स्टूडियो
+Walking range|ನಡಿಗೆಯ ವ್ಯಾಪ್ತಿ|पैदल पहुँच
+GPS assistant|ಜಿಪಿಎಸ್ ಸಹಾಯಕ|जीपीएस सहायक
+Display & access|ಪ್ರದರ್ಶನ ಮತ್ತು ಪ್ರವೇಶ|प्रदर्शन और पहुँच
+System health|ವ್ಯವಸ್ಥೆಯ ಸ್ಥಿತಿ|सिस्टम की स्थिति
+Route collections|ಮಾರ್ಗ ಸಂಗ್ರಹಗಳು|मार्ग संग्रह
+Floor studio|ಮಹಡಿ ವಿನ್ಯಾಸ|मंज़िल स्टूडियो
+All tools|ಎಲ್ಲ ಸಾಧನಗಳು|सभी साधन
+Original|ಮೂಲ|मूल
+Blue / orange|ನೀಲಿ / ಕಿತ್ತಳೆ|नीला / नारंगी
+Violet / yellow|ನೇರಳೆ / ಹಳದಿ|बैंगनी / पीला
+Black / white|ಕಪ್ಪು / ಬಿಳಿ|काला / सफ़ेद
+English + ಕನ್ನಡ labels|ಇಂಗ್ಲಿಷ್ + ಕನ್ನಡ ಹೆಸರುಗಳು|अंग्रेज़ी + कन्नड़ नाम
+3D showcase|3D ಪ್ರದರ್ಶನ|3D प्रदर्शन
+Route colours|ಮಾರ್ಗದ ಬಣ್ಣಗಳು|मार्ग के रंग
+Map button size|ನಕ್ಷೆ ಗುಂಡಿಯ ಗಾತ್ರ|नक्शे के बटन का आकार
+Direction text|ನಿರ್ದೇಶನದ ಅಕ್ಷರಗಳು|निर्देशों का पाठ
+Simple controls & large print|ಸರಳ ನಿಯಂತ್ರಣ ಮತ್ತು ದೊಡ್ಡ ಅಕ್ಷರ|सरल नियंत्रण और बड़े अक्षर
+Left-handed controls|ಎಡಗೈ ನಿಯಂತ್ರಣ|बाएँ हाथ के नियंत्रण
+Hide phone tab bar|ಫೋನ್ ಟ್ಯಾಬ್ ಪಟ್ಟಿ ಮರೆಮಾಡಿ|फ़ोन टैब पट्टी छिपाएँ
+Keep map facing north|ನಕ್ಷೆಯ ಉತ್ತರ ಮೇಲಿರಲಿ|नक्शे में उत्तर ऊपर रखें
+Done|ಆಯಿತು|हो गया
+Check offline files|ಆಫ್‌ಲೈನ್ ಕಡತಗಳನ್ನು ಪರಿಶೀಲಿಸಿ|ऑफ़लाइन फ़ाइलें जाँचें
+Use 2D|2D ಬಳಸಿ|2D चुनें
+Run diagnostics|ಪರೀಕ್ಷೆ ನಡೆಸಿ|जाँच चलाएँ
+Renderer|ಚಿತ್ರಣ ವಿಧಾನ|रेंडरर
+Frame rate|ಚೌಕಟ್ಟು ದರ|फ़्रेम दर
+Connection|ಸಂಪರ್ಕ|कनेक्शन
+Online|ಆನ್‌ಲೈನ್|ऑनलाइन
+Offline|ಆಫ್‌ಲೈನ್|ऑफ़लाइन
+Page load|ಪುಟ ತೆರೆಯುವ ಸಮಯ|पेज लोड समय
+Destinations|ಗಮ್ಯಸ್ಥಾನಗಳು|गंतव्य
+Active|ಸಕ್ರಿಯ|सक्रिय
+Off|ನಿಷ್ಕ್ರಿಯ|बंद
+Using the 2D map|2D ನಕ್ಷೆ ಬಳಕೆಯಲ್ಲಿದೆ|2D नक्शा चालू है
+Portable copy · all 23 campus photos and maps are embedded.|ಒಂದೇ ಕಡತದಲ್ಲಿ 23 ಚಿತ್ರಗಳು ಮತ್ತು ನಕ್ಷೆಗಳಿವೆ.|इस फ़ाइल में सभी 23 तस्वीरें और नक्शे हैं।
+Portable edition|ಸ್ವತಂತ್ರ ಆವೃತ್ತಿ|पोर्टेबल संस्करण
+Offline storage unavailable.|ಆಫ್‌ಲೈನ್ ಸಂಗ್ರಹ ಲಭ್ಯವಿಲ್ಲ.|ऑफ़लाइन भंडारण उपलब्ध नहीं है।
+Storage unavailable in this browser.|ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಸಂಗ್ರಹ ಲಭ್ಯವಿಲ್ಲ.|इस ब्राउज़र में भंडारण उपलब्ध नहीं है।
+available offline|ಆಫ್‌ಲೈನ್ ಲಭ್ಯ|ऑफ़लाइन उपलब्ध
+keep the page open|ಪುಟ ತೆರೆದಿಡಿ|पेज खुला रखें
+Campus files saved|ಆವರಣದ ಕಡತಗಳು ಉಳಿದಿವೆ|परिसर की फ़ाइलें सहेजी गईं
+Saving campus files|ಕಡತಗಳನ್ನು ಉಳಿಸಲಾಗುತ್ತಿದೆ|फ़ाइलें सहेजी जा रही हैं
+Campus shortcuts|ಆವರಣದ ಶೀಘ್ರ ಆಯ್ಕೆಗಳು|परिसर शॉर्टकट
+Search|ಹುಡುಕಿ|खोजें
+Trip|ಪ್ರಯಾಣ|यात्रा
+Trip ↗|ಪ್ರಯಾಣ ↗|यात्रा ↗
+Rendering interrupted. Recovered in 2D.|ಚಿತ್ರಣ ನಿಂತಿತು. 2D ಮರುಸ್ಥಾಪಿಸಲಾಗಿದೆ.|रेंडरिंग रुकी। 2D चालू किया गया।
+Engineering entrance|ಎಂಜಿನಿಯರಿಂಗ್ ಪ್ರವೇಶ|इंजीनियरिंग प्रवेश
+Campus photograph|ಆವರಣದ ಚಿತ್ರ|परिसर की तस्वीर
+Engineering ↗|ಎಂಜಿನಿಯರಿಂಗ್ ↗|इंजीनियरिंग ↗
+Directory|ಸ್ಥಳಗಳ ಪಟ್ಟಿ|निर्देशिका
+Campus at a glance|ಆವರಣದ ಸಂಕ್ಷಿಪ್ತ ನೋಟ|एक नज़र में परिसर
+First visit?|ಮೊದಲ ಭೇಟಿಯೇ?|पहली बार आए हैं?
+New in V16|V16ರಲ್ಲಿ ಹೊಸದು|V16 में नया
+Good morning|ಶುಭೋದಯ|सुप्रभात
+Good afternoon|ಶುಭ ಮಧ್ಯಾಹ್ನ|नमस्कार
+Good evening|ಶುಭ ಸಂಜೆ|शुभ संध्या
+TUMAKURU  /  CAMPUS ATLAS|ತುಮಕೂರು / ಆವರಣ ನಕ್ಷೆ|तुमकुरु / परिसर मानचित्र
+Light theme|ತಿಳಿ ವಿನ್ಯಾಸ|हल्की थीम
+Dark theme|ಗಾಢ ವಿನ್ಯಾಸ|गहरी थीम
+Search campus & tools|ಸ್ಥಳ ಮತ್ತು ಸಾಧನ ಹುಡುಕಿ|परिसर और साधन खोजें
+Dashboard language|ಮುಖಪುಟ ಭಾಷೆ|मुखपृष्ठ की भाषा
+Toggle dashboard theme|ಮುಖಪುಟ ವಿನ್ಯಾಸ ಬದಲಿಸಿ|मुखपृष्ठ की थीम बदलें
+Customise dashboard|ಮುಖಪುಟ ಹೊಂದಿಸಿ|मुखपृष्ठ बदलें
+Previous photo|ಹಿಂದಿನ ಚಿತ್ರ|पिछली तस्वीर
+Next photo|ಮುಂದಿನ ಚಿತ್ರ|अगली तस्वीर
+Campus photographs|ಆವರಣದ ಚಿತ್ರಗಳು|परिसर की तस्वीरें
+Full screen|ಪೂರ್ಣ ಪರದೆ|पूरी स्क्रीन
+Your dashboard|ನಿಮ್ಮ ಮುಖಪುಟ|आपका मुखपृष्ठ
+First card|ಮೊದಲ ಕಾರ್ಡ್|पहला कार्ड
+Save dashboard|ಮುಖಪುಟ ಉಳಿಸಿ|मुखपृष्ठ सहेजें
+Your first visit|ನಿಮ್ಮ ಮೊದಲ ಭೇಟಿ|आपकी पहली यात्रा
+Choose your starting point|ಆರಂಭದ ಸ್ಥಳ ಆಯ್ಕೆಮಾಡಿ|प्रस्थान स्थान चुनें
+Allow location outdoors or choose Engineering Entrance or Medical Entrance in From.|ಹೊರಗೆ ಸ್ಥಳ ಅನುಮತಿಸಿ ಅಥವಾ ಆರಂಭಕ್ಕೆ ಎಂಜಿನಿಯರಿಂಗ್ ಅಥವಾ ವೈದ್ಯಕೀಯ ಪ್ರವೇಶ ಆಯ್ಕೆಮಾಡಿ.|बाहर स्थान की अनुमति दें या शुरुआत के लिए इंजीनियरिंग या मेडिकल प्रवेश चुनें।
+Pick a destination|ಗಮ್ಯಸ್ಥಾನ ಆಯ್ಕೆಮಾಡಿ|गंतव्य चुनें
+Search by name, use the directory or tap a building. Approaches are estimated.|ಹೆಸರಿನಿಂದ ಹುಡುಕಿ, ಪಟ್ಟಿ ಬಳಸಿ ಅಥವಾ ಕಟ್ಟಡ ಮುಟ್ಟಿ. ಪ್ರವೇಶ ದಾರಿಗಳು ಅಂದಾಜು.|नाम खोजें, निर्देशिका देखें या इमारत छुएँ। प्रवेश मार्ग अनुमानित हैं।
+Preview your trip|ಪ್ರಯಾಣದ ಮುನ್ನೋಟ|यात्रा की झलक
+Compare the routes, step through turns and check access before you leave.|ಹೊರಡುವ ಮುನ್ನ ಮಾರ್ಗ, ತಿರುವು ಮತ್ತು ಪ್ರವೇಶ ಪರಿಶೀಲಿಸಿ.|निकलने से पहले रास्तों की तुलना करें, मोड़ और पहुँच जाँचें।
+Step|ಹಂತ|चरण
+Explore campus|ಆವರಣ ಅನ್ವೇಷಿಸಿ|परिसर देखें
+Explore the campus in photos, browse the building directory, save journeys in collections and rehearse turns. The GPS assistant can check permissions before you travel.|ಚಿತ್ರ ಮತ್ತು ಕಟ್ಟಡ ಪಟ್ಟಿ ನೋಡಿ, ಮಾರ್ಗ ಉಳಿಸಿ ಮತ್ತು ತಿರುವು ಅಭ್ಯಾಸ ಮಾಡಿ. ಹೊರಡುವ ಮುನ್ನ ಜಿಪಿಎಸ್ ಸಹಾಯಕದಲ್ಲಿ ಅನುಮತಿ ಪರಿಶೀಲಿಸಿ.|तस्वीरें और इमारतों की सूची देखें, यात्राएँ सहेजें और मोड़ों का अभ्यास करें। जीपीएस सहायक में अनुमतियाँ जाँचें।
+Search the campus|ಆವರಣದಲ್ಲಿ ಹುಡುಕಿ|परिसर में खोजें
+Photo gallery|ಚಿತ್ರ ಸಂಗ್ರಹ|तस्वीरें
+Take a tour|ಸುತ್ತಾಡಿ|भ्रमण करें
+Buildings|ಕಟ್ಟಡಗಳು|इमारतें
+Gates|ಪ್ರವೇಶದ್ವಾರಗಳು|प्रवेश द्वार
+Full directory|ಪೂರ್ಣ ಪಟ್ಟಿ|पूरी निर्देशिका
+No saved places yet|ಉಳಿಸಿದ ಸ್ಥಳಗಳಿಲ್ಲ|कोई स्थान सहेजा नहीं गया
+Engineering · SIET|ಎಂಜಿನಿಯರಿಂಗ್ · SIET|इंजीनियरिंग · SIET
+Gate to Engineering|ದ್ವಾರದಿಂದ ಎಂಜಿನಿಯರಿಂಗ್‌ಗೆ|द्वार से इंजीनियरिंग तक
+Library directions end at the Engineering building. The room is unverified.|ಗ್ರಂಥಾಲಯದ ಮಾರ್ಗ ಎಂಜಿನಿಯರಿಂಗ್ ಕಟ್ಟಡದಲ್ಲಿ ಕೊನೆಗೊಳ್ಳುತ್ತದೆ. ಕೊಠಡಿ ದೃಢಪಟ್ಟಿಲ್ಲ.|पुस्तकालय का मार्ग इंजीनियरिंग भवन तक है। कमरे की पुष्टि नहीं हुई है।
+Search campus|ಆವರಣದಲ್ಲಿ ಹುಡುಕಿ|परिसर खोजें
+Search campus and tools|ಆವರಣ ಮತ್ತು ಸಾಧನ ಹುಡುಕಿ|परिसर और साधन खोजें
+Places, tools or websites|ಸ್ಥಳ, ಸಾಧನ ಅಥವಾ ಜಾಲತಾಣ|स्थान, साधन या वेबसाइट
+Institution|ಸಂಸ್ಥೆ|संस्थान
+Map|ನಕ್ಷೆ|नक्शा
+Websites|ಜಾಲತಾಣಗಳು|वेबसाइटें
+Official websites|ಅಧಿಕೃತ ಜಾಲತಾಣಗಳು|आधिकारिक वेबसाइटें
+Search within an institution · opens Google|ಸಂಸ್ಥೆಯೊಳಗೆ ಹುಡುಕಿ · Google ತೆರೆಯುತ್ತದೆ|संस्थान में खोजें · Google खुलेगा
+Select a group to see its places.|ಸ್ಥಳಗಳನ್ನು ನೋಡಲು ಗುಂಪು ಆಯ್ಕೆಮಾಡಿ.|स्थान देखने के लिए समूह चुनें।
+No matches. Try a short name.|ಫಲಿತಾಂಶವಿಲ್ಲ. ಚಿಕ್ಕ ಹೆಸರು ಪ್ರಯತ್ನಿಸಿ.|कोई मेल नहीं। छोटा नाम आज़माएँ।
+Choose named endpoints to plan a return.|ಹಿಂತಿರುಗಲು ಹೆಸರಿರುವ ಸ್ಥಳಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ.|वापसी के लिए नाम वाले स्थान चुनें।
+Named routes are recalculated when reopened. Live coordinates are never saved here.|ಉಳಿಸಿದ ಮಾರ್ಗ ತೆರೆದಾಗ ಮರುಲೆಕ್ಕವಾಗುತ್ತದೆ. ನೇರ ಸ್ಥಳ ಉಳಿಯುವುದಿಲ್ಲ.|सहेजे मार्ग खोलने पर फिर बनते हैं। लाइव स्थान यहाँ सहेजा नहीं जाता।
+Plan a trip|ಪ್ರಯಾಣ ಯೋಜಿಸಿ|यात्रा बनाएँ
+Choose two places to preview a trip.|ಮುನ್ನೋಟಕ್ಕೆ ಎರಡು ಸ್ಥಳ ಆಯ್ಕೆಮಾಡಿ.|झलक के लिए दो स्थान चुनें।
+Preview walk|ನಡಿಗೆ ಮುನ್ನೋಟ|पैदल मार्ग देखें
+Collections|ಸಂಗ್ರಹಗಳು|संग्रह
+Choose a different destination.|ಬೇರೆ ಗಮ್ಯಸ್ಥಾನ ಆಯ್ಕೆಮಾಡಿ.|दूसरा गंतव्य चुनें।
+Illustrative preview · amber dots mark junctions. Approaches are estimated.|ಮಾದರಿ ಮುನ್ನೋಟ · ಹಳದಿ ಚುಕ್ಕೆಗಳು ಕೂಡು ದಾರಿಗಳು. ಪ್ರವೇಶ ದಾರಿಗಳು ಅಂದಾಜು.|उदाहरण · पीले बिंदु चौराहे हैं। प्रवेश मार्ग अनुमानित हैं।
+Export GIF|GIF ರಫ್ತುಮಾಡಿ|GIF निर्यात करें
+Switch route ↔|ಮಾರ್ಗ ಬದಲಿಸಿ ↔|मार्ग बदलें ↔
+Route and intersections|ಮಾರ್ಗ ಮತ್ತು ಕೂಡು ದಾರಿಗಳು|मार्ग और चौराहे
+Next junction|ಮುಂದಿನ ಕೂಡು ದಾರಿ|अगला चौराहा
+Turn by turn|ಪ್ರತಿ ತಿರುವು|हर मोड़
+Approach|ಸಂಪರ್ಕ ದಾರಿ|पहुँच मार्ग
+Along this route|ಈ ಮಾರ್ಗದಲ್ಲಿ|इस रास्ते पर
+Destination approaches|ಗಮ್ಯಸ್ಥಾನದ ಪ್ರವೇಶ ದಾರಿಗಳು|गंतव्य के प्रवेश मार्ग
+Collection|ಸಂಗ್ರಹ|संग्रह
+Save trip|ಪ್ರಯಾಣ ಉಳಿಸಿ|यात्रा सहेजें
+Return journey|ಹಿಂತಿರುಗುವ ಪ್ರಯಾಣ|वापसी यात्रा
+Use named endpoints to save a trip or reverse it.|ಪ್ರಯಾಣ ಉಳಿಸಲು ಅಥವಾ ಹಿಂತಿರುಗಿಸಲು ಹೆಸರಿರುವ ಸ್ಥಳ ಬಳಸಿ.|यात्रा सहेजने या उलटने के लिए नाम वाले स्थान चुनें।
+Compare modes|ಪ್ರಯಾಣ ವಿಧಾನ ಹೋಲಿಸಿ|यात्रा के साधनों की तुलना
+Single mapped stop|ಒಂದು ನಿಲ್ದಾಣ|एक चिह्नित पड़ाव
+Unavailable|ಲಭ್ಯವಿಲ್ಲ|अनुपलब्ध
+Distance from path|ದಾರಿಯಿಂದ ದೂರ|पथ से दूरी
+No active position|ಸದ್ಯದ ಸ್ಥಳ ಲಭ್ಯವಿಲ್ಲ|वर्तमान स्थान नहीं मिला
+Campus trips|ಆವರಣದ ಪ್ರಯಾಣಗಳು|परिसर यात्राएँ
+Starting place|ಆರಂಭದ ಸ್ಥಳ|शुरुआती स्थान
+Walking limit|ನಡಿಗೆಯ ಮಿತಿ|पैदल दूरी की सीमा
+No destinations within this distance.|ಈ ದೂರದಲ್ಲಿ ಗಮ್ಯಸ್ಥಾನವಿಲ್ಲ.|इस दूरी में कोई गंतव्य नहीं।
+Strong|ಉತ್ತಮ|मज़बूत
+Fair|ಸಾಧಾರಣ|सामान्य
+Weak|ದುರ್ಬಲ|कमज़ोर
+Location enabled. Tap GPS to start.|ಸ್ಥಳ ಸಕ್ರಿಯವಾಗಿದೆ. ಆರಂಭಿಸಲು GPS ಮುಟ್ಟಿ.|स्थान चालू है। शुरू करने के लिए GPS दबाएँ।
+Outside campus. Use a gate as your start.|ಆವರಣದ ಹೊರಗೆ. ದ್ವಾರದಿಂದ ಆರಂಭಿಸಿ.|परिसर से बाहर हैं। द्वार से शुरू करें।
+Move to an outdoor path, or set a manual start.|ಹೊರಗಿನ ದಾರಿಗೆ ಬನ್ನಿ ಅಥವಾ ಆರಂಭದ ಸ್ಥಳ ಆಯ್ಕೆಮಾಡಿ.|बाहर रास्ते पर जाएँ या शुरुआत स्वयं चुनें।
+Move into an open area away from walls.|ಗೋಡೆಗಳಿಂದ ದೂರ ಬಯಲಿಗೆ ಬನ್ನಿ.|दीवारों से दूर खुले में जाएँ।
+Waiting for a more recent fix.|ಹೊಸ ಸ್ಥಳ ಮಾಹಿತಿಗೆ ಕಾಯಲಾಗುತ್ತಿದೆ.|नए स्थान की प्रतीक्षा है।
+Allow Location in browser site settings, then retry.|ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಸ್ಥಳ ಅನುಮತಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.|ब्राउज़र में साइट को स्थान की अनुमति देकर फिर प्रयास करें।
+Open the campus site directly outside an embedded frame.|ಆವರಣದ ತಾಣವನ್ನು ನೇರವಾಗಿ ತೆರೆಯಿರಿ.|परिसर की साइट सीधे खोलें।
+Open the HTTPS website.|HTTPS ತಾಣ ತೆರೆಯಿರಿ.|HTTPS वेबसाइट खोलें।
+Check device location and retry outdoors.|ಸ್ಥಳ ಪರಿಶೀಲಿಸಿ ಹೊರಗೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.|डिवाइस का स्थान जाँचें और बाहर फिर प्रयास करें।
+Turn on device location and check battery-saving settings.|ಸ್ಥಳ ಸಕ್ರಿಯಗೊಳಿಸಿ ಬ್ಯಾಟರಿ ಉಳಿತಾಯ ಪರಿಶೀಲಿಸಿ.|स्थान चालू करें और बैटरी बचत सेटिंग जाँचें।
+Step outside near a path. Choose Allow when prompted.|ಹೊರಗೆ ದಾರಿಯ ಬಳಿ ಬನ್ನಿ. ಕೇಳಿದಾಗ ಅನುಮತಿಸಿ.|बाहर रास्ते के पास जाएँ। पूछे जाने पर अनुमति दें।
+Adjust start / test GPS|ಆರಂಭ ಹೊಂದಿಸಿ / GPS ಪರೀಕ್ಷಿಸಿ|शुरुआत बदलें / GPS जाँचें
+Last 50 readings · accuracy in metres|ಕಳೆದ 50 ಅಳತೆಗಳು · ನಿಖರತೆ ಮೀಟರ್‌ಗಳಲ್ಲಿ|पिछली 50 रीडिंग · सटीकता मीटर में
+Orange · raw uncertainty / blue · filtered GPS / green · nearest mapped path. Readings stay in memory.|ಕಿತ್ತಳೆ · ಅನಿಶ್ಚಿತತೆ / ನೀಲಿ · ಶೋಧಿಸಿದ GPS / ಹಸಿರು · ಹತ್ತಿರದ ದಾರಿ. ಅಳತೆಗಳು ತಾತ್ಕಾಲಿಕ.|नारंगी · अनिश्चितता / नीला · फ़िल्टर किया GPS / हरा · निकटतम पथ। रीडिंग अस्थायी हैं।
+Check site settings|ತಾಣದ ಸೆಟ್ಟಿಂಗ್ ಪರಿಶೀಲಿಸಿ|साइट सेटिंग जाँचें
+HTTPS required|HTTPS ಅಗತ್ಯ|HTTPS आवश्यक है
+Tracking enabled|ಸ್ಥಳ ಅನುಸರಣೆ ಸಕ್ರಿಯ|ट्रैकिंग चालू
+Ready to check|ಪರೀಕ್ಷೆಗೆ ಸಿದ್ಧ|जाँच के लिए तैयार
+No on-campus fixes yet.|ಆವರಣದಲ್ಲಿ ಸ್ಥಳ ಇನ್ನೂ ಸಿಕ್ಕಿಲ್ಲ.|परिसर में स्थान अभी नहीं मिला।
+GPS playground|GPS ಅಭ್ಯಾಸ|GPS अभ्यास
+Simulation only. Drag the blue marker to a path. Only “Use manual start” changes your trip.|ಅಭ್ಯಾಸ ಮಾತ್ರ. ನೀಲಿ ಗುರುತನ್ನು ದಾರಿಗೆ ಎಳೆಯಿರಿ. ಕೈಯಿಂದ ಆರಂಭ ಆಯ್ಕೆ ಮಾಡಿದಾಗ ಮಾತ್ರ ಪ್ರಯಾಣ ಬದಲಾಗುತ್ತದೆ.|केवल अभ्यास। नीला चिह्न पथ पर खींचें। स्वयं शुरुआत चुनने पर ही यात्रा बदलेगी।
+Simulated accuracy|ಮಾದರಿ ನಿಖರತೆ|अनुमानित सटीकता
+Play sample|ಮಾದರಿ ಚಲಾಯಿಸಿ|नमूना चलाएँ
+Use manual start|ಕೈಯಿಂದ ಆರಂಭ ಆಯ್ಕೆಮಾಡಿ|स्वयं शुरुआत चुनें
+No open paths|ತೆರೆದ ದಾರಿಗಳಿಲ್ಲ|खुले रास्ते नहीं
+Manual start set on a walking path|ನಡಿಗೆ ದಾರಿಯಲ್ಲಿ ಆರಂಭ ಆಯ್ಕೆಯಾಗಿದೆ|शुरुआत पैदल पथ पर रखी गई
+Choose an open path within 20 m, clear of walls.|ಗೋಡೆಯಿಂದ ದೂರ 20 ಮೀ ಒಳಗೆ ದಾರಿ ಆಯ್ಕೆಮಾಡಿ.|दीवार से दूर 20 मीटर के भीतर खुला पथ चुनें।
+granted|ಅನುಮತಿ ಇದೆ|अनुमति है
+prompt|ಅನುಮತಿ ಕೇಳಬೇಕು|अनुमति माँगें
+denied|ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ|अनुमति नहीं मिली
+no mapped path|ಗುರುತಿಸಿದ ದಾರಿ ಇಲ್ಲ|कोई चिह्नित पथ नहीं
+Reduced motion is on. Showing a still view.|ಚಲನೆ ಕಡಿಮೆ ಮಾಡಲಾಗಿದೆ. ಸ್ಥಿರ ದೃಶ್ಯ.|गति कम है। स्थिर दृश्य दिख रहा है।
+Photo & model|ಚಿತ್ರ ಮತ್ತು ಮಾದರಿ|तस्वीर और मॉडल
+Camera controls|ಕ್ಯಾಮೆರಾ ನಿಯಂತ್ರಣ|कैमरा नियंत्रण
+Choose a place or tap the scale model|ಸ್ಥಳ ಆಯ್ಕೆಮಾಡಿ ಅಥವಾ ಮಾದರಿ ಮುಟ್ಟಿ|स्थान चुनें या मॉडल छुएँ
+Scene settings|ದೃಶ್ಯ ಹೊಂದಾಣಿಕೆ|दृश्य सेटिंग
+Adaptive|ಸ್ವಯಂ ಹೊಂದಾಣಿಕೆ|अनुकूल
+Power saver|ವಿದ್ಯುತ್ ಉಳಿತಾಯ|ऊर्जा बचत
+Balanced|ಸಮತೋಲನ|संतुलित
+High|ಹೆಚ್ಚು|उच्च
+Render quality|ಚಿತ್ರಣ ಗುಣಮಟ್ಟ|चित्रण गुणवत्ता
+Info pins|ಮಾಹಿತಿ ಗುರುತು|जानकारी चिह्न
+Show distances|ದೂರ ತೋರಿಸಿ|दूरी दिखाएँ
+Campus outline|ಆವರಣದ ಗಡಿ|परिसर सीमा
+Selection glow|ಆಯ್ಕೆಯ ಹೊಳಪು|चयन की चमक
+Fade buildings on routes|ಮಾರ್ಗದ ಕಟ್ಟಡ ಮಸುಕಾಗಿಸಿ|मार्ग की इमारतें हल्की करें
+Elevate route|ಮಾರ್ಗ ಮೇಲಕ್ಕೆತ್ತಿ|मार्ग ऊपर करें
+Moving barriers|ಚಲಿಸುವ ತಡೆಗಳು|चलते अवरोध
+Crossing pedestrians|ರಸ್ತೆ ದಾಟುವವರು|सड़क पार करते लोग
+Water spray|ನೀರಿನ ತುಂತುರು|पानी की फुहार
+Drifting clouds|ಚಲಿಸುವ ಮೋಡಗಳು|चलते बादल
+Distances are straight lines from GPS or the first gate. Animation respects reduced motion and power saving.|ದೂರವು GPS ಅಥವಾ ಮೊದಲ ದ್ವಾರದಿಂದ ನೇರ ಅಳತೆ. ಚಲನೆ ಮತ್ತು ವಿದ್ಯುತ್ ಉಳಿತಾಯದ ಆಯ್ಕೆ ಅನ್ವಯಿಸುತ್ತದೆ.|दूरी GPS या पहले द्वार से सीधी है। गति और ऊर्जा बचत सेटिंग लागू हैं।
+Fly over|ಮೇಲಿನಿಂದ ನೋಡಿ|ऊपर से देखें
+Auto showcase|ಸ್ವಯಂ ಪ್ರದರ್ಶನ|स्वचालित प्रदर्शन
+Scale model|ಪ್ರಮಾಣ ಮಾದರಿ|पैमाने का मॉडल
+Courtyard|ಅಂಗಳ|आँगन
+Top|ಮೇಲ್ಭಾಗ|ऊपर
+Low angle|ಕೆಳ ಕೋನ|निचला कोण
+Orbit 360°|360° ಸುತ್ತಿ|360° घूमें
+Photo vs model|ಚಿತ್ರ ಮತ್ತು ಮಾದರಿ ಹೋಲಿಕೆ|तस्वीर और मॉडल की तुलना
+Draft|ಕರಡು|मसौदा
+Door|ಬಾಗಿಲು|दरवाज़ा
+Unreachable from entrances|ಪ್ರವೇಶದಿಂದ ತಲುಪಲಾಗದು|प्रवेश से पहुँच नहीं
+Blocked links|ಮುಚ್ಚಿದ ಸಂಪರ್ಕಗಳು|बंद संपर्क
+Room overlaps (bounding boxes)|ಕೊಠಡಿ ಗಡಿ ಅತಿಕ್ರಮಣ|कमरों की सीमाओं का टकराव
+Rooms without a linked door|ಬಾಗಿಲ ಸಂಪರ್ಕವಿಲ್ಲದ ಕೊಠಡಿಗಳು|बिना जुड़े दरवाज़े के कमरे
+Floor workshop|ಮಹಡಿ ಕಾರ್ಯಾಗಾರ|मंज़िल कार्यशाला
+Local draft only. Templates are fictional and must be replaced with a surveyed plan before use.|ಸ್ಥಳೀಯ ಕರಡು ಮಾತ್ರ. ಕಲ್ಪಿತ ಮಾದರಿಯ ಬದಲು ಬಳಸುವ ಮುನ್ನ ಅಳತೆ ಮಾಡಿದ ನಕ್ಷೆ ಹಾಕಿ.|स्थानीय मसौदा। नमूने काल्पनिक हैं। उपयोग से पहले सर्वेक्षण वाला नक्शा लगाएँ।
+Single row · 3 rooms|ಒಂದು ಸಾಲು · 3 ಕೊಠಡಿಗಳು|एक पंक्ति · 3 कमरे
+Double row · 6 rooms|ಎರಡು ಸಾಲು · 6 ಕೊಠಡಿಗಳು|दो पंक्तियाँ · 6 कमरे
+Drag stairs onto plan or tap to add|ಮೆಟ್ಟಿಲು ಎಳೆಯಿರಿ ಅಥವಾ ಸೇರಿಸಲು ಮುಟ್ಟಿ|सीढ़ियाँ खींचें या जोड़ने के लिए छुएँ
+Align room rows|ಕೊಠಡಿ ಸಾಲು ಸರಿಹೊಂದಿಸಿ|कमरों की पंक्तियाँ मिलाएँ
+Graph & dimensions|ಜಾಲ ಮತ್ತು ಅಳತೆ|ग्राफ़ और माप
+Point A|ಬಿಂದು A|बिंदु A
+Point B|ಬಿಂದು B|बिंदु B
+Width|ಅಗಲ|चौड़ाई
+Height|ಎತ್ತರ|ऊँचाई
+Resize room|ಕೊಠಡಿ ಗಾತ್ರ ಬದಲಿಸಿ|कमरे का आकार बदलें
+Connect|ಸಂಪರ್ಕಿಸಿ|जोड़ें
+Disconnect|ಸಂಪರ್ಕ ಕಡಿತಗೊಳಿಸಿ|हटाएँ
+Validation · schematic checks|ಪರಿಶೀಲನೆ · ನಕ್ಷೆ ಪರೀಕ್ಷೆ|सत्यापन · नक्शे की जाँच
+Version history|ಆವೃತ್ತಿಗಳ ಇತಿಹಾಸ|संस्करण इतिहास
+Guest session · use Export to keep drafts.|ಅತಿಥಿ ಬಳಕೆ · ಕರಡು ಉಳಿಸಲು ರಫ್ತುಮಾಡಿ.|अतिथि सत्र · मसौदा रखने के लिए निर्यात करें।
+Save snapshot|ಪ್ರತಿ ಉಳಿಸಿ|प्रति सहेजें
+Restore this snapshot over your current draft?|ಈ ಪ್ರತಿಯಿಂದ ಈಗಿನ ಕರಡು ಬದಲಿಸಬೇಕೇ?|मौजूदा मसौदे को इस प्रति से बदलें?
+Snapshot unavailable. Export your plan.|ಪ್ರತಿ ಲಭ್ಯವಿಲ್ಲ. ನಕ್ಷೆ ರಫ್ತುಮಾಡಿ.|प्रति उपलब्ध नहीं। नक्शा निर्यात करें।
+Select an empty level from −5 to 60.|−5 ರಿಂದ 60 ರೊಳಗೆ ಖಾಲಿ ಮಹಡಿ ಆಯ್ಕೆಮಾಡಿ.|−5 से 60 तक खाली मंज़िल चुनें।
+Use 4–300 pixels.|4–300 ಪಿಕ್ಸೆಲ್ ಬಳಸಿ.|4–300 पिक्सेल चुनें।
+Choose two distinct, unconnected, accessible points.|ಸಂಪರ್ಕವಿಲ್ಲದ ಎರಡು ಪ್ರತ್ಯೇಕ ತಲುಪಬಹುದಾದ ಬಿಂದು ಆಯ್ಕೆಮಾಡಿ.|दो अलग, बिना जुड़े, सुलभ बिंदु चुनें।
+`;
+  function dynamic16(s, lang) {
+    const kn = lang === "kn";
+    return s.replace(/(\d+) levels/g, kn ? "$1 ಮಹಡಿಗಳು" : "$1 मंज़िलें").replace(/(\d+) points$/g, kn ? "$1 ಬಿಂದುಗಳು" : "$1 बिंदु").replace(/(\d+) links/g, kn ? "$1 ಸಂಪರ್ಕಗಳು" : "$1 संपर्क").replace(/(\d+) of (\d+) core files cached/g, kn ? "$2ರಲ್ಲಿ $1 ಕಡತ ಉಳಿದಿವೆ" : "$2 में से $1 फ़ाइलें सुरक्षित").replace(/(\d+:\d+) left/g, kn ? "$1 ಉಳಿದಿದೆ" : "$1 शेष").replace(/(\d+) m from nearest path/g, kn ? "ದಾರಿಯಿಂದ $1 ಮೀ" : "निकटतम पथ से $1 मी").replace(/(\d+) m to path/g, kn ? "ದಾರಿಗೆ $1 ಮೀ" : "पथ तक $1 मी").replace(/filtering shift ([\d.]+) m/g, kn ? "ತಿದ್ದುಪಡಿ $1 ಮೀ" : "सुधार $1 मी");
+  }
+
   // frontend/i18n/translate.mjs
   var interfaceRows = `
 More|ಇನ್ನಷ್ಟು|और
@@ -2652,6 +2887,7 @@ Navigate to door, then room|ಬಾಗಿಲಿನಿಂದ ಕೊಠಡಿಗೆ
 No plan recorded for this level|ಈ ಮಹಡಿಗೆ ನಕ್ಷೆ ಇಲ್ಲ|इस मंज़िल का नक्शा नहीं है
 `;
   function extendLanguage() {
+    var _a, _b;
     Object.assign(hindi, Object.fromEntries(`Confidence|विश्वास
 very low|बहुत कम
 low|कम
@@ -2731,6 +2967,11 @@ Back|पीछे
 Location blocked by page policy|पेज नीति से स्थान अवरुद्ध है
 Use a valid HTTPS server address.|सही HTTPS सर्वर पता डालें।
 `.trim().split("\n").map((row) => row.split("|"))));
+    for (const row of language16.trim().split("\n")) {
+      const [en, kn, hi] = row.split("|");
+      (_a = dict)[en] ?? (_a[en] = kn);
+      (_b = hindi)[en] ?? (_b[en] = hi);
+    }
     for (const row of interfaceRows.trim().split("\n")) {
       const [en, kn, hi] = row.split("|");
       dict[en] = kn;
@@ -2749,7 +2990,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         const key2 = prior?.last === token ? prior.key : token;
         let result = t(key2);
         if (result === key2 && language() !== "en") {
-          const dynamic = key2.match(/^(Level|Leg|Time to leave|Disconnected groups|Next class|Unverified schematic|Parked|Optimising…|Imported|Screen lock active|Closed|Hazard|Report|Post|Check issue)([ ·#].*)$/);
+          result = dynamic16(result, language());
+          const dynamic = result.match(/^(Level|Leg|Time to leave|Disconnected groups|Next class|Unverified schematic|Parked|Optimising…|Imported|Screen lock active|Closed|Hazard|Report|Post|Check issue)([ ·#].*)$/);
           if (dynamic) result = t(dynamic[1]) + dynamic[2];
           result = result.split(" · ").map((part) => t(part)).join(" · ");
           for (const label of ["places", "road closures", "points. No indoor GPS. Check corridors before use."]) {
@@ -2785,7 +3027,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
 
   // frontend/pwa/install.mjs
   function installAtlas(pack2, s, t) {
-    if (!pack2 || location.port === "8765" || !["https:", "http:"].includes(location.protocol) || !isSecureContext) return;
+    if (!pack2 || pack2.edition || location.port === "8765" || !["https:", "http:"].includes(location.protocol) || !isSecureContext) return;
     const manifest = document.createElement("link");
     manifest.rel = "manifest";
     manifest.href = "./app.webmanifest";
@@ -2837,6 +3079,1574 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }).catch(() => {
       s.offlineStatus = "Offline cache unavailable";
     });
+  }
+
+  // node_modules/gifenc/dist/gifenc.esm.js
+  var X = { signature: "GIF", version: "89a", trailer: 59, extensionIntroducer: 33, applicationExtensionLabel: 255, graphicControlExtensionLabel: 249, imageSeparator: 44, signatureSize: 3, versionSize: 3, globalColorTableFlagMask: 128, colorResolutionMask: 112, sortFlagMask: 8, globalColorTableSizeMask: 7, applicationIdentifierSize: 8, applicationAuthCodeSize: 3, disposalMethodMask: 28, userInputFlagMask: 2, transparentColorFlagMask: 1, localColorTableFlagMask: 128, interlaceFlagMask: 64, idSortFlagMask: 32, localColorTableSizeMask: 7 };
+  function F(t = 256) {
+    let e = 0, s = new Uint8Array(t);
+    return { get buffer() {
+      return s.buffer;
+    }, reset() {
+      e = 0;
+    }, bytesView() {
+      return s.subarray(0, e);
+    }, bytes() {
+      return s.slice(0, e);
+    }, writeByte(r) {
+      n(e + 1), s[e] = r, e++;
+    }, writeBytes(r, o = 0, i = r.length) {
+      n(e + i);
+      for (let c = 0; c < i; c++) s[e++] = r[c + o];
+    }, writeBytesView(r, o = 0, i = r.byteLength) {
+      n(e + i), s.set(r.subarray(o, o + i), e), e += i;
+    } };
+    function n(r) {
+      var o = s.length;
+      if (o >= r) return;
+      var i = 1024 * 1024;
+      r = Math.max(r, o * (o < i ? 2 : 1.125) >>> 0), o != 0 && (r = Math.max(r, 256));
+      let c = s;
+      s = new Uint8Array(r), e > 0 && s.set(c.subarray(0, e), 0);
+    }
+  }
+  var O = 12;
+  var J = 5003;
+  var lt = [0, 1, 3, 7, 15, 31, 63, 127, 255, 511, 1023, 2047, 4095, 8191, 16383, 32767, 65535];
+  function at(t, e, s, n, r = F(512), o = new Uint8Array(256), i = new Int32Array(J), c = new Int32Array(J)) {
+    let x = i.length, a = Math.max(2, n);
+    o.fill(0), c.fill(0), i.fill(-1);
+    let l = 0, f = 0, g = a + 1, h = g, b = false, w = h, _ = (1 << w) - 1, u = 1 << g - 1, k = u + 1, B = u + 2, p = 0, A = s[0], z = 0;
+    for (let y = x; y < 65536; y *= 2) ++z;
+    z = 8 - z, r.writeByte(a), I(u);
+    let d = s.length;
+    for (let y = 1; y < d; y++) {
+      t: {
+        let m2 = s[y], v = (m2 << O) + A, M = m2 << z ^ A;
+        if (i[M] === v) {
+          A = c[M];
+          break t;
+        }
+        let V = M === 0 ? 1 : x - M;
+        for (; i[M] >= 0; ) if (M -= V, M < 0 && (M += x), i[M] === v) {
+          A = c[M];
+          break t;
+        }
+        I(A), A = m2, B < 1 << O ? (c[M] = B++, i[M] = v) : (i.fill(-1), B = u + 2, b = true, I(u));
+      }
+    }
+    return I(A), I(k), r.writeByte(0), r.bytesView();
+    function I(y) {
+      for (l &= lt[f], f > 0 ? l |= y << f : l = y, f += w; f >= 8; ) o[p++] = l & 255, p >= 254 && (r.writeByte(p), r.writeBytesView(o, 0, p), p = 0), l >>= 8, f -= 8;
+      if ((B > _ || b) && (b ? (w = h, _ = (1 << w) - 1, b = false) : (++w, _ = w === O ? 1 << w : (1 << w) - 1)), y == k) {
+        for (; f > 0; ) o[p++] = l & 255, p >= 254 && (r.writeByte(p), r.writeBytesView(o, 0, p), p = 0), l >>= 8, f -= 8;
+        p > 0 && (r.writeByte(p), r.writeBytesView(o, 0, p), p = 0);
+      }
+    }
+  }
+  var $ = at;
+  function ct(t = {}) {
+    let { initialCapacity: e = 4096, auto: s = true } = t, n = F(e), r = 5003, o = new Uint8Array(256), i = new Int32Array(r), c = new Int32Array(r), x = false;
+    return { reset() {
+      n.reset(), x = false;
+    }, finish() {
+      n.writeByte(X.trailer);
+    }, bytes() {
+      return n.bytes();
+    }, bytesView() {
+      return n.bytesView();
+    }, get buffer() {
+      return n.buffer;
+    }, get stream() {
+      return n;
+    }, writeHeader: a, writeFrame(l, f, g, h = {}) {
+      let { transparent: b = false, transparentIndex: w = 0, delay: _ = 0, palette: u = null, repeat: k = 0, colorDepth: B = 8, dispose: p = -1 } = h, A = false;
+      if (s ? x || (A = true, a(), x = true) : A = Boolean(h.first), f = Math.max(0, Math.floor(f)), g = Math.max(0, Math.floor(g)), A) {
+        if (!u) throw new Error("First frame must include a { palette } option");
+        pt(n, f, g, u, B), it(n, u), k >= 0 && dt(n, k);
+      }
+      let z = Math.round(_ / 10);
+      wt(n, p, z, b, w);
+      let d = Boolean(u) && !A;
+      ht(n, f, g, d ? u : null), d && it(n, u), yt(n, l, f, g, B, o, i, c);
+    } };
+    function a() {
+      ft(n, "GIF89a");
+    }
+  }
+  function wt(t, e, s, n, r) {
+    t.writeByte(33), t.writeByte(249), t.writeByte(4), r < 0 && (r = 0, n = false);
+    var o, i;
+    n ? (o = 1, i = 2) : (o = 0, i = 0), e >= 0 && (i = e & 7), i <<= 2;
+    let c = 0;
+    t.writeByte(0 | i | c | o), S(t, s), t.writeByte(r || 0), t.writeByte(0);
+  }
+  function pt(t, e, s, n, r = 8) {
+    let o = 1, i = 0, c = Z(n.length) - 1, x = o << 7 | r - 1 << 4 | i << 3 | c, a = 0, l = 0;
+    S(t, e), S(t, s), t.writeBytes([x, a, l]);
+  }
+  function dt(t, e) {
+    t.writeByte(33), t.writeByte(255), t.writeByte(11), ft(t, "NETSCAPE2.0"), t.writeByte(3), t.writeByte(1), S(t, e), t.writeByte(0);
+  }
+  function it(t, e) {
+    let s = 1 << Z(e.length);
+    for (let n = 0; n < s; n++) {
+      let r = [0, 0, 0];
+      n < e.length && (r = e[n]), t.writeByte(r[0]), t.writeByte(r[1]), t.writeByte(r[2]);
+    }
+  }
+  function ht(t, e, s, n) {
+    if (t.writeByte(44), S(t, 0), S(t, 0), S(t, e), S(t, s), n) {
+      let r = 0, o = 0, i = Z(n.length) - 1;
+      t.writeByte(128 | r | o | 0 | i);
+    } else t.writeByte(0);
+  }
+  function yt(t, e, s, n, r = 8, o, i, c) {
+    $(s, n, e, r, t, o, i, c);
+  }
+  function S(t, e) {
+    t.writeByte(e & 255), t.writeByte(e >> 8 & 255);
+  }
+  function ft(t, e) {
+    for (var s = 0; s < e.length; s++) t.writeByte(e.charCodeAt(s));
+  }
+  function Z(t) {
+    return Math.max(Math.ceil(Math.log2(t)), 1);
+  }
+
+  // explore-campus/navigation/desk.mjs
+  function frame(points, w, h, pad = 28) {
+    const x = points.map((p) => p[0]), y = points.map((p) => p[1]);
+    const a = Math.min(...x), b = Math.max(...x), c = Math.min(...y), d = Math.max(...y);
+    const scale = Math.min((w - pad * 2) / Math.max(1, b - a), (h - pad * 2) / Math.max(1, d - c));
+    return { scale, xy: ([x2, y2]) => [w / 2 + (x2 - (a + b) / 2) * scale, h / 2 + (y2 - (c + d) / 2) * scale], world: ([x2, y2]) => [(x2 - w / 2) / scale + (a + b) / 2, (y2 - h / 2) / scale + (c + d) / 2] };
+  }
+  function chart(canvas, data, points) {
+    const c = canvas.getContext("2d"), w = canvas.width, h = canvas.height;
+    const view = frame(points || data.lines.flat(), w, h);
+    const { xy: xy2 } = view;
+    function line(ps, colour, width) {
+      c.beginPath();
+      for (const p of ps) c.lineTo(...xy2(p));
+      c.strokeStyle = colour;
+      c.lineWidth = width;
+      c.lineJoin = c.lineCap = "round";
+      c.stroke();
+    }
+    function dot(p, colour, r) {
+      c.fillStyle = colour;
+      c.beginPath();
+      c.arc(...xy2(p), r, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.fillStyle = "#eaf5ef";
+    c.fillRect(0, 0, w, h);
+    for (const p of data.places.filter((p2) => p2.kind === "building")) {
+      c.beginPath();
+      p.pts.forEach((pt2) => c.lineTo(...xy2(pt2)));
+      c.fillStyle = "#c0d6d6";
+      c.fill();
+    }
+    for (const path of data.lines) line(path, "#a2bcc1", 4);
+    return { ...view, line, dot, c };
+  }
+  function junctions(data, path) {
+    const connections = /* @__PURE__ */ new Map();
+    for (const [a, b] of edges(data.lines)) for (const p of [a, b]) connections.set(String(p), 1 + (connections.get(String(p)) || 0));
+    return path.filter((p) => connections.get(String(p)) > 2);
+  }
+  function routeImage(canvas, data, path, d, marks = []) {
+    const { line, dot } = chart(canvas, data, path);
+    line(path, "white", 12);
+    line(path, "#1553ad", 7);
+    for (const p of junctions(data, path)) dot(p, "#ea8e23", 5);
+    for (const p of marks) dot(along(path, p), "#732da8", 6);
+    dot(path[0], "#138361", 8);
+    dot(path.at(-1), "#b33344", 8);
+    dot(along(path, d), "white", 10);
+    dot(along(path, d), "#132944", 6);
+  }
+  function gifRoute(data, path, speed = 1) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 400;
+    canvas.height = 220;
+    const c = canvas.getContext("2d", { willReadFrequently: true });
+    const palette = [[234, 245, 239], [192, 214, 214], [162, 188, 193], [255, 255, 255], [21, 83, 173], [234, 142, 35], [19, 131, 97], [179, 51, 68], [19, 41, 68]];
+    const gif = ct(), total = length(path);
+    for (let n = 0; n < 32; n++) {
+      routeImage(canvas, data, path, total * n / 31);
+      const image = c.getImageData(0, 0, 400, 220).data, indices = new Uint8Array(image.length / 4);
+      for (let i = 0; i < indices.length; i++) {
+        const r = image[i * 4], g = image[i * 4 + 1], b = image[i * 4 + 2];
+        indices[i] = r > 248 ? 3 : r > 225 && g > 215 ? 0 : r > 219 && g < 195 ? 5 : r > 140 && g < 115 ? 7 : r < 75 && b > 135 ? 4 : r < 80 && g > 105 ? 6 : r < 90 ? 8 : r > 182 ? 1 : 2;
+      }
+      gif.writeFrame(indices, 400, 220, { palette, delay: n === 31 ? 900 : Math.round(160 / speed), repeat: 0 });
+    }
+    gif.finish();
+    return gif.bytes();
+  }
+  function tripDesk(ctx) {
+    const { api, $: $2, at: at2, pref, save, button: b, actions, pages, show, close, toast, download: download2, picker, tools } = ctx;
+    const { s, state, data, name, places, esc, photoURL } = api;
+    const metre = (n) => Math.round(n) + " m";
+    const named = () => at2(state().from);
+    const choose = (a, z, mode) => {
+      close();
+      s.reveal();
+      api.manual(a, z, mode);
+    };
+    actions.round = () => {
+      if (named() && at2(s.dest?.id)) choose(s.dest, named(), state().mode);
+      else toast("Choose named endpoints to plan a return.");
+    };
+    pages.saved = ["Route collections", (c) => {
+      const list = pref().trips || [];
+      c.innerHTML = "<p>Named routes are recalculated when reopened. Live coordinates are never saved here.</p>" + [...new Set(list.map((r) => r.collection))].map((group) => "<h3>" + esc(group) + "</h3>" + list.map((r, i) => r.collection === group && at2(r.a) && at2(r.b) ? '<div class="quick16">' + b("loadTrip:" + i, name(at2(r.a)) + " → " + name(at2(r.b)) + " · " + r.mode) + b("removeTrip:" + i, "Remove") + "</div>" : "").join("")).join("") + b("route", "Plan a trip");
+    }];
+    actions.loadTrip = (i) => {
+      const r = pref().trips[i];
+      choose(at2(r.a), at2(r.b), r.mode);
+    };
+    actions.removeTrip = (i) => {
+      pref().trips.splice(+i, 1);
+      save();
+      show("saved");
+    };
+    pages.route = ["Route studio", (c) => {
+      const q = state(), path = s.path;
+      if (!path?.length || length(path) < 1) {
+        c.innerHTML = '<p>Choose two places to preview a trip.</p><div class="grid16">' + picker("a16", named()?.id || 32, "From") + picker("b16", s.dest?.id || 8, "To") + '</div><button class="solid16" id="plan16">Preview walk</button>' + b("saved", "Collections") + b("range", "Walking range");
+        $2("plan16").onclick = () => {
+          const a = at2($2("a16").value), z = at2($2("b16").value);
+          if (a === z) return toast("Choose a different destination.");
+          choose(a, z, "walk");
+          show("route");
+        };
+        return;
+      }
+      const total = length(path), moves = turns(path), points = [], secs = api.minutes(path, q.index) * 60;
+      let d = 0, clock, previous, playing = false;
+      const photoPlaces = places.filter((p) => p.photos?.length).map((p) => ({ p, hit: snap(center(p), edges([path])) })).filter((x) => x.hit.d < 80).sort((a, b2) => a.hit.d - b2.hit.d).slice(0, 5);
+      const alt = q.route.paths.length > 1 && !q.active;
+      const opts = s.dest.gates || [];
+      c.innerHTML = "<h3>" + esc(name(s.dest)) + " · " + metre(total) + '</h3><p>Illustrative preview · amber dots mark junctions. Approaches are estimated.</p><canvas id="play16" width="720" height="320" aria-label="Route and intersections"></canvas><div class="quick16"><button class="solid16" id="playBtn16">Play</button><select aria-label="Playback speed" id="speed16">' + [0.5, 1, 2, 4].map((k) => '<option value="' + k + '" ' + (k === (s.speed16 || 1) ? "selected" : "") + ">" + k + "×</option>").join("") + '</select><output id="clock16"></output></div><input aria-label="Preview distance" id="slider16" type="range" min="0" max="' + total + '" value="0" step="any"><div class="quick16"><button id="checkpoint16">+ Checkpoint</button><button id="gif16">Export GIF</button>' + b("range", "Walking range") + (alt ? '<button id="alt16">Switch route ↔</button>' : "") + '</div><div id="marks16"></div><div class="junction16"><canvas id="junction16" width="230" height="154"></canvas><div><small>Next junction</small><h3 id="cue16"></h3><span id="gap16"></span></div></div><h3>Turn by turn</h3><div class="steps16">' + moves.map(([m2, dir], i) => '<button data-metre="' + m2 + '">' + (i + 1) + ". " + (dir === "Road stop" ? "Approach" : dir) + " · " + metre(m2) + "</button>").join("") + '</div><h3>Along this route</h3><div class="grid16">' + photoPlaces.map(({ p, hit }) => '<button data-photo16="' + p.photos[0] + '"><img loading="lazy" class="wide16" alt="" src="' + photoURL(p.photos[0]) + '">' + esc(name(p)) + " · " + metre(hit.d) + " from path</button>").join("") + '</div><h3>Destination approaches</h3><div id="approach16"></div>' + (named() && at2(s.dest.id) ? '<label>Collection<input maxlength="36" id="collection16" value="Campus trips"></label><div class="quick16"><button id="saveTrip16">Save trip</button>' + b("saved", "Collections") + b("round", "Return journey") + "</div>" : "<p>Use named endpoints to save a trip or reverse it.</p>") + b("tool:compare", "Compare modes");
+      if (!opts.length) $2("approach16").textContent = "Single mapped stop";
+      opts.forEach((g, i) => {
+        const item = { ...s.dest, gateIndex: i }, walk = q.origin ? journey(data, q.origin, item, q.strict, q.mode).paths[0] : null;
+        const entry = document.createElement("button");
+        entry.textContent = g.label + " · " + g.status + " · " + (walk ? metre(length(walk)) : "Unavailable");
+        entry.disabled = !$2("gate") || !walk || q.active || g.closed === true;
+        entry.onclick = () => {
+          close();
+          $2("gate").value = i;
+          $2("gate").dispatchEvent(new Event("change"));
+          show("route");
+        };
+        $2("approach16").append(entry);
+      });
+      const seek = (m2) => {
+        d = Math.max(0, Math.min(total, m2));
+        $2("slider16").value = d;
+        const left = Math.ceil(secs * (1 - d / total)), [n, dir] = moves.find((x2) => x2[0] >= d) || moves.at(-1);
+        $2("clock16").textContent = metre(total - d) + " · " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + " left";
+        $2("cue16").textContent = (dir === "Road stop" ? "Approach" : dir) + " · " + metre(n - d);
+        $2("gap16").textContent = s.position ? "Distance from path · " + metre(snap(s.position, edges([path])).d) : "No active position";
+        routeImage($2("play16"), data, path, d, points);
+        const [x, y] = along(path, n), v = chart($2("junction16"), data, [[x - 25, y - 17], [x + 25, y + 17]]);
+        v.line(path, "#2655a7", 7);
+        v.dot([x, y], "#ee9126", 7);
+        v.dot(along(path, Math.max(n - 10, 0)), "white", 5);
+      };
+      seek(0);
+      const pause = () => {
+        playing = false;
+        cancelAnimationFrame(clock);
+        if ($2("playBtn16")) $2("playBtn16").textContent = "Play";
+      };
+      const step = (time) => {
+        if (!playing || !c.isConnected) return;
+        seek(d + Math.min(120, time - previous) * total / 18e3 * (s.speed16 || 1));
+        previous = time;
+        if (d >= total) pause();
+        else clock = requestAnimationFrame(step);
+      };
+      $2("playBtn16").onclick = () => {
+        if (playing) return pause();
+        if (d >= total) d = 0;
+        playing = true;
+        previous = performance.now();
+        $2("playBtn16").textContent = "Pause";
+        clock = requestAnimationFrame(step);
+      };
+      $2("speed16").onchange = (e) => {
+        pref().speed = s.speed16 = +e.target.value;
+        save();
+      };
+      $2("slider16").oninput = (e) => {
+        pause();
+        seek(+e.target.value);
+      };
+      $2("checkpoint16").onclick = () => {
+        points.push(d);
+        $2("marks16").insertAdjacentHTML("beforeend", '<button data-metre="' + d + '">◆ ' + metre(d) + "</button>");
+        seek(d);
+      };
+      c.onclick = (e) => {
+        const el = e.target.closest("button");
+        if (el?.dataset.metre) {
+          pause();
+          seek(+el.dataset.metre);
+        }
+        if (el?.dataset.photo16) {
+          $2("viewer").querySelector("img").src = photoURL(+el.dataset.photo16);
+          $2("viewer").querySelector("p").textContent = el.textContent;
+          $2("viewer").showModal();
+        }
+      };
+      $2("gif16").onclick = () => {
+        pause();
+        download2("SIET-route.gif", gifRoute(data, path, s.speed16), "image/gif");
+      };
+      if (alt) {
+        $2("alt16").onclick = () => {
+          api.pickPath((q.index + 1) % q.route.paths.length);
+          show("route");
+        };
+        let x;
+        const canvas = $2("play16");
+        canvas.onpointerdown = (e) => {
+          x = e.clientX;
+          canvas.setPointerCapture(e.pointerId);
+        };
+        canvas.onpointerup = (e) => {
+          if (Math.abs(x - e.clientX) > 55) $2("alt16").click();
+        };
+      }
+      if ($2("saveTrip16")) $2("saveTrip16").onclick = () => {
+        var _a;
+        const list = (_a = pref()).trips ?? (_a.trips = []);
+        list.push({ a: named().id, b: s.dest.id, mode: q.mode, collection: $2("collection16").value.trim() || "Campus trips" });
+        save();
+        show("saved");
+      };
+      return pause;
+    }];
+    pages.range = ["Walking range", (c) => {
+      c.innerHTML = '<div class="grid16">' + picker("base16", named()?.id || 32, "Starting place") + '<label>Walking limit <output id="limitOut"></output><input type="range" min="100" max="900" step="50" id="limit16" value="350"></label></div><canvas id="reach16" width="720" height="408"></canvas><p>Circle = straight-line radius. Green stops are within walking distance along mapped paths. Amber stops take a longer walk.</p><div id="near16"></div>';
+      let rows, origin;
+      const draw = () => {
+        const limit = +$2("limit16").value;
+        $2("limitOut").textContent = metre(limit);
+        const v = chart($2("reach16"), data), c2 = v.c;
+        c2.strokeStyle = "#2267a1";
+        c2.setLineDash([6, 4]);
+        c2.beginPath();
+        c2.arc(...v.xy(ctx.point(origin)), limit * v.scale, 0, Math.PI * 2);
+        c2.stroke();
+        c2.setLineDash([]);
+        for (const { p, d } of rows) {
+          const [x, y] = v.xy(ctx.point(p)), rgb = d <= limit ? "0,133,94" : "219,112,18";
+          const g = c2.createRadialGradient(x, y, 1, x, y, 31);
+          g.addColorStop(0, "rgba(" + rgb + ",.54)");
+          g.addColorStop(1, "rgba(" + rgb + ",0)");
+          c2.fillStyle = g;
+          c2.fillRect(x - 31, y - 31, 62, 62);
+          v.dot(ctx.point(p), d <= limit ? "#00674e" : "#ce6914", 5);
+        }
+        v.dot(ctx.point(origin), "#244599", 9);
+        $2("near16").innerHTML = rows.filter((x) => x.d <= limit).map(({ p, d }) => b("walk16:" + p.id, name(p) + " · " + metre(d))).join("") || "No destinations within this distance.";
+      };
+      const compute = () => {
+        origin = at2($2("base16").value);
+        rows = places.filter((p) => p !== origin).map((p) => {
+          const route = api.runTrip(origin, p).paths[0];
+          return { p, d: route ? length(route) : Infinity };
+        }).sort((a, b2) => a.d - b2.d);
+        draw();
+      };
+      $2("base16").onchange = compute;
+      $2("limit16").oninput = draw;
+      compute();
+      actions.walk16 = (id) => choose(origin, at2(id), "walk");
+    }];
+  }
+
+  // frontend/dashboard/home17.mjs
+  function home17({ api, at: at2, $: $2, actions, pages, options, save, user, guest, button: b, show, close, enter, sel, picker, run, modules, key: key2 }) {
+    const { s, name, places, data, esc, photoURL } = api;
+    const home = $2("campusHome"), hero = $2("heroPhoto"), box = document.createElement("section");
+    box.id = "launch17";
+    $2("homeDiscover").before(box);
+    const heroSource = hero.src;
+    const modes = { student: ["student", "floors17", "trip", "saved"], visitor: ["journeys17", "doors17", "guide", "signals17"], parent: ["doors17", "hostel", "near", "site"] };
+    const shortcuts = new Map([...modules, ["student", "My day"], ["floors17", "Floor workshop"], ["trip", "Plan stops"], ["saved", "My collections"], ["guide", "Campus tour"], ["near", "Nearby"], ["hostel", "Hostels"], ["site", "Campus services"], ["cinema", "3D showcase"], ["gps", "GPS assistant"]]);
+    const action = (k) => modules.some(([id]) => id === k) || ["saved", "cinema", "gps"].includes(k) ? k : "tool:" + k;
+    const parts = { quick: "Quick actions", day: "Campus photo of the day", map: "Campus preview", recent: "Continue exploring" };
+    const order = () => options().order || ["quick", "recent", "map", "day"];
+    const role = () => options().role || "visitor";
+    const pins = () => options().shortcuts?.[role()] || modes[role()];
+    const updated = () => {
+      save();
+      render();
+    };
+    const rows = (a) => a.map((id) => b(action(id), shortcuts.get(id))).join("");
+    function render() {
+      const o = options(), last = user().history.map(at2).find(Boolean);
+      home.dataset.layout = o.layout || "compact";
+      box.innerHTML = '<div class="row17">' + b("studio17", "V17 workspace", "primary16") + b("custom17", "Personalise") + b("learn17", "Show me around") + b("news17", "Updates") + b("storage17", "Offline & V16") + '</div><div id="widgets17"></div>';
+      const w = $2("widgets17");
+      for (const id of order()) {
+        if ((o.off || []).includes(id) || id === "recent" && !last && !s.resume17?.()) continue;
+        const item = document.createElement("article");
+        item.dataset.widget = id;
+        item.innerHTML = '<div class="row17"><strong>' + parts[id] + '</strong><span draggable="true" aria-hidden="true" title="Drag to reorder">⠿</span></div>';
+        if (id === "quick") item.innerHTML += '<div class="row17">' + sel("role17", [["student", "Student"], ["visitor", "Visitor"], ["parent", "Parent"]], role(), "") + rows(pins()) + "</div>";
+        if (id === "recent") item.innerHTML += '<div class="row17">' + (s.resume17?.() ? b("resume17", "Resume unfinished trip") : "") + (last ? b("go:" + last.id, name(last)) : "") + "</div>";
+        if (id === "map") item.innerHTML += '<div class="row17">' + picker("quickPlace17", last?.id || 8, "") + b("quick17", "Directions") + b("split17", o.split ? "Hide map" : "Show map") + "</div>" + (o.split ? '<div class="grid16"><canvas id="mapPreview17" width="680" height="355" tabindex="0" aria-label="Map preview. Use the place selector to choose a place."></canvas><div id="previewInfo17"></div></div>' : "");
+        if (id === "day") {
+          const pool = places.filter((p) => p.photos?.length);
+          if (!pool.length) continue;
+          const photo = pool[Math.floor(Date.now() / 864e5) % pool.length];
+          item.innerHTML += '<button class="daily17" data-a16="go:' + photo.id + '"><img loading="lazy" src="' + photoURL(photo.photos[0]) + '" alt="">' + esc(name(photo)) + " ↗</button>";
+        }
+        w.append(item);
+        item.ondragstart = (e) => {
+          e.dataTransfer.setData("application/x-widget", id);
+        };
+        item.ondragover = (e) => {
+          if (e.dataTransfer.types.includes("application/x-widget")) e.preventDefault();
+        };
+        item.ondrop = (e) => {
+          e.preventDefault();
+          const src = e.dataTransfer.getData("application/x-widget");
+          if (order().includes(src)) move(src, order().indexOf(id));
+        };
+      }
+      if ($2("role17")) {
+        $2("role17").setAttribute("aria-label", "Dashboard mode");
+        $2("role17").onchange = (e) => {
+          o.role = e.target.value;
+          updated();
+        };
+      }
+      if ($2("quickPlace17")) {
+        const select = $2("quickPlace17");
+        select.setAttribute("aria-label", "Quick destination");
+        select.onchange = () => {
+          const canvas = $2("mapPreview17");
+          if (!canvas) return;
+          const p = at2(select.value), v = chart(canvas, data);
+          places.forEach((x) => v.dot(center(x), "#166861", 4));
+          v.dot(center(p), "#c23f26", 10);
+          canvas.onclick = (e) => {
+            const q = v.world([e.offsetX * canvas.width / canvas.clientWidth, e.offsetY * canvas.height / canvas.clientHeight]);
+            select.value = places.slice().sort((a, b2) => dist(q, center(a)) - dist(q, center(b2)))[0].id;
+            select.onchange();
+          };
+          $2("previewInfo17").innerHTML = "<h3>" + esc(name(p)) + "</h3><p>" + esc(p.description || p.kind) + "</p>" + b("go:" + p.id, "Explore") + b("doors17:" + p.id, "Compare gates");
+        };
+        select.onchange();
+      }
+    }
+    function move(src, i) {
+      const a = order().slice();
+      a.splice(a.indexOf(src), 1);
+      a.splice(Math.max(0, Math.min(i, a.length)), 0, src);
+      options().order = a;
+      updated();
+    }
+    actions.quick17 = () => run("go:" + $2("quickPlace17").value);
+    actions.split17 = () => {
+      options().split = !options().split;
+      updated();
+    };
+    const hotspot = document.createElement("button");
+    hotspot.id = "hot17";
+    hotspot.type = "button";
+    hotspot.setAttribute("aria-label", "Explore the place in this photograph");
+    hotspot.textContent = "＋";
+    hero.after(hotspot);
+    const currentPhoto = () => hero.src === heroSource ? at2(8) : places.find((p) => p.photos?.some((n) => photoURL(n) === hero.src));
+    const pin = () => hotspot.hidden = !currentPhoto();
+    new MutationObserver(pin).observe(hero, { attributes: true, attributeFilter: ["src"] });
+    hotspot.onclick = () => {
+      const p = currentPhoto();
+      if (p) show("pin16", p);
+    };
+    for (const card of home.querySelectorAll("[data-school]")) {
+      const group = card.querySelector("b").textContent;
+      const p = places.find((p2) => p2.name === group && p2.photos?.length);
+      if (p) card.style.setProperty("--photo17", 'url("' + photoURL(p.photos[0]) + '")');
+    }
+    pages.custom17 = ["Personalise dashboard", (c) => {
+      const o = options();
+      let intro = {};
+      try {
+        intro = JSON.parse(localStorage.getItem("atlas.welcome17")) || {};
+      } catch {
+      }
+      c.innerHTML = '<div class="grid16">' + sel("layout17", [["compact", "Compact"], ["tiles", "Two columns"], ["focus", "Focus"]], o.layout || "compact", "Layout") + sel("mode17", [["visitor", "Visitor"], ["parent", "Parent"], ["student", "Student"]], role(), "Mode") + sel("skin17", [["lagoon", "Lagoon"], ["dawn", "Sunrise"], ["night", "Midnight"]], intro.skin, "Welcome theme") + sel("time17", [0, 3, 5, 10, 15, 20].map((n) => [n, n ? n + " seconds" : "Skip welcome"]), intro.seconds ?? 10, "Welcome duration") + "</div><h3>Widgets</h3>" + order().map((id, i) => '<div class="row17"><label><input data-item17="' + id + '" type="checkbox" ' + ((o.off || []).includes(id) ? "" : "checked") + "> " + parts[id] + "</label>" + b("move17:" + id + "-u", "↑") + b("move17:" + id + "-d", "↓") + "</div>").join("") + '<h3>Quick actions</h3><div class="tiles16" id="actions17"></div><div class="row17"><button class="solid16" id="save17">Save changes</button>' + b("custom", "Name & cards") + b("introPreview17", "Preview welcome") + "</div>";
+      $2("mode17").onchange = () => {
+        const k = $2("mode17").value, chosen = o.shortcuts?.[k] || modes[k];
+        $2("actions17").innerHTML = [...shortcuts].map(([id, title]) => '<label><input type="checkbox" data-short17="' + id + '" ' + (chosen.includes(id) ? "checked" : "") + "> " + title + "</label>").join("");
+      };
+      $2("mode17").onchange();
+      const commit = () => {
+        o.layout = $2("layout17").value;
+        o.role = $2("mode17").value;
+        o.off = [...c.querySelectorAll("[data-item17]:not(:checked)")].map((el) => el.dataset.item17);
+        o.shortcuts ?? (o.shortcuts = {});
+        o.shortcuts[o.role] = [...c.querySelectorAll("[data-short17]:checked")].map((el) => el.dataset.short17);
+        if (!guest()) try {
+          localStorage.setItem("atlas.welcome17", JSON.stringify({ seconds: +$2("time17").value, skin: $2("skin17").value }));
+        } catch {
+        }
+        updated();
+      };
+      actions.move17 = (value) => {
+        commit();
+        const [id, dir] = value.split("-");
+        move(id, order().indexOf(id) + (dir === "u" ? -1 : 1));
+        show("custom17");
+      };
+      actions.introPreview17 = () => {
+        const splash = $2("splash13"), duration = +$2("time17").value;
+        if (!duration) return;
+        const preview = splash.cloneNode(true);
+        preview.hidden = false;
+        preview.dataset.skin = $2("skin17").value;
+        preview.style.setProperty("--wait17", duration + "s");
+        for (const el of preview.querySelectorAll("[id]")) el.removeAttribute("id");
+        preview.removeAttribute("id");
+        preview.className = "welcome17";
+        c.append(preview);
+        const end = () => preview.remove();
+        preview.querySelector("button").onclick = end;
+        preview.querySelector("span").textContent = "Preview";
+        setTimeout(end, duration * 1e3);
+      };
+      $2("save17").onclick = () => {
+        commit();
+        close();
+      };
+    }];
+    pages.news17 = ["Release timeline", (c) => {
+      c.innerHTML = [["17", "Personal dashboard, route lab, 3D studio and floor design"], ["16", "Photo gallery, GPS assistant and route studio"], ["15", "Manual preview cards, browser history and site directory"], ["14", "Institution folders and branding"], ["13", "Campus dashboard and Floor studio"]].map(([n, l]) => '<div class="release17"><b>V' + n + "</b><p>" + l + "</p></div>").join("") + b("whats", "V16 overview") + b("storage17", "Open previous release");
+    }];
+    let guide;
+    actions.learn17 = () => {
+      close();
+      if (home.hidden) {
+        $2("homeButton").click();
+        return;
+      }
+      guide?.();
+      const tips = [[".search16", "Search places, tools and institution websites."], ["#hot17", "Open the place shown in the photograph."], ["#launch17", "Change dashboard roles or open the V17 workspace."], ["#schools", "Building guides are in preparation. Use Explore campus for outdoor routes."], ["#exploreCampus", "Choose your start and destination here."]];
+      let i = 0, active;
+      const card = document.createElement("div");
+      card.id = "coach17";
+      home.append(card);
+      const escKey = (e) => {
+        if (e.key === "Escape") guide();
+      };
+      guide = () => {
+        active?.classList.remove("ring17");
+        card.remove();
+        document.removeEventListener("keydown", escKey);
+        guide = null;
+      };
+      document.addEventListener("keydown", escKey);
+      function advance() {
+        active?.classList.remove("ring17");
+        if (i >= tips.length) return guide();
+        const [selector, text] = tips[i++];
+        active = home.querySelector(selector);
+        if (!active?.offsetWidth) return advance();
+        active.classList.add("ring17");
+        active.scrollIntoView({ block: "center" });
+        card.innerHTML = "<strong>" + i + " / 5</strong> " + text + "<div><button>Next</button><button>End tour</button></div>";
+        card.querySelector("button").onclick = advance;
+        card.querySelector("button:last-child").onclick = guide;
+        card.querySelector("button").focus({ preventScroll: true });
+      }
+      advance();
+    };
+    s.refresh17 = render;
+    new MutationObserver(() => {
+      if (home.hidden) guide?.();
+      else render();
+    }).observe(home, { attributes: true, attributeFilter: ["hidden"] });
+    render();
+  }
+
+  // explore-campus/navigation/journeys17.mjs
+  function shortestTour(matrix) {
+    const n = matrix.length;
+    if (n > 9 || n < 2) return [];
+    const memo = /* @__PURE__ */ new Map();
+    function visit(i, mask) {
+      if (!mask) return { cost: matrix[i][0], order: [0] };
+      const key2 = mask * n + i;
+      if (memo.has(key2)) return memo.get(key2);
+      let best = { cost: Infinity, order: [] };
+      for (let j = 1; j < n; j++) if (mask & 1 << j) {
+        const rest = visit(j, mask ^ 1 << j), cost = matrix[i][j] + rest.cost;
+        if (cost < best.cost) best = { cost, order: [j, ...rest.order] };
+      }
+      memo.set(key2, best);
+      return best;
+    }
+    const result = visit(0, (1 << n) - 2);
+    return Number.isFinite(result.cost) ? [0, ...result.order] : [];
+  }
+  var m = (d) => Number.isFinite(d) ? Math.round(d) + " m" : "Unavailable";
+  function overlap(path, other) {
+    const seg = edges([other]), delta = [];
+    let common = 0;
+    for (const [a, b] of edges([path])) {
+      const count = Math.ceil(dist(a, b) / 2);
+      for (let i = 0; i < count; i++) {
+        const pt2 = (t) => a.map((v, k) => v + (b[k] - v) * t / count);
+        if (snap(pt2(i + 0.5), seg).d < 0.4) common += dist(a, b) / count;
+        else delta.push([pt2(i), pt2(i + 1)]);
+      }
+    }
+    return { common, delta };
+  }
+  function walkPlan(data, from, to, strict, style = "short", via = null) {
+    const marks = data.places.filter((p) => p.photos?.length && !p.restricted).map(center);
+    const paved = (p, k) => data.surfaces[k].some(([outline, ...holes]) => inside(p, outline) && !holes.some((h) => inside(p, h)));
+    const costs = /* @__PURE__ */ new Map();
+    const weight = (a, b) => {
+      const d = dist(a, b);
+      if (style === "short" || !d) return d;
+      const key2 = a + "|" + b;
+      if (costs.has(key2)) return costs.get(key2);
+      const p = a.map((v, i) => (v + b[i]) / 2);
+      let cost = d;
+      if (style === "wide") {
+        const r = [(b[1] - a[1]) / d, (a[0] - b[0]) / d];
+        let width = 0;
+        for (const side of [-1, 1]) for (let i = 0.5; i <= 8; i += 0.5) {
+          const q = p.map((v, j) => v + r[j] * i * side);
+          if (!paved(q, "road") && !paved(q, "paths")) break;
+          width += 0.5;
+        }
+        cost *= 1 + 6 / (1 + width);
+      } else if (style === "quiet") {
+        const road = paved(p, "road");
+        cost += road ? d * 0.45 : 0;
+        if (paved(a, "road") !== paved(b, "road")) cost += 50;
+      } else if (style === "landmarks") cost *= 1 + Math.min(1, Math.min(...marks.map((q) => dist(q, p))) / 65);
+      costs.set(key2, cost);
+      return cost;
+    };
+    const leg = (a, b) => routes(data, a, b, strict, "walk", weight).paths;
+    if (!via) return leg(from, to);
+    const one = leg(from, via)[0], two = leg(via, to)[0];
+    return one && two ? [[...one.slice(0, -1), ...two]] : [];
+  }
+  function journeys17(ctx) {
+    const { api, $: $2, at: at2, button: b, picker, sel, close, show, pages, actions, options, save, user, toast, shareText } = ctx;
+    const { data, s, places, name, esc, state, photoURL } = api;
+    const gates = places.filter((p) => p.kind === "gate");
+    const label = (p) => esc(name(p));
+    const go = (a2, z2) => {
+      close();
+      api.manual(a2, z2, "walk");
+    };
+    const point = (p) => center(p);
+    let list = [32, 8], a = 32, z = 8, style = "short", via = null, playing, goal = 1e3;
+    const path = (a2, b2) => api.runTrip(a2, b2).paths[0];
+    const distance = (a2, b2) => {
+      const p = path(a2, b2);
+      return p ? length(p) : Infinity;
+    };
+    function shareable() {
+      return "https://gnanun.github.io/siet-campus-atlas/#walk17=" + list.join(",");
+    }
+    pages.journeys17 = ["Build a walk", (c) => {
+      const stops = list.map(at2);
+      const paths = stops.slice(1).map((p, i) => path(stops[i], p));
+      const total = paths.every(Boolean) ? paths.reduce((n, p) => n + length(p), 0) : Infinity;
+      const checked = options().walk17?.[list.join(",")] || [];
+      c.innerHTML = '<div class="row17">' + b("compare17", "Route preferences") + b("doors17", "Gate finder") + b("tool:drive", "Parking") + '</div><div class="grid16"><section><h3>Walking itinerary</h3>' + stops.map((p, i) => '<div class="row17"><input type="checkbox" aria-label="Reached ' + label(p) + '" data-stop17="' + i + '" ' + (checked.includes(i) ? "checked" : "") + "><b>" + label(p) + "</b>" + (i ? '<button data-leg17="' + i + '" ' + (!paths[i - 1] ? "disabled" : "") + ">" + m(paths[i - 1] ? length(paths[i - 1]) : Infinity) + " ↗</button>" : "") + '<button aria-label="Remove stop" data-drop17="' + i + '">×</button></div>').join("") + picker("add17", 3, "Destination") + '<div class="row17"><button id="append17">Add stop</button><button id="loop17">Optimise round trip</button><button id="car17">Return to parking</button></div><p id="notice17" role="status"></p></section><section><canvas id="itinerary17" width="700" height="410"></canvas><p><b>' + m(total) + "</b> · " + (Number.isFinite(total) ? Math.ceil(total / 75) + " min at 75 m/min" : "Check closed paths") + '</p><label>Walking challenge (metres)<input type="number" min="100" max="5000" step="100" id="goal17" value="' + goal + '"></label><label>Time budget (minutes)<input type="number" id="budget17" min="1" max="120" value="20"></label><div class="row17"><button id="generate17">Find loop near goal</button><button id="timed17">Fit time budget</button></div><progress max="' + goal + '" value="' + Math.min(goal, paths.reduce((n, p, i) => n + (p && checked.includes(i + 1) ? length(p) : 0), 0)) + '"></progress><p>Tick stops to track your challenge. The time estimate excludes breaks.</p></section></div>' + (list.length > 1 ? '<label>Share named stops<input id="url17" readonly value="' + esc(shareable()) + '"></label><button id="share17">Share itinerary</button>' : "");
+      const v = chart($2("itinerary17"), data);
+      paths.forEach((p, i) => {
+        if (p) v.line(p, ["#156bc4", "#008061", "#8546ad"][i % 3], 6);
+      });
+      stops.forEach((p) => v.dot(point(p), "#0a3d50", 8));
+      const note = (t) => $2("notice17").textContent = t;
+      const refresh = () => show("journeys17");
+      if ($2("share17")) $2("share17").onclick = () => shareText(shareable()).catch(() => $2("url17").select());
+      c.onchange = (e) => {
+        var _a;
+        if (e.target.id === "goal17") {
+          goal = Math.max(100, Math.min(5e3, +e.target.value));
+          e.target.value = goal;
+          c.querySelector("progress").max = goal;
+        }
+        if (e.target.dataset.stop17 != null) {
+          const i = +e.target.dataset.stop17;
+          ((_a = options()).walk17 ?? (_a.walk17 = {}))[list.join(",")] = checked.includes(i) ? checked.filter((j) => j !== i) : [...checked, i];
+          save();
+          refresh();
+        }
+      };
+      c.onclick = (e) => {
+        const { leg17, drop17 } = e.target.dataset;
+        if (drop17 != null && list.length > 1) {
+          list.splice(+drop17, 1);
+          refresh();
+        }
+        if (leg17) go(stops[leg17 - 1], stops[leg17]);
+      };
+      $2("append17").onclick = () => {
+        const p = +$2("add17").value;
+        if (list.length >= 10 || p === list.at(-1)) return note("Choose a different stop. Maximum 10 entries.");
+        list.push(p);
+        refresh();
+      };
+      $2("car17").onclick = () => {
+        if (user().pin?.xy) {
+          const pin = user().pin.xy;
+          if (snap(pin, available(data, "walk", state().strict)).d > 20 || !path(stops.at(-1), pin)) return note("Parking pin has no connected path. Choose campus parking instead.");
+          close();
+          api.startAt(stops.at(-1));
+          api.pinAt(pin);
+          return;
+        }
+        if (list.at(-1) !== 4 && list.length < 10) {
+          list.push(4);
+          refresh();
+        } else note("Use up to 10 stops, ending at Parking.");
+      };
+      $2("loop17").onclick = () => {
+        const ids = [...new Set(list)];
+        if (ids.length < 2 || ids.length > 9) return note("Pick two to nine unique stops.");
+        const order = shortestTour(ids.map((x) => ids.map((y) => x === y ? 0 : distance(at2(x), at2(y)))));
+        if (!order.length) return note("No connected loop.");
+        list = order.map((i) => ids[i]);
+        refresh();
+      };
+      async function generate(time) {
+        const limit = time ? Math.min(120, +$2("budget17").value) * 75 : goal;
+        if (limit < 75) return note("Enter a positive time budget.");
+        const start2 = stops[0], others = places.filter((p) => p !== start2);
+        let best, score = Infinity;
+        $2("generate17").disabled = $2("timed17").disabled = true;
+        const costs = /* @__PURE__ */ new Map();
+        const d = (p, q) => {
+          const k = p.id + "-" + q.id;
+          if (!costs.has(k)) costs.set(k, distance(p, q));
+          return costs.get(k);
+        };
+        for (let i = 0; i < others.length; i++) {
+          note("Checking walking loops… " + (i + 1) + " / " + others.length);
+          await new Promise((r) => setTimeout(r, 0));
+          if (!c.isConnected || !ctx.dlg.open) return;
+          const p = others[i];
+          const candidates2 = others.filter((x) => x !== p).sort((x, y) => Math.abs(dist(center(start2), center(x)) + dist(center(p), center(x)) + d(start2, p) - limit) - Math.abs(dist(center(start2), center(y)) + dist(center(p), center(y)) + d(start2, p) - limit)).slice(0, 4);
+          for (const q of candidates2) {
+            const cost = d(start2, p) + d(p, q) + d(q, start2);
+            if (!Number.isFinite(cost) || time && cost > limit) continue;
+            const diff = Math.abs(cost - limit);
+            if (diff < score) {
+              score = diff;
+              best = [start2.id, p.id, q.id, start2.id];
+            }
+          }
+        }
+        if (best) {
+          list = best;
+          refresh();
+        } else {
+          note("No matching loop. Try a larger budget.");
+          $2("generate17").disabled = $2("timed17").disabled = false;
+        }
+      }
+      $2("generate17").onclick = () => generate(false);
+      $2("timed17").onclick = () => generate(true);
+    }];
+    const readLink = () => {
+      const ids = new URLSearchParams(location.hash.slice(1)).get("walk17");
+      if (!ids || !/^\d{1,2}(,\d{1,2}){1,9}$/.test(ids)) return;
+      const next = ids.split(",").map(Number);
+      if (next.every((id) => at2(id))) {
+        list = next;
+        show("journeys17");
+      }
+    };
+    addEventListener("hashchange", readLink);
+    queueMicrotask(readLink);
+    pages.doors17 = ["Doors & gates", (c, id) => {
+      c.innerHTML = '<div class="grid16">' + picker("doorA17", a, "From") + picker("doorB17", at2(id)?.id || z, "Destination") + '</div><section id="matrix17"></section>';
+      function render() {
+        const x = at2($2("doorA17").value), y = at2($2("doorB17").value);
+        const entrances = (p) => p.gates?.length ? p.gates.map((g, i) => ({ ...p, gateIndex: i, title: g.label })) : [{ ...p, title: name(p) }];
+        const nearest = gates.map((g) => [g, distance(g, y)]).sort((l, r) => l[1] - r[1]);
+        const u = entrances(x), v = entrances(y);
+        $2("matrix17").innerHTML = "<h3>Nearest campus entrance by walking distance</h3>" + nearest.map(([p, d], i) => '<button data-entry17="' + p.id + '" ' + (!Number.isFinite(d) ? "disabled" : "") + ' class="' + (i === 0 ? "solid16" : "") + '">' + label(p) + " · " + m(d) + "</button>").join("") + '<h3>Door-to-door walking distance</h3><div class="scroll17"><table><tr><th>From / To</th>' + v.map((p) => "<th>" + esc(p.title) + "</th>").join("") + "</tr>" + u.map((p, i) => "<tr><th>" + esc(p.title) + "</th>" + v.map((q, j) => "<td>" + m(distance(p, q)) + "</td>").join("") + "</tr>").join("") + "</table></div><p>Estimated approaches. Check signs on arrival.</p>" + (y.photos?.length ? '<img class="wide16" alt="' + label(y) + '" src="' + photoURL(y.photos[0]) + '">' : "") + b("cinema:" + y.id, "Inspect arrival in 3D");
+        $2("matrix17").onclick = (e) => {
+          if (e.target.dataset.entry17) go(at2(e.target.dataset.entry17), y);
+        };
+      }
+      c.onchange = render;
+      render();
+    }];
+    pages.compare17 = ["Compare paths", (c) => {
+      c.innerHTML = '<div class="grid16">' + picker("from17", a, "Start") + picker("to17", z, "Destination") + "</div>" + sel("weight17", [["short", "Shortest walk"], ["wide", "Prefer wider surfaces"], ["quiet", "Fewer road transitions"], ["landmarks", "More landmarks"]], style, "Walking preference") + '<p>Width and road crossings are estimated from the map. Drag on the map or select a via point.</p><canvas id="paths17" width="820" height="410"></canvas><div class="row17"><button id="via17">Remove via</button><button id="ruler17">Measure</button><output id="readout17"></output></div><div id="details17"></div>';
+      const canvas = $2("paths17");
+      let view, ruler = false, measure = [], frame2, record = [];
+      const world = (e) => view.world([e.offsetX * canvas.width / canvas.clientWidth, e.offsetY * canvas.height / canvas.clientHeight]);
+      function pointer(e) {
+        const p = world(e);
+        if (ruler) {
+          if (measure.length === 2) {
+            measure = [];
+            render();
+          }
+          measure.push(p);
+          view.dot(p, "#172941", 8);
+          if (measure.length === 2) {
+            view.line(measure, "#24384a", 3);
+            $2("readout17").textContent = m(dist(...measure)) + " straight line";
+          }
+          return;
+        }
+        const hit = snap(p, available(data, "walk", state().strict));
+        if (!hit.point || hit.d > 20 || !clearLine(p, hit.point, data)) {
+          $2("readout17").textContent = "Choose a path within 20 m.";
+          return;
+        }
+        via = hit.point;
+        render();
+      }
+      canvas.onpointerdown = (e) => {
+        if (e.isTrusted) canvas.setPointerCapture(e.pointerId);
+      };
+      canvas.onpointerup = pointer;
+      $2("ruler17").onclick = () => {
+        ruler = !ruler;
+        $2("ruler17").textContent = ruler ? "Done measuring" : "Measure";
+        measure = [];
+        render();
+      };
+      $2("via17").onclick = () => {
+        via = null;
+        render();
+      };
+      function render() {
+        cancelAnimationFrame(frame2);
+        a = +$2("from17").value;
+        z = +$2("to17").value;
+        style = $2("weight17").value;
+        const from = at2(a), to = at2(z), path2 = walkPlan(data, from, to, state().strict, style, via)[0];
+        const fallback = api.runTrip(from, to).paths;
+        view = chart(canvas, data);
+        const out = $2("details17");
+        $2("readout17").textContent = ruler ? "Choose two points" : via ? "Via point set" : "";
+        if (!path2 || length(path2) < 1) {
+          out.textContent = "Choose two different, connected places.";
+          return;
+        }
+        const alt = fallback.find((x) => overlap(path2, x).delta.length), ratio = alt ? overlap(path2, alt) : null;
+        const total = length(path2), steps = turns(path2);
+        const draw = (d = 0) => {
+          view = chart(canvas, data);
+          if (alt) view.line(alt, "#df8a15", 8);
+          view.line(path2, "#1164ae", 6);
+          if (alt) for (const line of overlap(alt, path2).delta) view.line(line, "#c55c00", 5);
+          if (via) view.dot(via, "#8129ac", 9);
+          view.dot(path2.at(-1), "#a02733", 9);
+          view.dot(along(path2, d), "#0e463c", 10);
+        };
+        draw();
+        const cues = steps.map(([d, dir], i) => {
+          const x = along(path2, d);
+          const p = places.slice().sort((l, r) => dist(point(l), x) - dist(point(r), x))[0];
+          return "<li>" + m(d) + " · " + (i === steps.length - 1 ? "Arrive at " + label(to) : dir + " near " + label(p)) + "</li>";
+        });
+        out.innerHTML = '<div class="metrics16"><div>Walk<b>' + m(total) + "</b></div><div>Turns<b>" + (steps.length - 1) + "</b></div><div>Shared path<b>" + (alt ? Math.round(100 * ratio.common / total) + "%" : "Only route") + '</b></div></div><p>Blue · chosen walk / orange · alternate sections</p><label>Turns per 100 m <meter min="0" max="5" value="' + (steps.length - 1) * 100 / total + '"></meter></label><ol>' + cues.join("") + '</ol><div class="row17"><button class="solid16" id="take17">Preview this walk</button><button id="record17">Record playback</button><button disabled id="replay17">Replay</button>' + b("doors17:" + to.id, "Arrival preview") + '</div><output id="playState17"></output>';
+        $2("take17").onclick = () => {
+          const chosen = via?.slice(), preference = style;
+          s.preference17 = (x, y, strict) => walkPlan(data, x, y, strict, preference, chosen)[0];
+          go(from, to);
+          s.preference17 = null;
+        };
+        record = [];
+        function play(replay) {
+          cancelAnimationFrame(frame2);
+          if (!replay) record = [];
+          const t = performance.now();
+          let previous = -100;
+          function tick(now) {
+            if (!c.isConnected || !ctx.dlg.open) return;
+            const elapsed = now - t;
+            if (elapsed - previous >= 80 || elapsed >= 7e3) {
+              previous = elapsed;
+              const d = replay ? (record.find((r) => r.t >= elapsed) || record.at(-1)).d : Math.min(total, total * elapsed / 7e3);
+              if (!replay) record.push({ t: elapsed, d });
+              draw(d);
+              $2("playState17").textContent = m(d) + " / " + m(total);
+            }
+            if (elapsed < 7e3) frame2 = requestAnimationFrame(tick);
+            else $2("replay17").disabled = false;
+          }
+          frame2 = requestAnimationFrame(tick);
+        }
+        $2("record17").onclick = () => play(false);
+        $2("replay17").onclick = () => play(true);
+      }
+      c.onchange = () => {
+        via = null;
+        render();
+      };
+      render();
+      return () => cancelAnimationFrame(frame2);
+    }];
+  }
+
+  // explore-campus/navigation/signals17.mjs
+  function report17(rows, threshold = 20) {
+    const n = rows.length;
+    if (!n) return { count: 0 };
+    const avg = (key2) => rows.reduce((v, r) => v + r[key2], 0) / n;
+    const radius = avg("accuracy");
+    const jitter = rows.slice(1).map((r, i) => dist(r.pt, rows[i].pt));
+    return { count: n, average: Math.round(radius), maximum: Math.max(...rows.map((r) => r.accuracy)), weak: rows.filter((r) => r.accuracy > threshold).length, meanStep: Math.round(jitter.reduce((a, b) => a + b, 0) / Math.max(1, n - 1) * 10) / 10, adjustment: Math.round(10 * avg("shift")) / 10, offPath: rows.filter((r) => r.offset != null && r.offset > Math.max(10, r.accuracy)).length };
+  }
+  function signals17({ api, $: $2, at: at2, options, actions, button: b, pages, picker, show, close, save, sel, toast, download: download2 }) {
+    const { s, state, data } = api;
+    let rows = [], redraw, lastAlert = 0, lastAsk = 0, failed = "", returnToCar = false;
+    const warning = () => options().warning || 20;
+    const reset = () => {
+      rows = [];
+      lastAlert = lastAsk = 0;
+      failed = "";
+      redraw?.();
+    };
+    s.cancel17 = reset;
+    s.issue17 = (code) => {
+      if (code) failed = code;
+      redraw?.();
+    };
+    s.adapt17 = !!options().adaptive;
+    s.sample17 = (p, accuracy, ts) => {
+      const raw = s.raw16 || p, offset = s.path?.length > 1 ? snap(p, edges([s.path])).d : null;
+      rows.push({ pt: p, raw, accuracy, ts, offset, shift: dist(p, raw) });
+      if (rows.length > 180) rows.shift();
+      if (accuracy > warning() && Date.now() - lastAlert > 3e4 && options().warn !== false) {
+        lastAlert = Date.now();
+        toast("Location ±" + Math.ceil(accuracy) + " m · check your position outdoors");
+      }
+      if (s.adapt17 && accuracy > warning() && !s.eco && state().watch != null && Date.now() - lastAsk > 3e4) {
+        lastAsk = Date.now();
+        s.request17?.();
+      }
+      redraw?.();
+    };
+    s.return17 = (dest) => {
+      if (options().returnCar && dest?.id !== 4 && dest?.id > 0) {
+        returnToCar = true;
+        setTimeout(() => {
+          if (returnToCar && s.dest === dest && !state().active && !document.querySelector("dialog[open]")) show("parking17", dest.id);
+        }, 3800);
+      }
+    };
+    pages.parking17 = ["Walk back to parking", (c, id) => {
+      c.innerHTML = "<p>Plan a return walk from " + api.esc(api.name(at2(id))) + "?</p>" + b("parkingGo17:" + id, userPin() ? "Use my parked pin" : "Campus parking", "solid16") + b("close", "Stay here");
+    }];
+    function userPin() {
+      return s.parkedPin17?.();
+    }
+    actions.parkingGo17 = (id) => {
+      close();
+      returnToCar = false;
+      const pt2 = userPin();
+      if (pt2) {
+        api.startAt(at2(id));
+        api.pinAt(pt2);
+      } else api.manual(at2(id), at2(4));
+    };
+    actions.origin17 = (id) => {
+      const dest = s.dest;
+      close();
+      if (!id) api.locate();
+      else if (dest) api.manual(at2(id), dest, state().mode);
+      else api.startAt(at2(id));
+    };
+    pages.signals17 = ["GPS coach", (c) => {
+      const o = options();
+      c.innerHTML = '<div class="grid16"><section><h3>Navigation readiness</h3><div id="readiness17"></div><p id="advice17"></p>' + b("origin17", "Use GPS", "solid16") + b("gps", "GPS assistant") + "<h3>Correct start by landmark</h3>" + picker("landmark17", 8, "I am at") + '<button id="manual17">Use landmark</button><p>Choosing a start keeps your destination and pauses live tracking.</p><label>Warn above <output id="warnLevel17">' + warning() + ' m</output><input id="weak17" type="range" min="5" max="80" value="' + warning() + '"></label>' + [["warn", "Weak signal alerts", true], ["adaptive", "Request a fresh fix on weak signal"], ["returnCar", "Offer a return trip on arrival"]].map(([k, l, d]) => '<label><input data-gps17="' + k + '" type="checkbox" ' + (o[k] ?? d ? "checked" : "") + "> " + l + "</label>").join("") + b("calibrate17", "Calibration walkthrough") + '</section><section><h3>Session quality</h3><p id="quality17"></p><canvas id="drift17" width="620" height="354"></canvas><small>Orange · raw position / blue · filtered trail / red · deviation / uncertainty circles show reported accuracy.</small><canvas id="uncertainty17" width="620" height="160"></canvas><p>Accuracy radius over time in metres. Timing depends on your device.</p>' + sel("rate17", [0.5, 1, 2, 4, 8].map((x) => [x, x + "×"]), 1, "Playback speed") + '<button id="history17">Replay samples</button><button id="export17">Export summary</button>' + b("failure17", "Simulate failures") + "</section></div>";
+      let playing, t0;
+      $2("manual17").onclick = () => actions.origin17($2("landmark17").value);
+      $2("weak17").oninput = (e) => {
+        $2("warnLevel17").textContent = e.target.value + " m";
+        o.warning = +e.target.value;
+        save();
+        redraw();
+      };
+      c.onchange = (e) => {
+        const k = e.target.dataset.gps17;
+        if (k) {
+          o[k] = e.target.checked;
+          s.adapt17 = !!o.adaptive;
+          save();
+        }
+      };
+      const draw = (sample) => {
+        const area = chart($2("drift17"), data), graph = $2("uncertainty17").getContext("2d");
+        graph.fillStyle = "#e9f2f1";
+        graph.fillRect(0, 0, 620, 160);
+        const top = Math.max(25, ...sample.map((r) => r.accuracy));
+        const line = sample.map((r) => r.pt);
+        if (line.length > 1) area.line(line, "#176db3", 3);
+        sample.forEach((r, i) => {
+          const x = 12 + 590 * (r.ts - sample[0].ts) / Math.max(1, sample.at(-1).ts - sample[0].ts);
+          graph.fillStyle = r.accuracy > warning() ? "#ae5124" : "#16776d";
+          graph.fillRect(x, 150 - 115 * r.accuracy / top, 5, 115 * r.accuracy / top);
+          area.dot(r.raw, "#e4871918", r.accuracy * area.scale);
+          area.dot(r.raw, "#d07521", 3);
+          area.dot(r.pt, "#0772ca", 2);
+          if (r.offset > Math.max(10, r.accuracy)) area.dot(r.pt, "#e5262038", Math.min(35, r.offset * 0.5));
+        });
+        graph.font = "18px sans-serif";
+        graph.fillStyle = "#173345";
+        graph.fillText("±" + Math.ceil(top) + " m", 10, 23);
+      };
+      redraw = () => {
+        const q = state(), r = report17(rows, warning());
+        $2("readiness17").innerHTML = [[isSecureContext, "Secure page"], [q.watch != null, "Watching location"], [!!s.position, "Inside campus"], [!!s.loc && s.accuracy <= 25, "Usable outdoor fix"], [!!s.dest, "Destination selected"], [!!s.path, "Connected route"]].map(([ok, label]) => "<div>" + (ok ? "✓ " : "○ ") + label + "</div>").join("");
+        $2("advice17").textContent = s.problem16 === "denied" ? "Allow location in site settings." : s.problem16 === "outside" ? "Choose a gate to preview directions." : !r.count ? "Start GPS outdoors to check accuracy." : !s.loc || s.accuracy > warning() ? "Move away from roofs and walls. Wait for a stable outdoor reading or use a landmark." : "Outdoor signal received. Confirm the map matches your surroundings.";
+        $2("quality17").textContent = r.count ? r.count + " fixes · mean ±" + r.average + " m · " + r.weak + " weak · mean movement " + r.meanStep + " m/fix · raw vs filtered " + r.adjustment + " m · " + r.offPath + " off path" : "No session samples. Up to 180 readings stay in memory until GPS stops.";
+        if (!playing) draw(rows);
+      };
+      $2("export17").onclick = () => download2("GPS-session.json", JSON.stringify(report17(rows, warning()), null, 2));
+      $2("history17").onclick = () => {
+        cancelAnimationFrame(playing);
+        const sample = rows.slice();
+        if (!sample.length) return;
+        t0 = performance.now();
+        const step = (t) => {
+          const part = sample.filter((r) => r.ts - sample[0].ts <= (t - t0) * +$2("rate17").value);
+          draw(part);
+          playing = part.length < sample.length ? requestAnimationFrame(step) : null;
+        };
+        step(t0);
+      };
+      redraw();
+      return () => {
+        redraw = null;
+        cancelAnimationFrame(playing);
+      };
+    }];
+    pages.calibrate17 = ["Check your position", (c) => {
+      let n = 0;
+      const steps = ["Allow precise location for this site.", "Stand outside with an open view of the sky.", "Compare the blue dot with a gate or building you recognise.", "Check north and rotate your device slowly. Follow any compass prompt from the device.", "If the dot is still wrong, switch to a known landmark."];
+      function step() {
+        c.innerHTML = '<progress max="5" value="' + (n + 1) + '"></progress><p>' + steps[n] + '</p><button id="next17">' + (n === 4 ? "Check readiness" : "Next") + "</button>";
+        $2("next17").onclick = () => ++n === steps.length ? show("signals17") : step();
+      }
+      step();
+    }];
+    pages.failure17 = ["GPS failure simulator", (c) => {
+      const cases = { denied: "Location denied. Open site settings or choose a manual start.", timeout: "Timeout. Keep the route preview and wait outside.", drift: "Inconsistent movement. Pause guidance and check a landmark.", weak: "Accuracy above 25 m. Hold guidance.", indoor: "No path from inside a building. Preview from a mapped exit.", outside: "Outside campus. Preview from a gate." };
+      c.innerHTML = "<p>Simulation only. Your real trip and GPS feed stay unchanged.</p>" + sel("fault17", Object.keys(cases).map((k) => [k, k]), "weak", "Scenario") + '<canvas id="mock17" width="640" height="290"></canvas><p id="mockText17"></p><button id="recover17">Simulate recovery</button>';
+      function paint(k) {
+        const v = chart($2("mock17"), data), pt2 = data.lines[0][0];
+        if (!["denied", "timeout"].includes(k)) v.dot(k === "indoor" ? center(at2(8)) : k === "outside" ? [25, 10] : pt2, k ? "#af412b66" : "#00866d", k === "weak" ? 50 : 9);
+        if (k === "drift") v.line([pt2, [pt2[0] + 100, pt2[1] + 60], pt2], "#ad351f", 5);
+        $2("mockText17").textContent = cases[k] || "Outdoor position restored. Recalculate from the new position.";
+      }
+      $2("fault17").onchange = (e) => paint(e.target.value);
+      $2("recover17").onclick = () => paint("");
+      paint("weak");
+    }];
+  }
+
+  // explore-campus/maps/3d/sun.mjs
+  function sunVector(date, latitude = 13.376, longitude = 77.096) {
+    const rad = Math.PI / 180, days = date.getTime() / 864e5 - 10957.5;
+    const mean = (357.529 + 0.98560028 * days) * rad;
+    const lambda = (280.459 + 0.98564736 * days + 1.915 * Math.sin(mean) + 0.02 * Math.sin(2 * mean)) * rad;
+    const tilt = (23.439 - 36e-8 * days) * rad;
+    const ra = Math.atan2(Math.cos(tilt) * Math.sin(lambda), Math.cos(lambda));
+    const dec = Math.asin(Math.sin(tilt) * Math.sin(lambda)), lat = latitude * rad;
+    const hour = (280.46061837 + 360.98564736629 * days + longitude) * rad - ra;
+    return [-Math.cos(dec) * Math.sin(hour), Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(hour), Math.sin(lat) * Math.cos(dec) * Math.cos(hour) - Math.cos(lat) * Math.sin(dec)];
+  }
+
+  // explore-campus/maps/3d/studio17.mjs
+  function shadow17(when, height) {
+    const [x, y, z] = sunVector(when);
+    return y > 0 ? [-x * height / y, -z * height / y] : null;
+  }
+  function inspect17(canvas, building, angle, gap2, wire, dimensions) {
+    const ctx = canvas.getContext("2d"), [x, z] = center(building), layers = building.floors || 1, h = (building.height || 12) / layers;
+    const pts = building.pts.map(([a, b]) => [a - x, b - z]);
+    const r = Math.max(8, ...pts.map((p) => Math.hypot(...p))), extent = (h + gap2) * layers;
+    const k = Math.min(350 / r, 430 / (r + extent));
+    function xy2([a, b], e) {
+      const u = a * Math.cos(angle) - b * Math.sin(angle), v = a * Math.sin(angle) + b * Math.cos(angle);
+      return [400 + u * k, 282 + (0.48 * v + 0.44 * extent - 0.88 * e) * k];
+    }
+    function poly(points, colour) {
+      ctx.beginPath();
+      points.forEach((p) => ctx.lineTo(...p));
+      ctx.closePath();
+      if (!wire) {
+        ctx.fillStyle = colour;
+        ctx.fill();
+      }
+      ctx.strokeStyle = wire ? "#95f4eb" : "#25596b";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#102e40";
+    ctx.fillRect(0, 0, 800, 540);
+    for (let i = 0; i < layers; i++) {
+      const lo = i * (h + gap2), hi = lo + h;
+      const edges2 = pts.map((p, j) => [p, pts[(j + 1) % pts.length]]).sort(([a], [b]) => xy2(a, 0)[1] - xy2(b, 0)[1]);
+      for (const [a, b] of edges2) {
+        poly([xy2(a, lo), xy2(b, lo), xy2(b, hi), xy2(a, hi)], "#aac5cd");
+        if (!wire) poly([xy2(a, lo + 0.23 * h), xy2(b, lo + 0.23 * h), xy2(b, lo + 0.71 * h), xy2(a, lo + 0.71 * h)], "#266387");
+      }
+      poly(pts.map((p) => xy2(p, hi)), "#e5e9dc");
+    }
+    if (dimensions) {
+      ctx.font = "bold 18px system-ui";
+      ctx.fillStyle = "#ffdf8a";
+      ctx.fillText("Model height " + (building.height || 12) + " m · " + layers + " levels", 22, 34);
+      pts.forEach((a, j) => {
+        const b = pts[(j + 1) % pts.length], p = xy2(a, 0), q = xy2(b, 0);
+        if (dist(p, q) < 50) return;
+        const u = (p[0] + q[0]) / 2, v = (p[1] + q[1]) / 2;
+        ctx.fillStyle = "#0b283d";
+        ctx.fillRect(u - 39, v - 16, 78, 27);
+        ctx.fillStyle = "#ffdf8a";
+        ctx.textAlign = "center";
+        ctx.fillText(dist(a, b).toFixed(1) + " m", u, v + 4);
+        ctx.textAlign = "left";
+      });
+    }
+  }
+  function studio17({ api, $: $2, at: at2, options, actions, pages, button: b, show, close, save, toast, sel, picker }) {
+    const { s, twin, data, places, esc, name } = api;
+    const buildings = places.filter((p) => p.kind === "building");
+    let building = at2(8), tour = [], frame2, restore, clock;
+    const stop = document.createElement("button");
+    stop.id = "end17";
+    stop.textContent = "Stop preview";
+    stop.hidden = true;
+    document.body.append(stop);
+    const halt = () => {
+      cancelAnimationFrame(frame2);
+      clearInterval(clock);
+      stop.hidden = true;
+      if (restore) {
+        const fn = restore;
+        restore = null;
+        fn();
+      }
+    };
+    stop.onclick = halt;
+    $2("world").addEventListener("pointerdown", halt);
+    new MutationObserver(() => {
+      if (!$2("campusHome").hidden) halt();
+    }).observe($2("campusHome"), { attributes: true, attributeFilter: ["hidden"] });
+    const open3 = () => {
+      halt();
+      close();
+      s.reveal();
+      if (!twin()) return toast("Open the full map on a WebGL device to use this view.");
+      if (!api.state().view3) api.view(true);
+      return true;
+    };
+    pages.scene17 = ["3D studio", (c, id) => {
+      if (at2(id)?.kind === "building") building = at2(id);
+      const p = s.details17 ?? (s.details17 = { garden: true });
+      c.innerHTML = '<div class="grid16"><section>' + picker("build17", building.id, "Inspect building", buildings) + '<canvas id="inspect17" width="800" height="540" aria-label="Building massing study"></canvas><p>Model dimensions and floor slabs are estimates. No rooms are inferred.</p><label>Rotate<input id="angle17" type="range" min="0" max="360" value="24"></label><label>Separate floors<input id="explode17" type="range" min="0" max="15" value="2"></label><div class="row17"><button id="animate17">Explode floors</button><label><input id="dimsMap17" type="checkbox" checked> Dimensions</label><button id="blend17">Photo slider</button></div></section><section><h3>Campus appearance</h3>' + [["wire", "Architectural wireframe"], ["garden", "Flower beds and grass"], ["leaves", "Falling leaves"], ["pairs", "Walking groups"], ["parking", "Parking animation"]].map(([key2, title]) => '<label><input data-detail17="' + key2 + '" type="checkbox" ' + (p[key2] ? "checked" : "") + "> " + title + "</label>").join("") + '<label>Lens focus (m, 0 = off)<input type="range" min="0" max="400" step="5" id="focus17" value="' + (p.focus || 0) + '"></label><button id="open3d17" class="solid16">Show in 3D</button>' + b("sun17", "Sun & shadow") + "<h3>Camera path</h3><p>Add two or more building views. The camera follows them in sequence.</p>" + sel("lens17", [[0, "Courtyard"], [1, "Above"], [2, "Street"]], 0, "View") + '<p id="shots17"></p><div class="row17"><button id="addShot17">Add view</button><button id="undoShot17">Undo</button><button id="travel17">Play path</button></div></section></div>';
+      const draw = () => inspect17($2("inspect17"), building, +$2("angle17").value * Math.PI / 180, +$2("explode17").value, p.wire, $2("dimsMap17").checked);
+      function info() {
+        $2("shots17").textContent = tour.map(([id2]) => name(at2(id2))).join(" → ");
+        $2("travel17").disabled = tour.length < 2;
+        $2("blend17").disabled = !building.photos?.length;
+      }
+      info();
+      draw();
+      let anim;
+      c.oninput = (e) => {
+        if (e.target.dataset.detail17) p[e.target.dataset.detail17] = e.target.checked;
+        building = at2($2("build17").value);
+        p.focus = +$2("focus17").value;
+        info();
+        draw();
+      };
+      $2("animate17").onclick = () => {
+        cancelAnimationFrame(anim);
+        const start2 = performance.now();
+        const tick = (t) => {
+          const n = s.reduced ? 1 : Math.min(1, (t - start2) / 1450);
+          $2("explode17").value = n * 15;
+          draw();
+          if (n < 1) anim = requestAnimationFrame(tick);
+        };
+        tick(start2);
+      };
+      $2("open3d17").onclick = () => {
+        if (!open3()) return;
+        if (p.pairs) s.traffic = true;
+        twin().sync();
+        twin().frame16(building, +c.querySelector("#lens17").value);
+      };
+      $2("blend17").onclick = () => {
+        if (!open3()) return;
+        twin().lens(5, building);
+        requestAnimationFrame(() => {
+          if (twin()) show("blend17", twin().still16());
+        });
+      };
+      $2("addShot17").onclick = () => {
+        tour.push([building.id, +$2("lens17").value]);
+        info();
+      };
+      $2("undoShot17").onclick = () => {
+        tour.pop();
+        info();
+      };
+      $2("travel17").onclick = () => {
+        if (!open3()) return;
+        let i = 0;
+        const next = () => {
+          if (!api.state().view3 || !twin() || i >= tour.length) return halt();
+          const [id2, lens] = tour[i++];
+          twin().frame16(at2(id2), lens);
+          stop.textContent = "Stop · " + name(at2(id2));
+          stop.hidden = false;
+        };
+        next();
+        clock = setInterval(next, 3200);
+      };
+      return () => cancelAnimationFrame(anim);
+    }];
+    pages.blend17 = ["Photo and model", (c, image) => {
+      if (!image || !building.photos?.length) {
+        c.innerHTML = b("scene17", "Choose building");
+        return;
+      }
+      c.innerHTML = "<h3>" + esc(name(building)) + '</h3><div class="blend17"><img src="' + image + '" alt="Rendered building"><img src="' + api.photoURL(building.photos[0]) + '" alt="Campus photo"></div><label>Reveal photo<input id="mix17" type="range" min="0" max="100" value="50"></label>' + b("scene17", "Back to inspection");
+      $2("mix17").oninput = (e) => c.querySelector(".blend17").style.setProperty("--pct", e.target.value + "%");
+    }];
+    pages.sun17 = ["Sun & shadow", (c) => {
+      const now = new Date(Date.now() + 198e5).toISOString().slice(0, 10);
+      c.innerHTML = '<div class="grid16">' + picker("solarBlock17", building.id, "Building", buildings) + '<label>Day<input id="date17" type="date" value="' + now + '"></label></div><label>Campus time · IST <output id="hour17"></output><input id="sunTime17" type="range" min="0" max="1439" value="900"></label><canvas id="solar17" width="800" height="410"></canvas><p id="shadow17"></p><div class="row17"><button id="previewSun17">Preview light in 3D</button><button id="day17">24-hour time-lapse</button></div><p>Estimated shadows on level ground from model heights. Buildings and trees can obstruct sunlight.</p>';
+      let stamp;
+      const draw = () => {
+        building = at2($2("solarBlock17").value);
+        const minutes = +$2("sunTime17").value;
+        stamp = Date.parse(($2("date17").value || now) + "T00:00:00+05:30") + minutes * 6e4;
+        $2("hour17").textContent = String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
+        const vector = shadow17(new Date(stamp), building.height);
+        const pts = building.pts;
+        const v = chart($2("solar17"), data, [...pts, ...pts.map(([x, y]) => [x + Math.max(-120, Math.min(120, vector?.[0] || 0)), y + Math.max(-120, Math.min(120, vector?.[1] || 0))])]);
+        const polygon = (ps, color) => {
+          v.c.beginPath();
+          ps.forEach((p) => v.c.lineTo(...v.xy(p)));
+          v.c.closePath();
+          v.c.fillStyle = color;
+          v.c.fill();
+        };
+        if (vector) {
+          const roof = pts.map(([x, y]) => [x + vector[0], y + vector[1]]);
+          polygon(roof, "#607783");
+          pts.forEach((p, i) => {
+            const j = (i + 1) % pts.length;
+            polygon([p, roof[i], roof[j], pts[j]], "#607783");
+          });
+        }
+        polygon(pts, "#058379");
+        $2("shadow17").textContent = vector ? "Shadow length · " + Math.hypot(...vector).toFixed(1) + " m" : "Sun below the horizon";
+      };
+      c.oninput = draw;
+      draw();
+      const preview = (play) => {
+        const midnight = stamp - +$2("sunTime17").value * 6e4;
+        if (!open3()) return;
+        const before = s.night;
+        restore = () => {
+          s.sun17 = null;
+          s.night = before;
+          twin()?.sync();
+        };
+        twin().frame16(building, 0);
+        stop.hidden = false;
+        stop.textContent = "Restore lighting";
+        if (!play) {
+          s.sun17 = stamp;
+          twin().sync();
+          return;
+        }
+        const start2 = performance.now();
+        clock = setInterval(() => {
+          if (!api.state().view3 || !twin()) return halt();
+          const t = (performance.now() - start2) / 24e3;
+          if (t >= 1) return halt();
+          s.sun17 = midnight + t * 864e5;
+          stop.textContent = "Stop · " + String(Math.floor(t * 24)).padStart(2, "0") + "h IST";
+          twin().sync();
+        }, s.reduced ? 1e3 : 175);
+      };
+      $2("day17").onclick = () => preview(true);
+      $2("previewSun17").onclick = () => preview(false);
+    }];
+  }
+
+  // frontend/pwa/platform17.mjs
+  function platform17({ api, ctx, options, pages, actions, button: b, show, close, at: at2, $: $2, key: key2, save, guest, toast, enter }) {
+    const { s, map, state } = api;
+    const root = "https://gnanun.github.io/siet-campus-atlas/";
+    const local2 = /^https?:/.test(location.protocol) && api.pack;
+    const base = local2 ? new URL("./", location.href).href : root;
+    const previous = base + "v16/";
+    const recovery = key2 + ".resume17";
+    function get() {
+      try {
+        return JSON.parse(sessionStorage.getItem(recovery));
+      } catch {
+        return null;
+      }
+    }
+    const forget = () => {
+      try {
+        sessionStorage.removeItem(recovery);
+      } catch {
+      }
+    };
+    s.resume17 = () => {
+      if (guest()) return;
+      const r2 = get();
+      if (r2 && at2(r2.dest) && (r2.from === "gps" || at2(r2.from)) && ["walk", "chair", "bike", "cycle", "car"].includes(r2.mode) && Date.now() - r2.ts < 36e5) return r2;
+    };
+    s.forget17 = forget;
+    s.remember17 = (from, dest, mode) => {
+      if (guest()) return;
+      if (!at2(dest?.id) || from !== "gps" && !at2(from)) return forget();
+      try {
+        sessionStorage.setItem(recovery, JSON.stringify({ from, dest: dest.id, mode, ts: Date.now() }));
+      } catch {
+      }
+    };
+    actions.resume17 = () => {
+      const r2 = s.resume17();
+      if (!r2) return toast("No recent trip in this tab.");
+      close();
+      s.reveal();
+      if (r2.from === "gps") {
+        api.liveRoute(at2(r2.dest), r2.mode);
+        toast("Waiting for a fresh outdoor position");
+      } else api.manual(at2(r2.from), at2(r2.dest), r2.mode);
+    };
+    actions.forget17 = () => {
+      forget();
+      s.refresh17?.();
+      show("storage17");
+    };
+    actions.lite17 = () => {
+      const u = new URL(location.href);
+      if (s.lite17 && api.pack?.lite) {
+        location.href = base;
+        return;
+      }
+      if (s.lite17) u.searchParams.delete("lite");
+      else u.searchParams.set("lite", "1");
+      location.href = u.href;
+    };
+    const graphics = () => navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4 || navigator.connection?.saveData;
+    const adjust = () => {
+      if (options().auto17 !== false && graphics() && !s.scene16?.quality) {
+        s.scene16 = { ...s.scene16, quality: 0.7 };
+        api.twin()?.resize();
+      }
+    };
+    adjust();
+    const recover = () => {
+      if (!state().view3) return;
+      try {
+        api.view(false);
+        toast("3D interrupted. Your map is available in 2D.");
+      } catch {
+      }
+    };
+    addEventListener("unhandledrejection", (e) => {
+      if (/WebGL|renderer|shader/i.test(String(e.reason))) recover();
+    });
+    const r = s.resume17();
+    if (r && performance.getEntriesByType("navigation")[0]?.type === "reload" && (!location.hash || location.hash === "#campus") && $2("campusHome").hidden) {
+      const resume = document.createElement("button");
+      resume.id = "resume17";
+      resume.dataset.a16 = "resume17";
+      resume.textContent = "Resume · " + api.name(at2(r.dest));
+      $2("otherMenu").prepend(resume);
+      if (options().autoResume && r.from !== "gps") queueMicrotask(actions.resume17);
+      else toast("Trip saved · More → Resume");
+      resume.onclick = () => resume.remove();
+    }
+    pages.storage17 = ["Offline & recovery", (c) => {
+      const o = options();
+      c.innerHTML = '<div class="grid16"><section><h3>Offline editions</h3><p>Download a self-contained copy. Each includes the route network. The smallest edition keeps the dashboard photo.</p>' + [["lite", "2D essentials"], ["gallery", "2D with photos"], ["model", "2D + 3D without gallery"], ["", "Full V17"]].map(([id, title]) => '<a class="link16" download href="' + base + "SIET-V17" + (id ? "-" + id : "") + '.html">' + title + " ↓</a>").join("") + '<h3>Storage on this device</h3><p id="bytes17" role="status">Checking cached files…</p><button id="remove17">Remove map cache</button>' + b("health", "Check system") + "</section><section><h3>Startup & performance</h3>" + b("lite17", s.lite17 ? "Open full edition" : "Use 2D only") + '<label><input type="checkbox" id="auto17" ' + (o.auto17 === false ? "" : "checked") + '> Adjust graphics for device capacity</label><label><input type="checkbox" id="autoResume17" ' + (o.autoResume ? "checked" : "") + "> Reopen named previews after refresh</label><p>Trips expire after one hour in this tab. GPS and dropped pins are never stored here.</p>" + (s.resume17() ? b("resume17", "Resume trip") + b("forget17", "Forget trip") : "") + '<h3>Earlier release</h3><a class="link16" href="' + previous + '">Open V16 ↗</a><a class="link16" href="' + root + 'v16/">Hosted V16 ↗</a><p>Opens the original V16 application. Return to V17 with Back. Keep a backup of floor drafts before editing in an older version.</p></section></div>';
+      $2("auto17").onchange = (e) => {
+        o.auto17 = e.target.checked;
+        save();
+        if (o.auto17) adjust();
+        else {
+          s.scene16 = o.scene || {};
+          api.twin()?.resize();
+        }
+      };
+      $2("autoResume17").onchange = (e) => {
+        o.autoResume = e.target.checked;
+        save();
+      };
+      async function storage(remove) {
+        const output = c.querySelector("#bytes17");
+        try {
+          if (location.protocol === "file:" || !window.caches) throw Error();
+          const prefix = "siet-pages:" + new URL("./", location.href).href + ":";
+          const keys2 = (await caches.keys()).filter((k) => api.pack ? k.startsWith(prefix) : k === "atlas-17.0");
+          let count = 0, total = 0;
+          for (const k of keys2) {
+            if (remove) {
+              await caches.delete(k);
+              continue;
+            }
+            const cache = await caches.open(k);
+            for (const request of await cache.keys()) {
+              const response = await cache.match(request);
+              if (response) {
+                total += (await response.blob()).size;
+                count++;
+              }
+            }
+          }
+          if (remove) {
+            const registration = await navigator.serviceWorker?.getRegistration();
+            if (registration?.scope === new URL("./", location.href).href) await registration.unregister();
+          }
+          output.textContent = remove ? "Offline cache removed. Reload online to reinstall." : count + " cached files · " + (total / 1048576).toFixed(2) + " MB";
+        } catch {
+          output.textContent = "Use your browser to manage local files.";
+          c.querySelector("#remove17").disabled = true;
+        }
+      }
+      $2("remove17").onclick = () => {
+        if (confirm("Remove this edition’s offline cache? You will need internet to reinstall.")) storage(true);
+      };
+      storage(false);
+    }];
+    const keys = { "1": "find", "2": "journeys17", "3": "signals17", "4": "scene17", "5": "floors17", "6": "storage17", "0": "studio17" };
+    pages.keys17 = ["Keyboard controls", (c) => {
+      c.innerHTML = "<p>Press Alt + a number to open a workspace. Use Tab and Shift + Tab to move, Enter to select and Escape to close.</p>" + Object.entries(keys).map(([n, id]) => b(id, n + " · " + (pages[id]?.[0] || "Floor workshop"))).join("") + "<p>Focus a drawing canvas. Arrow keys move the crosshair, Shift makes fine adjustments and Enter selects the point. Use + / − on the map to zoom. F6 jumps between the map and route controls.</p>";
+    }];
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.metaKey) return;
+      if (e.altKey && keys[e.key] && !document.querySelector("dialog[open]:not(#atlas16)")) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (keys[e.key] === "floors17") actions.floors17();
+        else show(keys[e.key]);
+        return;
+      }
+      if (e.target.matches?.("input,textarea,select,[contenteditable]")) return;
+      if (e.key === "F6" && $2("campusHome").hidden && !document.querySelector("dialog[open]")) {
+        e.preventDefault();
+        (e.target.closest("#routeBar") ? $2(state().view3 ? "world" : "plan") : $2("from")).focus();
+        return;
+      }
+      if (!(e.target instanceof HTMLCanvasElement)) return;
+      if (["+", "=", "-"].includes(e.key) && ["plan", "world"].includes(e.target.id)) {
+        e.preventDefault();
+        map.zoom(e.key === "-" ? 0.8 : 1.25);
+        return;
+      }
+      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter"].includes(e.key) || e.target.id === "world") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const canvas = e.target, r2 = canvas.getBoundingClientRect(), step = e.shiftKey ? 1 : 10;
+      const x = Math.max(2, Math.min(r2.width - 2, +(canvas.dataset.x17 || r2.width / 2) + (e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0)));
+      const y = Math.max(2, Math.min(r2.height - 2, +(canvas.dataset.y17 || r2.height / 2) + (e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0)));
+      canvas.dataset.x17 = x;
+      canvas.dataset.y17 = y;
+      canvas.style.setProperty("--x17", x + "px");
+      canvas.style.setProperty("--y17", y + "px");
+      const cross2 = $2("cross17") || document.createElement("span");
+      cross2.id = "cross17";
+      cross2.textContent = "⊕";
+      cross2.setAttribute("aria-hidden", "true");
+      (canvas.closest("dialog") || document.body).append(cross2);
+      cross2.style.left = r2.left + x + "px";
+      cross2.style.top = r2.top + y + "px";
+      canvas.onblur = () => cross2.remove();
+      if (e.key === "Enter") {
+        if (canvas.id === "drag16") {
+          canvas.key17?.(x, y);
+          return;
+        }
+        const init = { clientX: r2.left + x, clientY: r2.top + y, bubbles: true, pointerId: 1, pointerType: "keyboard" };
+        for (const type of ["pointerdown", "pointerup", "click"]) canvas.dispatchEvent(new PointerEvent(type, init));
+      }
+    }, true);
+    const ready = (node) => {
+      if (node.nodeType !== 1) return;
+      for (const c of [node, ...node.querySelectorAll("canvas")]) if (c.matches("canvas:is(#plan,#world,#paths17,#model16,#mapPreview17,#floorMap,#drag16,#clip17)")) {
+        c.tabIndex = 0;
+        if (!c.hasAttribute("aria-label")) c.setAttribute("aria-label", "Interactive map · arrow keys and Enter");
+      }
+    };
+    ready(document.body);
+    new MutationObserver((events) => {
+      for (const event of events) for (const node of event.addedNodes) ready(node);
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
+  // explore-campus/tools/workspace17.mjs
+  function launch17(ctx) {
+    const { api, $: $2, pref, button: b, pages, actions } = ctx;
+    const options = () => {
+      var _a;
+      return (_a = pref()).v17 ?? (_a.v17 = {});
+    };
+    const enter = (id) => {
+      ctx.close();
+      api.s.reveal();
+      if (id) ctx.show(id);
+    };
+    const stack = (items) => '<div class="tiles16">' + items.map(([key2, title]) => b(key2, title)).join("") + "</div>";
+    const modules = [["journeys17", "Build a walk"], ["compare17", "Compare paths"], ["doors17", "Doors & gates"], ["signals17", "GPS coach"], ["scene17", "3D studio"], ["sun17", "Sun & shadow"], ["floors17", "Floor workshop"], ["storage17", "Offline & recovery"], ["keys17", "Keyboard controls"], ["custom17", "Dashboard layout"]];
+    pages.studio17 = ["Campus workspace · V17", (c) => {
+      c.innerHTML = stack(modules) + b("desk", "All map tools");
+    }];
+    actions.floors17 = () => {
+      ctx.tools("floors");
+      if ($2("work17")) {
+        $2("work17").open = true;
+        $2("work17").scrollIntoView({ block: "start" });
+      }
+    };
+    $2("otherMenu").insertAdjacentHTML("afterbegin", b("studio17", "V17 workspace"));
+    api.s.parkedPin17 = () => ctx.user().pin?.xy;
+    const base = { ...ctx, options, enter, stack, modules };
+    platform17(base);
+    journeys17(base);
+    signals17(base);
+    studio17(base);
+    home17(base);
+    const old = api.s.refresh16;
+    api.s.refresh16 = () => {
+      old();
+      api.s.refresh17?.();
+      api.s.cancel17?.();
+    };
   }
 
   // institutions/groups.json
@@ -3092,11 +4902,19 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       mark("home", false, base.href);
       mark("map", true, original);
     } else if (!history.state?.atlas) mark("home");
+    s.lite17 = !!api.pack?.lite || new URLSearchParams(location.search).has("lite");
     change(!(deep || resume || history.state?.atlas === "map"));
     const splash = $2("splash13");
-    let timer, tick, seen = false;
+    let timer, tick, seen = false, seconds = 10;
     try {
-      seen = sessionStorage.getItem("intro16") === "seen";
+      const settings = JSON.parse(localStorage.getItem("atlas.welcome17") || "{}");
+      if ([0, 3, 5, 10, 15, 20].includes(settings.seconds)) seconds = settings.seconds;
+      splash.dataset.skin = settings.skin || "lagoon";
+    } catch {
+    }
+    splash.style.setProperty("--wait17", seconds + "s");
+    try {
+      seen = sessionStorage.getItem("intro17") === "seen";
     } catch {
     }
     const finish = () => {
@@ -3105,20 +4923,20 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       splash.hidden = true;
       home.inert = false;
       try {
-        sessionStorage.setItem("intro16", "seen");
+        sessionStorage.setItem("intro17", "seen");
       } catch {
       }
     };
-    if (deep || resume || seen) finish();
+    if (deep || resume || seen || !seconds) finish();
     else {
       home.inert = true;
       const start2 = performance.now();
       const draw = () => {
-        $2("wait16").textContent = "Opening campus in " + Math.max(1, 10 - Math.floor((performance.now() - start2) / 1e3)) + " s";
+        $2("wait16").textContent = "Opening campus in " + Math.max(1, seconds - Math.floor((performance.now() - start2) / 1e3)) + " s";
       };
       draw();
       tick = setInterval(draw, 250);
-      timer = setTimeout(finish, 1e4);
+      timer = setTimeout(finish, seconds * 1e3);
       $2("skipWelcome").onclick = finish;
       $2("skipWelcome").focus({ preventScroll: true });
     }
@@ -3128,7 +4946,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
   function discover({ api, at: at2, user, links, button: b, actions, pages, show, close, pref, save, $: $2, search: search2, tools }) {
     const { s, places, name, photoURL, esc, languageCode } = api;
     const home = $2("campusHome"), hero = $2("heroPhoto"), original = hero.src;
-    const pool = [null, ...Array.from({ length: 25 }, (_, i) => i + 1).filter((i) => i !== 11 && i !== 24)];
+    const pool = [null, ...api.pack?.edition && !Object.keys(api.pack.photos).length ? [] : Array.from({ length: 25 }, (_, i) => i + 1).filter((i) => i !== 11 && i !== 24)];
     const label = (n) => n === null ? "Engineering entrance" : places.filter((p) => p.photos?.includes(n)).map(name).join(" · ") || "Campus photograph " + n;
     const pic = (n) => n === null ? original : photoURL(n);
     let slide = 0, grouped = false;
@@ -3167,19 +4985,20 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       api.language(e.target.value);
       shortcuts();
     };
-    hero.insertAdjacentHTML("afterend", '<section class="slide16"><button data-a16="prev" aria-label="Previous photo">‹</button><button data-a16="gallery" id="slideNum">1 / 24</button><button data-a16="next" aria-label="Next photo">›</button></section>');
+    hero.insertAdjacentHTML("afterend", '<section class="slide16"><button data-a16="prev" aria-label="Previous photo">‹</button><button data-a16="gallery" id="slideNum">1 / ' + pool.length + '</button><button data-a16="next" aria-label="Next photo">›</button></section>');
+    if (pool.length === 1) hero.parentElement.querySelector(".slide16").hidden = true;
     function set(i) {
       slide = (i + pool.length) % pool.length;
       hero.src = pic(pool[slide]);
       hero.alt = label(pool[slide]);
       hero.classList.toggle("archive", slide !== 0);
-      $2("slideNum").textContent = slide + 1 + " / 24";
+      $2("slideNum").textContent = slide + 1 + " / " + pool.length;
     }
     actions.prev = () => set(slide - 1);
     actions.next = () => set(slide + 1);
     pages.gallery = ["Campus photographs", (c) => {
       const display = () => {
-        c.innerHTML = '<img class="lightbox16" alt="' + esc(label(pool[slide])) + '" src="' + pic(pool[slide]) + '"><div class="quick16"><button id="prev16">←</button><b>' + (slide + 1) + " / 24 · " + esc(label(pool[slide])) + '</b><button id="next16">→</button><button id="full16">Full screen</button></div>';
+        c.innerHTML = '<img class="lightbox16" alt="' + esc(label(pool[slide])) + '" src="' + pic(pool[slide]) + '"><div class="quick16"><button id="prev16">←</button><b>' + (slide + 1) + " / " + pool.length + " · " + esc(label(pool[slide])) + '</b><button id="next16">→</button><button id="full16">Full screen</button></div>';
         $2("prev16").onclick = () => {
           actions.prev();
           display();
@@ -3272,7 +5091,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           return '<div class="result16"><button data-a16="go:' + p.id + '">' + (n ? '<img loading="lazy" alt="" src="' + photoURL(n) + '">' : "<span>" + esc(name(p)[0]) + "</span>") + "<span>" + mark(name(p), q) + '</span></button><button data-fav="' + p.id + '" aria-label="Favourite ' + esc(name(p)) + '" aria-pressed="' + user().favs.includes(p.id) + '">' + (user().favs.includes(p.id) ? "★" : "☆") + "</button></div>";
         };
         const section = (label2, html2) => html2 ? "<h3>" + esc(label2) + "</h3>" + html2 : "";
-        const toolList = Object.entries(links).filter(([k, v]) => v.some((n) => String(n).toLowerCase().includes(q))).map(([k, v]) => b("tool:" + k, v[languageCode() === "kn" ? 1 : languageCode() === "hi" ? 2 : 0])).join("") + Object.entries(pages).filter(([k, [v]]) => !["find", "pin16", "compare"].includes(k) && v.toLowerCase().includes(q)).map(([k, [v]]) => b(k, v)).join("");
+        const toolList = Object.entries(links).filter(([k, v]) => v.some((n) => String(n).toLowerCase().includes(q))).map(([k, v]) => b("tool:" + k, v[languageCode() === "kn" ? 1 : languageCode() === "hi" ? 2 : 0])).join("") + Object.entries(pages).filter(([k, [v]]) => !["find", "pin16", "compare", "blend17", "parking17"].includes(k) && (v.toLowerCase().includes(q) || api.t(v).toLowerCase().includes(q))).map(([k, [v]]) => b(k, v)).join("");
         const web = sites.filter(([n, url]) => (n + " " + url).toLowerCase().includes(q)).map(([n, url]) => '<a class="link16" href="' + url + '" target="_blank" rel="noreferrer">' + mark(n, q) + " ↗</a>").join("");
         let html = "";
         if (mode === "az") {
@@ -3313,396 +5132,6 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     new MutationObserver(() => {
       if (!home.hidden) shortcuts();
     }).observe(home, { attributes: true, attributeFilter: ["hidden"] });
-  }
-
-  // node_modules/gifenc/dist/gifenc.esm.js
-  var X = { signature: "GIF", version: "89a", trailer: 59, extensionIntroducer: 33, applicationExtensionLabel: 255, graphicControlExtensionLabel: 249, imageSeparator: 44, signatureSize: 3, versionSize: 3, globalColorTableFlagMask: 128, colorResolutionMask: 112, sortFlagMask: 8, globalColorTableSizeMask: 7, applicationIdentifierSize: 8, applicationAuthCodeSize: 3, disposalMethodMask: 28, userInputFlagMask: 2, transparentColorFlagMask: 1, localColorTableFlagMask: 128, interlaceFlagMask: 64, idSortFlagMask: 32, localColorTableSizeMask: 7 };
-  function F(t = 256) {
-    let e = 0, s = new Uint8Array(t);
-    return { get buffer() {
-      return s.buffer;
-    }, reset() {
-      e = 0;
-    }, bytesView() {
-      return s.subarray(0, e);
-    }, bytes() {
-      return s.slice(0, e);
-    }, writeByte(r) {
-      n(e + 1), s[e] = r, e++;
-    }, writeBytes(r, o = 0, i = r.length) {
-      n(e + i);
-      for (let c = 0; c < i; c++) s[e++] = r[c + o];
-    }, writeBytesView(r, o = 0, i = r.byteLength) {
-      n(e + i), s.set(r.subarray(o, o + i), e), e += i;
-    } };
-    function n(r) {
-      var o = s.length;
-      if (o >= r) return;
-      var i = 1024 * 1024;
-      r = Math.max(r, o * (o < i ? 2 : 1.125) >>> 0), o != 0 && (r = Math.max(r, 256));
-      let c = s;
-      s = new Uint8Array(r), e > 0 && s.set(c.subarray(0, e), 0);
-    }
-  }
-  var O = 12;
-  var J = 5003;
-  var lt = [0, 1, 3, 7, 15, 31, 63, 127, 255, 511, 1023, 2047, 4095, 8191, 16383, 32767, 65535];
-  function at(t, e, s, n, r = F(512), o = new Uint8Array(256), i = new Int32Array(J), c = new Int32Array(J)) {
-    let x = i.length, a = Math.max(2, n);
-    o.fill(0), c.fill(0), i.fill(-1);
-    let l = 0, f = 0, g = a + 1, h = g, b = false, w = h, _ = (1 << w) - 1, u = 1 << g - 1, k = u + 1, B = u + 2, p = 0, A = s[0], z = 0;
-    for (let y = x; y < 65536; y *= 2) ++z;
-    z = 8 - z, r.writeByte(a), I(u);
-    let d = s.length;
-    for (let y = 1; y < d; y++) {
-      t: {
-        let m = s[y], v = (m << O) + A, M = m << z ^ A;
-        if (i[M] === v) {
-          A = c[M];
-          break t;
-        }
-        let V = M === 0 ? 1 : x - M;
-        for (; i[M] >= 0; ) if (M -= V, M < 0 && (M += x), i[M] === v) {
-          A = c[M];
-          break t;
-        }
-        I(A), A = m, B < 1 << O ? (c[M] = B++, i[M] = v) : (i.fill(-1), B = u + 2, b = true, I(u));
-      }
-    }
-    return I(A), I(k), r.writeByte(0), r.bytesView();
-    function I(y) {
-      for (l &= lt[f], f > 0 ? l |= y << f : l = y, f += w; f >= 8; ) o[p++] = l & 255, p >= 254 && (r.writeByte(p), r.writeBytesView(o, 0, p), p = 0), l >>= 8, f -= 8;
-      if ((B > _ || b) && (b ? (w = h, _ = (1 << w) - 1, b = false) : (++w, _ = w === O ? 1 << w : (1 << w) - 1)), y == k) {
-        for (; f > 0; ) o[p++] = l & 255, p >= 254 && (r.writeByte(p), r.writeBytesView(o, 0, p), p = 0), l >>= 8, f -= 8;
-        p > 0 && (r.writeByte(p), r.writeBytesView(o, 0, p), p = 0);
-      }
-    }
-  }
-  var $ = at;
-  function ct(t = {}) {
-    let { initialCapacity: e = 4096, auto: s = true } = t, n = F(e), r = 5003, o = new Uint8Array(256), i = new Int32Array(r), c = new Int32Array(r), x = false;
-    return { reset() {
-      n.reset(), x = false;
-    }, finish() {
-      n.writeByte(X.trailer);
-    }, bytes() {
-      return n.bytes();
-    }, bytesView() {
-      return n.bytesView();
-    }, get buffer() {
-      return n.buffer;
-    }, get stream() {
-      return n;
-    }, writeHeader: a, writeFrame(l, f, g, h = {}) {
-      let { transparent: b = false, transparentIndex: w = 0, delay: _ = 0, palette: u = null, repeat: k = 0, colorDepth: B = 8, dispose: p = -1 } = h, A = false;
-      if (s ? x || (A = true, a(), x = true) : A = Boolean(h.first), f = Math.max(0, Math.floor(f)), g = Math.max(0, Math.floor(g)), A) {
-        if (!u) throw new Error("First frame must include a { palette } option");
-        pt(n, f, g, u, B), it(n, u), k >= 0 && dt(n, k);
-      }
-      let z = Math.round(_ / 10);
-      wt(n, p, z, b, w);
-      let d = Boolean(u) && !A;
-      ht(n, f, g, d ? u : null), d && it(n, u), yt(n, l, f, g, B, o, i, c);
-    } };
-    function a() {
-      ft(n, "GIF89a");
-    }
-  }
-  function wt(t, e, s, n, r) {
-    t.writeByte(33), t.writeByte(249), t.writeByte(4), r < 0 && (r = 0, n = false);
-    var o, i;
-    n ? (o = 1, i = 2) : (o = 0, i = 0), e >= 0 && (i = e & 7), i <<= 2;
-    let c = 0;
-    t.writeByte(0 | i | c | o), S(t, s), t.writeByte(r || 0), t.writeByte(0);
-  }
-  function pt(t, e, s, n, r = 8) {
-    let o = 1, i = 0, c = Z(n.length) - 1, x = o << 7 | r - 1 << 4 | i << 3 | c, a = 0, l = 0;
-    S(t, e), S(t, s), t.writeBytes([x, a, l]);
-  }
-  function dt(t, e) {
-    t.writeByte(33), t.writeByte(255), t.writeByte(11), ft(t, "NETSCAPE2.0"), t.writeByte(3), t.writeByte(1), S(t, e), t.writeByte(0);
-  }
-  function it(t, e) {
-    let s = 1 << Z(e.length);
-    for (let n = 0; n < s; n++) {
-      let r = [0, 0, 0];
-      n < e.length && (r = e[n]), t.writeByte(r[0]), t.writeByte(r[1]), t.writeByte(r[2]);
-    }
-  }
-  function ht(t, e, s, n) {
-    if (t.writeByte(44), S(t, 0), S(t, 0), S(t, e), S(t, s), n) {
-      let r = 0, o = 0, i = Z(n.length) - 1;
-      t.writeByte(128 | r | o | 0 | i);
-    } else t.writeByte(0);
-  }
-  function yt(t, e, s, n, r = 8, o, i, c) {
-    $(s, n, e, r, t, o, i, c);
-  }
-  function S(t, e) {
-    t.writeByte(e & 255), t.writeByte(e >> 8 & 255);
-  }
-  function ft(t, e) {
-    for (var s = 0; s < e.length; s++) t.writeByte(e.charCodeAt(s));
-  }
-  function Z(t) {
-    return Math.max(Math.ceil(Math.log2(t)), 1);
-  }
-
-  // explore-campus/navigation/desk.mjs
-  function frame(points, w, h, pad = 28) {
-    const x = points.map((p) => p[0]), y = points.map((p) => p[1]);
-    const a = Math.min(...x), b = Math.max(...x), c = Math.min(...y), d = Math.max(...y);
-    const scale = Math.min((w - pad * 2) / Math.max(1, b - a), (h - pad * 2) / Math.max(1, d - c));
-    return { scale, xy: ([x2, y2]) => [w / 2 + (x2 - (a + b) / 2) * scale, h / 2 + (y2 - (c + d) / 2) * scale], world: ([x2, y2]) => [(x2 - w / 2) / scale + (a + b) / 2, (y2 - h / 2) / scale + (c + d) / 2] };
-  }
-  function chart(canvas, data, points) {
-    const c = canvas.getContext("2d"), w = canvas.width, h = canvas.height;
-    const view = frame(points || data.lines.flat(), w, h);
-    const { xy } = view;
-    function line(ps, colour, width) {
-      c.beginPath();
-      for (const p of ps) c.lineTo(...xy(p));
-      c.strokeStyle = colour;
-      c.lineWidth = width;
-      c.lineJoin = c.lineCap = "round";
-      c.stroke();
-    }
-    function dot(p, colour, r) {
-      c.fillStyle = colour;
-      c.beginPath();
-      c.arc(...xy(p), r, 0, Math.PI * 2);
-      c.fill();
-    }
-    c.fillStyle = "#eaf5ef";
-    c.fillRect(0, 0, w, h);
-    for (const p of data.places.filter((p2) => p2.kind === "building")) {
-      c.beginPath();
-      p.pts.forEach((pt2) => c.lineTo(...xy(pt2)));
-      c.fillStyle = "#c0d6d6";
-      c.fill();
-    }
-    for (const path of data.lines) line(path, "#a2bcc1", 4);
-    return { ...view, line, dot, c };
-  }
-  function junctions(data, path) {
-    const connections = /* @__PURE__ */ new Map();
-    for (const [a, b] of edges(data.lines)) for (const p of [a, b]) connections.set(String(p), 1 + (connections.get(String(p)) || 0));
-    return path.filter((p) => connections.get(String(p)) > 2);
-  }
-  function routeImage(canvas, data, path, d, marks = []) {
-    const { line, dot } = chart(canvas, data, path);
-    line(path, "white", 12);
-    line(path, "#1553ad", 7);
-    for (const p of junctions(data, path)) dot(p, "#ea8e23", 5);
-    for (const p of marks) dot(along(path, p), "#732da8", 6);
-    dot(path[0], "#138361", 8);
-    dot(path.at(-1), "#b33344", 8);
-    dot(along(path, d), "white", 10);
-    dot(along(path, d), "#132944", 6);
-  }
-  function gifRoute(data, path, speed = 1) {
-    const canvas = document.createElement("canvas");
-    canvas.width = 400;
-    canvas.height = 220;
-    const c = canvas.getContext("2d", { willReadFrequently: true });
-    const palette = [[234, 245, 239], [192, 214, 214], [162, 188, 193], [255, 255, 255], [21, 83, 173], [234, 142, 35], [19, 131, 97], [179, 51, 68], [19, 41, 68]];
-    const gif = ct(), total = length(path);
-    for (let n = 0; n < 32; n++) {
-      routeImage(canvas, data, path, total * n / 31);
-      const image = c.getImageData(0, 0, 400, 220).data, indices = new Uint8Array(image.length / 4);
-      for (let i = 0; i < indices.length; i++) {
-        const r = image[i * 4], g = image[i * 4 + 1], b = image[i * 4 + 2];
-        indices[i] = r > 248 ? 3 : r > 225 && g > 215 ? 0 : r > 219 && g < 195 ? 5 : r > 140 && g < 115 ? 7 : r < 75 && b > 135 ? 4 : r < 80 && g > 105 ? 6 : r < 90 ? 8 : r > 182 ? 1 : 2;
-      }
-      gif.writeFrame(indices, 400, 220, { palette, delay: n === 31 ? 900 : Math.round(160 / speed), repeat: 0 });
-    }
-    gif.finish();
-    return gif.bytes();
-  }
-  function tripDesk(ctx) {
-    const { api, $: $2, at: at2, pref, save, button: b, actions, pages, show, close, toast, download: download2, picker, tools } = ctx;
-    const { s, state, data, name, places, esc, photoURL } = api;
-    const metre = (n) => Math.round(n) + " m";
-    const named = () => at2(state().from);
-    const choose = (a, z, mode) => {
-      close();
-      s.reveal();
-      api.manual(a, z, mode);
-    };
-    actions.round = () => {
-      if (named() && at2(s.dest?.id)) choose(s.dest, named(), state().mode);
-      else toast("Choose named endpoints to plan a return.");
-    };
-    pages.saved = ["Route collections", (c) => {
-      const list = pref().trips || [];
-      c.innerHTML = "<p>Named routes are recalculated when reopened. Live coordinates are never saved here.</p>" + [...new Set(list.map((r) => r.collection))].map((group) => "<h3>" + esc(group) + "</h3>" + list.map((r, i) => r.collection === group && at2(r.a) && at2(r.b) ? '<div class="quick16">' + b("loadTrip:" + i, name(at2(r.a)) + " → " + name(at2(r.b)) + " · " + r.mode) + b("removeTrip:" + i, "Remove") + "</div>" : "").join("")).join("") + b("route", "Plan a trip");
-    }];
-    actions.loadTrip = (i) => {
-      const r = pref().trips[i];
-      choose(at2(r.a), at2(r.b), r.mode);
-    };
-    actions.removeTrip = (i) => {
-      pref().trips.splice(+i, 1);
-      save();
-      show("saved");
-    };
-    pages.route = ["Route studio", (c) => {
-      const q = state(), path = s.path;
-      if (!path?.length || length(path) < 1) {
-        c.innerHTML = '<p>Choose two places to preview a trip.</p><div class="grid16">' + picker("a16", named()?.id || 32, "From") + picker("b16", s.dest?.id || 8, "To") + '</div><button class="solid16" id="plan16">Preview walk</button>' + b("saved", "Collections") + b("range", "Walking range");
-        $2("plan16").onclick = () => {
-          const a = at2($2("a16").value), z = at2($2("b16").value);
-          if (a === z) return toast("Choose a different destination.");
-          choose(a, z, "walk");
-          show("route");
-        };
-        return;
-      }
-      const total = length(path), moves = turns(path), points = [], secs = api.minutes(path, q.index) * 60;
-      let d = 0, clock, previous, playing = false;
-      const photoPlaces = places.filter((p) => p.photos?.length).map((p) => ({ p, hit: snap(center(p), edges([path])) })).filter((x) => x.hit.d < 80).sort((a, b2) => a.hit.d - b2.hit.d).slice(0, 5);
-      const alt = q.route.paths.length > 1 && !q.active;
-      const opts = s.dest.gates || [];
-      c.innerHTML = "<h3>" + esc(name(s.dest)) + " · " + metre(total) + '</h3><p>Illustrative preview · amber dots mark junctions. Approaches are estimated.</p><canvas id="play16" width="720" height="320" aria-label="Route and intersections"></canvas><div class="quick16"><button class="solid16" id="playBtn16">Play</button><select aria-label="Playback speed" id="speed16">' + [0.5, 1, 2, 4].map((k) => '<option value="' + k + '" ' + (k === (s.speed16 || 1) ? "selected" : "") + ">" + k + "×</option>").join("") + '</select><output id="clock16"></output></div><input aria-label="Preview distance" id="slider16" type="range" min="0" max="' + total + '" value="0" step="any"><div class="quick16"><button id="checkpoint16">+ Checkpoint</button><button id="gif16">Export GIF</button>' + b("range", "Walking range") + (alt ? '<button id="alt16">Switch route ↔</button>' : "") + '</div><div id="marks16"></div><div class="junction16"><canvas id="junction16" width="230" height="154"></canvas><div><small>Next junction</small><h3 id="cue16"></h3><span id="gap16"></span></div></div><h3>Turn by turn</h3><div class="steps16">' + moves.map(([m, dir], i) => '<button data-metre="' + m + '">' + (i + 1) + ". " + (dir === "Road stop" ? "Approach" : dir) + " · " + metre(m) + "</button>").join("") + '</div><h3>Along this route</h3><div class="grid16">' + photoPlaces.map(({ p, hit }) => '<button data-photo16="' + p.photos[0] + '"><img loading="lazy" class="wide16" alt="" src="' + photoURL(p.photos[0]) + '">' + esc(name(p)) + " · " + metre(hit.d) + " from path</button>").join("") + '</div><h3>Destination approaches</h3><div id="approach16"></div>' + (named() && at2(s.dest.id) ? '<label>Collection<input maxlength="36" id="collection16" value="Campus trips"></label><div class="quick16"><button id="saveTrip16">Save trip</button>' + b("saved", "Collections") + b("round", "Return journey") + "</div>" : "<p>Use named endpoints to save a trip or reverse it.</p>") + b("tool:compare", "Compare modes");
-      if (!opts.length) $2("approach16").textContent = "Single mapped stop";
-      opts.forEach((g, i) => {
-        const item = { ...s.dest, gateIndex: i }, walk = q.origin ? journey(data, q.origin, item, q.strict, q.mode).paths[0] : null;
-        const entry = document.createElement("button");
-        entry.textContent = g.label + " · " + g.status + " · " + (walk ? metre(length(walk)) : "Unavailable");
-        entry.disabled = !$2("gate") || !walk || q.active || g.closed === true;
-        entry.onclick = () => {
-          close();
-          $2("gate").value = i;
-          $2("gate").dispatchEvent(new Event("change"));
-          show("route");
-        };
-        $2("approach16").append(entry);
-      });
-      const seek = (m) => {
-        d = Math.max(0, Math.min(total, m));
-        $2("slider16").value = d;
-        const left = Math.ceil(secs * (1 - d / total)), [n, dir] = moves.find((x2) => x2[0] >= d) || moves.at(-1);
-        $2("clock16").textContent = metre(total - d) + " · " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + " left";
-        $2("cue16").textContent = (dir === "Road stop" ? "Approach" : dir) + " · " + metre(n - d);
-        $2("gap16").textContent = s.position ? "Distance from path · " + metre(snap(s.position, edges([path])).d) : "No active position";
-        routeImage($2("play16"), data, path, d, points);
-        const [x, y] = along(path, n), v = chart($2("junction16"), data, [[x - 25, y - 17], [x + 25, y + 17]]);
-        v.line(path, "#2655a7", 7);
-        v.dot([x, y], "#ee9126", 7);
-        v.dot(along(path, Math.max(n - 10, 0)), "white", 5);
-      };
-      seek(0);
-      const pause = () => {
-        playing = false;
-        cancelAnimationFrame(clock);
-        if ($2("playBtn16")) $2("playBtn16").textContent = "Play";
-      };
-      const step = (time) => {
-        if (!playing || !c.isConnected) return;
-        seek(d + Math.min(120, time - previous) * total / 18e3 * (s.speed16 || 1));
-        previous = time;
-        if (d >= total) pause();
-        else clock = requestAnimationFrame(step);
-      };
-      $2("playBtn16").onclick = () => {
-        if (playing) return pause();
-        if (d >= total) d = 0;
-        playing = true;
-        previous = performance.now();
-        $2("playBtn16").textContent = "Pause";
-        clock = requestAnimationFrame(step);
-      };
-      $2("speed16").onchange = (e) => {
-        pref().speed = s.speed16 = +e.target.value;
-        save();
-      };
-      $2("slider16").oninput = (e) => {
-        pause();
-        seek(+e.target.value);
-      };
-      $2("checkpoint16").onclick = () => {
-        points.push(d);
-        $2("marks16").insertAdjacentHTML("beforeend", '<button data-metre="' + d + '">◆ ' + metre(d) + "</button>");
-        seek(d);
-      };
-      c.onclick = (e) => {
-        const el = e.target.closest("button");
-        if (el?.dataset.metre) {
-          pause();
-          seek(+el.dataset.metre);
-        }
-        if (el?.dataset.photo16) {
-          $2("viewer").querySelector("img").src = photoURL(+el.dataset.photo16);
-          $2("viewer").querySelector("p").textContent = el.textContent;
-          $2("viewer").showModal();
-        }
-      };
-      $2("gif16").onclick = () => {
-        pause();
-        download2("SIET-route.gif", gifRoute(data, path, s.speed16), "image/gif");
-      };
-      if (alt) {
-        $2("alt16").onclick = () => {
-          api.pickPath((q.index + 1) % q.route.paths.length);
-          show("route");
-        };
-        let x;
-        const canvas = $2("play16");
-        canvas.onpointerdown = (e) => {
-          x = e.clientX;
-          canvas.setPointerCapture(e.pointerId);
-        };
-        canvas.onpointerup = (e) => {
-          if (Math.abs(x - e.clientX) > 55) $2("alt16").click();
-        };
-      }
-      if ($2("saveTrip16")) $2("saveTrip16").onclick = () => {
-        var _a;
-        const list = (_a = pref()).trips ?? (_a.trips = []);
-        list.push({ a: named().id, b: s.dest.id, mode: q.mode, collection: $2("collection16").value.trim() || "Campus trips" });
-        save();
-        show("saved");
-      };
-      return pause;
-    }];
-    pages.range = ["Walking range", (c) => {
-      c.innerHTML = '<div class="grid16">' + picker("base16", named()?.id || 32, "Starting place") + '<label>Walking limit <output id="limitOut"></output><input type="range" min="100" max="900" step="50" id="limit16" value="350"></label></div><canvas id="reach16" width="720" height="408"></canvas><p>Circle = straight-line radius. Green stops are within walking distance along mapped paths. Amber stops take a longer walk.</p><div id="near16"></div>';
-      let rows, origin;
-      const draw = () => {
-        const limit = +$2("limit16").value;
-        $2("limitOut").textContent = metre(limit);
-        const v = chart($2("reach16"), data), c2 = v.c;
-        c2.strokeStyle = "#2267a1";
-        c2.setLineDash([6, 4]);
-        c2.beginPath();
-        c2.arc(...v.xy(ctx.point(origin)), limit * v.scale, 0, Math.PI * 2);
-        c2.stroke();
-        c2.setLineDash([]);
-        for (const { p, d } of rows) {
-          const [x, y] = v.xy(ctx.point(p)), rgb = d <= limit ? "0,133,94" : "219,112,18";
-          const g = c2.createRadialGradient(x, y, 1, x, y, 31);
-          g.addColorStop(0, "rgba(" + rgb + ",.54)");
-          g.addColorStop(1, "rgba(" + rgb + ",0)");
-          c2.fillStyle = g;
-          c2.fillRect(x - 31, y - 31, 62, 62);
-          v.dot(ctx.point(p), d <= limit ? "#00674e" : "#ce6914", 5);
-        }
-        v.dot(ctx.point(origin), "#244599", 9);
-        $2("near16").innerHTML = rows.filter((x) => x.d <= limit).map(({ p, d }) => b("walk16:" + p.id, name(p) + " · " + metre(d))).join("") || "No destinations within this distance.";
-      };
-      const compute = () => {
-        origin = at2($2("base16").value);
-        rows = places.filter((p) => p !== origin).map((p) => {
-          const route = api.runTrip(origin, p).paths[0];
-          return { p, d: route ? length(route) : Infinity };
-        }).sort((a, b2) => a.d - b2.d);
-        draw();
-      };
-      $2("base16").onchange = compute;
-      $2("limit16").oninput = draw;
-      compute();
-      actions.walk16 = (id) => choose(origin, at2(id), "walk");
-    }];
   }
 
   // explore-campus/navigation/position.mjs
@@ -3774,14 +5203,14 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       };
       refresh = () => {
         $2("permission16").textContent = (permission?.state || "Check site settings") + " · " + (advice[s.problem16] || (!isSecureContext ? "HTTPS required" : state().watch != null ? "Tracking enabled" : "Ready to check")) + (tries ? " · Retry " + tries + "/3" : "");
-        const plot = $2("timeline16").getContext("2d"), m = Math.max(25, ...history2.map((h) => h.a));
+        const plot = $2("timeline16").getContext("2d"), m2 = Math.max(25, ...history2.map((h) => h.a));
         plot.fillStyle = "#edf4f6";
         plot.fillRect(0, 0, 640, 140);
         plot.font = "20px sans-serif";
         const view = chart($2("accuracy16"), data);
         history2.forEach(({ a, raw }, i) => {
           plot.fillStyle = a <= 10 ? "#087261" : a <= 25 ? "#315da9" : "#b54b18";
-          plot.fillRect(12 * i + 6, 134 - a / m * 105, 9, Math.max(2, a / m * 105));
+          plot.fillRect(12 * i + 6, 134 - a / m2 * 105, 9, Math.max(2, a / m2 * 105));
           view.dot(raw, "#ef6e2036", Math.max(5, a * view.scale));
         });
         const last = history2.at(-1);
@@ -3792,7 +5221,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         const hit = snap(last.pt, available(data, "walk", state().strict));
         view.dot(last.pt, "#185ab8", 7);
         if (hit.point) view.dot(hit.point, "#007952", 4);
-        plot.fillText("±" + Math.round(m) + " m", 10, 24);
+        plot.fillText("±" + Math.round(m2) + " m", 10, 24);
         $2("sample16").innerHTML = '<i class="signal16 ' + (last.a <= 10 ? "good" : "") + '"></i>';
         $2("sample16").append((last.a <= 10 ? "Strong" : last.a <= 25 ? "Fair" : "Weak") + " · " + new Date(last.time).toLocaleTimeString() + " · ±" + Math.ceil(last.a) + " m · filtering shift " + dist(last.pt, last.raw).toFixed(1) + " m · " + (hit.point ? Math.round(hit.d) + " m to path" : "no mapped path"));
       };
@@ -3819,6 +5248,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         interval = null;
         $2("demo16").textContent = "Play sample";
       }
+      canvas.key17 = (x, y) => {
+        stop();
+        pt2 = view.world([x * canvas.width / canvas.clientWidth, y * canvas.height / canvas.clientHeight]);
+        paint();
+      };
       canvas.onpointerdown = (e) => {
         stop();
         canvas.setPointerCapture(e.pointerId);
@@ -3937,11 +5371,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       selected = at2(id) || s.dest && at2(s.dest.id) || selected;
       c.innerHTML = '<div class="grid16"><section>' + sel("place16", places.map((p) => [p.id, name(p)]), selected.id, "Choose a place or tap the scale model") + '<canvas id="model16" width="730" height="440"></canvas><div id="shots16" class="quick16"></div></section><section><h3>Scene settings</h3>' + sel("quality16", [["0", "Adaptive"], ["0.55", "Power saver"], ["0.85", "Balanced"], ["1", "High"]], String(o.quality || 0), "Render quality") + '<div class="tiles16">' + Object.entries({ info: "Info pins", distances: "Show distances", border: "Campus outline", glow: "Selection glow", clear: "Fade buildings on routes", raised: "Elevate route", gates: "Moving barriers", walkers: "Crossing pedestrians", splash: "Water spray", sky: "Drifting clouds" }).map(([k, v]) => '<label><input type="checkbox" data-effect="' + k + '" ' + (o[k] ? "checked" : "") + "> " + v + "</label>").join("") + "</div><p>Distances are straight lines from GPS or the first gate. Animation respects reduced motion and power saving.</p></section></div>";
       function paint() {
-        const m = $2("model16"), v = chart(m, data);
+        const m2 = $2("model16"), v = chart(m2, data);
         for (const p of places) v.dot(center(p), "#206666", 6);
         v.dot(center(selected), "#e56d15", 12);
-        m.onclick = (e) => {
-          const pt2 = v.world([e.offsetX * m.width / m.clientWidth, e.offsetY * m.height / m.clientHeight]);
+        m2.onclick = (e) => {
+          const pt2 = v.world([e.offsetX * m2.width / m2.clientWidth, e.offsetY * m2.height / m2.clientHeight]);
           selected = places.slice().sort((a, b2) => dist(center(a), pt2) - dist(center(b2), pt2))[0];
           $2("place16").value = selected.id;
           paint();
@@ -4044,7 +5478,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
     };
     pages.desk = ["Campus workspace", (c) => {
-      c.innerHTML = '<div class="tiles16">' + ["find", "route", "range", "gps", "cinema", "view", "health", "saved"].map((k, i) => button(k, ["Find a place or tool", "Route studio", "Walking range", "GPS assistant", "3D showcase", "Display & access", "System health", "Route collections"][i])).join("") + button("tool:floors", "Floor studio") + button("tool:home", "All tools") + "</div>";
+      c.innerHTML = '<div class="tiles16">' + button("studio17", "V17 workspace") + ["find", "route", "range", "gps", "cinema", "view", "health", "saved"].map((k, i) => button(k, ["Find a place or tool", "Route studio", "Walking range", "GPS assistant", "3D showcase", "Display & access", "System health", "Route collections"][i])).join("") + button("tool:floors", "Floor studio") + button("tool:home", "All tools") + "</div>";
     }];
     function apply() {
       const p = pref(), b = document.body;
@@ -4110,7 +5544,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       toast("Using the 2D map");
     };
     actions.checkCache = async () => {
-      if (location.protocol === "file:") return cacheState(100, "Portable copy · all 23 campus photos and maps are embedded.");
+      if (location.protocol === "file:") return cacheState(100, api.pack?.edition ? "Portable edition · " + api.pack.edition : "Portable copy · all 23 campus photos and maps are embedded.");
       if (!("caches" in window)) return cacheState(0, "Offline storage unavailable.");
       try {
         if (s.cache16?.[0] > 0 && s.cache16[0] < 100 && performance.now() - (s.cacheAt16 || 0) < 2e4) return cacheState(...s.cache16);
@@ -4153,6 +5587,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     tripDesk(base);
     positionDesk(base);
     sceneDesk(base);
+    launch17(base);
     s.refresh16 = () => {
       s.scene16 = pref().scene || {};
       apply();
@@ -4296,15 +5731,15 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       c.innerHTML = btn("week", "Timetable") + btn("student", "My day") + btn("records", "Tasks & attendance") + "<h3>Daily score · " + score(x) + " / 100</h3>" + note("0.8 points per study minute and 15 per completed task, up to 100.") + '<div class="card"><b id="pom13"></b><div>' + btn("cycle13", "Start 25 / 5") + btn("stop13", "Stop") + "</div><small>Four focus sessions, then a 15-minute break. Keep this page open.</small></div><h3>Subject goals</h3>" + field("subject13", "Subject or goal") + field("goal13", "Target minutes", 100, "number") + btn("goalAdd", "Add goal") + subjects().map((g, i) => '<div class="card">' + esc(g.label) + " · " + +g.done + " / " + +g.total + ' min<progress value="' + +g.done + '" max="' + +g.total + '"></progress>' + btn("study13:" + i, "Log 25 min") + btn("removeGoal:" + i, "Remove") + "</div>").join("") + "<h3>Study and exam plan</h3>" + field("hour13", "Preferred hour · 0 to 21", p().hour ?? 17, "number") + field("slots13", "Daily sessions · 1 to 5", p().blocks || 3, "number") + btn("plan13", "Generate around classes", "primary") + '<div id="sessions">' + timetable() + '</div><h3>Timetable suggestions</h3><div id="advice"></div><h3>Attendance forecast</h3>' + field("percent13", "Personal target %", p().target, "number") + btn("percentSave", "Calculate") + [...new Set(record().map((x2) => x2.course))].map((course) => {
         const rows = record().filter((x2) => x2.course === course), a = rows.filter((x2) => x2.present).length, r = attendancePlan(rows.length, a, p().target);
         return note(course + " · " + Math.round(a / rows.length * 100) + "% · " + (r.need ? isFinite(r.need) ? "Attend next " + r.need : "Target unreachable this term" : "Can miss " + r.miss) + " · after one absence " + Math.round(a / (rows.length + 1) * 100) + "%");
-      }).join("") + note("Based only on your own records and target.") + "<h3>Seven-day report</h3>" + weekReport().map(([d, m, t, r]) => note(d + " · " + m + " min · " + t + " tasks · " + r + "/100")).join("") + btn("reportWeek", "Save CSV");
+      }).join("") + note("Based only on your own records and target.") + "<h3>Seven-day report</h3>" + weekReport().map(([d, m2, t, r]) => note(d + " · " + m2 + " min · " + t + " tasks · " + r + "/100")).join("") + btn("reportWeek", "Save CSV");
       const classes = next().slice(0, 30), tips = [];
       classes.slice(1).forEach((b, i) => {
-        const a = classes[i], gap = Math.floor((b.when - a.when) / 6e4) - (a.duration || 60);
-        if (gap > 180) return;
+        const a = classes[i], gap2 = Math.floor((b.when - a.when) / 6e4) - (a.duration || 60);
+        if (gap2 > 180) return;
         const path = runTrip(at2(a.place), at2(b.place)).paths[0], walk = path ? Math.ceil(length(path) / monitor.pace()) : Infinity;
         if (!isFinite(walk)) tips.push("Check the path between " + a.title + " and " + b.title);
-        else if (gap < walk) tips.push("Allow " + (walk - gap) + " more minutes between " + a.title + " and " + b.title);
-        else if (gap - walk >= 30) tips.push("Fit a study block before " + b.title + " · " + (gap - walk) + " min free");
+        else if (gap2 < walk) tips.push("Allow " + (walk - gap2) + " more minutes between " + a.title + " and " + b.title);
+        else if (gap2 - walk >= 30) tips.push("Fit a study block before " + b.title + " · " + (gap2 - walk) + " min free");
       });
       $2("advice").innerHTML = tips.map(note).join("") || note("No changes suggested for upcoming events.");
       tick();
@@ -4369,8 +5804,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         }
         save();
       }
-      const out = $2("pom13"), m = t && Math.ceil((t.until - Date.now()) / 1e3);
-      if (out) out.textContent = t && p().cycle ? (t.work ? "Focus" : "Break") + " · " + t.round + "/4 · " + Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0") : "Pomodoro";
+      const out = $2("pom13"), m2 = t && Math.ceil((t.until - Date.now()) / 1e3);
+      if (out) out.textContent = t && p().cycle ? (t.work ? "Focus" : "Break") + " · " + t.round + "/4 · " + Math.floor(m2 / 60) + ":" + String(m2 % 60).padStart(2, "0") : "Pomodoro";
     }
     setInterval(tick, 1e3);
     const visits = () => user().activity?.visits || {};
@@ -4535,9 +5970,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
       if (accuracy <= 20) {
         if (o.fence && at2(o.fence)) {
-          const gap = dist(p, anchor(at2(o.fence))), r = o.radius || 35;
-          if (Math.abs(gap - r) > accuracy) {
-            const now = gap < r;
+          const gap2 = dist(p, anchor(at2(o.fence))), r = o.radius || 35;
+          if (Math.abs(gap2 - r) > accuracy) {
+            const now = gap2 < r;
             if (zone !== now && (now || zone !== null)) inform((now ? "Entered " : "Left ") + name(at2(o.fence)) + " zone");
             zone = now;
           }
@@ -4569,12 +6004,12 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         }
         if (o.tilt && state().view3 && ok && !s.reduced) api.twin()?.speedTilt(speed);
         if (accuracy <= 15 && s.dest) {
-          const gap = dist(p, s.path?.at(-1) || anchor(s.dest));
-          if (gap < 25 && !lastBuzz && o.pulse) {
+          const gap2 = dist(p, s.path?.at(-1) || anchor(s.dest));
+          if (gap2 < 25 && !lastBuzz && o.pulse) {
             navigator.vibrate?.([90, 70, 90, 70, 260]);
             lastBuzz = true;
           }
-          if (gap > 40) lastBuzz = false;
+          if (gap2 > 40) lastBuzz = false;
         }
         for (const item of checkpointList) if (!item.done && accuracy <= 12 && dist(item.p, p) < 12 && clearLine(p, item.p, data)) {
           item.done = true;
@@ -4610,15 +6045,15 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       const o = pref();
       hud.hidden = !o.assist || !state().active || s.paused || !s.path;
       if (hud.hidden) return;
-      const pos = along(s.path, done), n = next?.[0] ?? length(s.path), dest = along(s.path, n), gap = Math.max(0, n - done);
+      const pos = along(s.path, done), n = next?.[0] ?? length(s.path), dest = along(s.path, n), gap2 = Math.max(0, n - done);
       const canvas = $2("inset13"), pen = canvas.getContext("2d");
-      const zoom = gap < 45 ? 2.25 : 0.87;
-      const xy = (p) => [180 + (p[0] - pos[0]) * zoom, 105 + (p[1] - pos[1]) * zoom];
+      const zoom = gap2 < 45 ? 2.25 : 0.87;
+      const xy2 = (p) => [180 + (p[0] - pos[0]) * zoom, 105 + (p[1] - pos[1]) * zoom];
       pen.fillStyle = "#e0f2eb";
       pen.fillRect(0, 0, 360, 210);
       function line(a, col, w) {
         pen.beginPath();
-        for (const p of a) pen.lineTo(...xy(p));
+        for (const p of a) pen.lineTo(...xy2(p));
         pen.strokeStyle = col;
         pen.lineWidth = w;
         pen.lineJoin = "round";
@@ -4629,12 +6064,12 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       line(s.path, "#0067c9", 8);
       for (const [pt2, r, color] of [[dest, 8, "#d97c18"], [pos, 10, "#004242"]]) {
         pen.beginPath();
-        pen.arc(...xy(pt2), r, 0, 7);
+        pen.arc(...xy2(pt2), r, 0, 7);
         pen.fillStyle = color;
         pen.fill();
       }
       const nearest = places.map((x) => [x, dist(dest, anchor(x))]).sort((a, b) => a[1] - b[1])[0];
-      $2("arrow13").textContent = ({ Left: "↰", Right: "↱", "Park and walk": "P → 🚶" }[next?.[1]] || "↑") + " " + Math.round(gap) + " m";
+      $2("arrow13").textContent = ({ Left: "↰", Right: "↱", "Park and walk": "P → 🚶" }[next?.[1]] || "↑") + " " + Math.round(gap2) + " m";
       $2("land13").textContent = "Near " + name(nearest[0]);
       if (o.reader) hud.setAttribute("aria-label", $2("arrow13").textContent + " " + $2("land13").textContent);
     }
@@ -5192,8 +6627,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
       const exams = () => {
         $2("exams").innerHTML = "<h3>Exam countdowns</h3>" + upcoming().filter((x) => x.type === "Exam" && x.d > Date.now()).map((x) => {
-          const m = Math.ceil((x.d - Date.now()) / 6e4);
-          return btn("go:" + x.place, x.title + " · " + Math.floor(m / 1440) + "d " + Math.floor(m % 1440 / 60) + "h " + m % 60 + "m");
+          const m2 = Math.ceil((x.d - Date.now()) / 6e4);
+          return btn("go:" + x.place, x.title + " · " + Math.floor(m2 / 1440) + "d " + Math.floor(m2 % 1440 / 60) + "h " + m2 % 60 + "m");
         }).join("");
       };
       $2("leave12").onchange = $2("weekOf").onchange = render;
@@ -5308,7 +6743,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           return { key: key2, m: monitorDays()[key2] || 0, visits: (settings().visits || []).filter((x) => stamp(new Date(x.time)) === key2) };
         });
         const max = Math.max(1, ...list.map((x) => x.m));
-        $2("monthGraph").innerHTML = "<h3>" + list.reduce((a, x) => a + x.m, 0) + " m walked · " + list.reduce((a, x) => a + x.visits.length, 0) + ' visits</h3><div class="month">' + ["M", "T", "W", "T", "F", "S", "S"].map((x) => "<b>" + x + "</b>").join("") + list.map(({ key: key2, m, visits }, i) => '<button style="' + (i ? "" : "grid-column:" + ((d.getDay() + 6) % 7 + 1)) + '" data-day="' + i + '">' + (i + 1) + "<small>" + visits.length + '×</small><progress value="' + (+m || 0) + '" max="' + max + '"></progress></button>').join("") + '</div><div id="dayVisits"></div>';
+        $2("monthGraph").innerHTML = "<h3>" + list.reduce((a, x) => a + x.m, 0) + " m walked · " + list.reduce((a, x) => a + x.visits.length, 0) + ' visits</h3><div class="month">' + ["M", "T", "W", "T", "F", "S", "S"].map((x) => "<b>" + x + "</b>").join("") + list.map(({ key: key2, m: m2, visits }, i) => '<button style="' + (i ? "" : "grid-column:" + ((d.getDay() + 6) % 7 + 1)) + '" data-day="' + i + '">' + (i + 1) + "<small>" + visits.length + '×</small><progress value="' + (+m2 || 0) + '" max="' + max + '"></progress></button>').join("") + '</div><div id="dayVisits"></div>';
         $2("monthGraph").onclick = (e) => {
           const b = e.target.closest("[data-day]");
           if (b) {
@@ -5669,7 +7104,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       const o = settings(), blocked = (o.avoid || []).filter((x) => !x.until || x.until > Date.now());
       const label = (i) => {
         const [a, b] = network[i], mid = a.map((v, k) => (v + b[k]) / 2);
-        const nearest = places.slice().sort((m, n) => dist(center(m), mid) - dist(center(n), mid))[0];
+        const nearest = places.slice().sort((m2, n) => dist(center(m2), mid) - dist(center(n), mid))[0];
         return "#" + (i + 1) + " · " + name(nearest) + " · " + Math.round(dist(a, b)) + " m";
       };
       c.innerHTML = note("Personal detours affect new routes on this device. Choose a segment to highlight it.") + diagram + sel("segment", network.map((_, i) => [i, label(i)]).filter(([i]) => !baseClosed.includes(i)), 0) + sel("duration12", [[0, "Until removed"], [30, "30 minutes"], [120, "2 hours"], [1440, "One day"]], 0) + btn("block12", "Avoid segment", "primary") + blocked.map((x) => btn("allow12:" + x.id, label(x.id) + " · Reopen")).join("");
@@ -5791,8 +7226,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       for (const mode of ["walk", "cycle", "bike", "car", "chair"]) {
         const r = journey(data, a, b, state().strict, mode);
         r.paths.forEach((path, index) => {
-          const m = routeFactors(path, r.legs?.[index], mode, monitor.pace());
-          if (m.metres > 0 && (!limit || m.walk <= limit)) choices.push({ ...m, path, index, mode, a, b });
+          const m2 = routeFactors(path, r.legs?.[index], mode, monitor.pace());
+          if (m2.metres > 0 && (!limit || m2.walk <= limit)) choices.push({ ...m2, path, index, mode, a, b });
         });
       }
       choices.sort((a2, b2) => a2[priority] - b2[priority] || a2.metres - b2.metres);
@@ -5921,7 +7356,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     pages.insights = (c) => {
       const log = stats(), visited = rank("visits"), opened = rank("picks");
-      c.innerHTML = '<div class="card"><b>' + visited.length + " / " + places.length + '</b> · Destinations reached<progress value="' + visited.length + '" max="' + places.length + '"></progress></div>' + note("Estimated walking speed") + note((monitor.pace() * 0.06).toFixed(1) + " km/h · " + (log.pace ? "Personal estimate" : "Default pace")) + "<h3>Walking by day</h3>" + note("Estimated from GPS during active walking trips only.") + (Object.entries(log.days).sort().reverse().map(([day, m]) => note(day + " · " + m + " m")).join("") || note("No walks recorded")) + "<h3>Frequent arrivals</h3>" + list(visited, (p) => " × " + log.visits[p.id]) + "<h3>Most opened</h3>" + list(opened.slice(0, 5), (p) => " × " + log.picks[p.id]) + btn("clearActivity", "Reset activity");
+      c.innerHTML = '<div class="card"><b>' + visited.length + " / " + places.length + '</b> · Destinations reached<progress value="' + visited.length + '" max="' + places.length + '"></progress></div>' + note("Estimated walking speed") + note((monitor.pace() * 0.06).toFixed(1) + " km/h · " + (log.pace ? "Personal estimate" : "Default pace")) + "<h3>Walking by day</h3>" + note("Estimated from GPS during active walking trips only.") + (Object.entries(log.days).sort().reverse().map(([day, m2]) => note(day + " · " + m2 + " m")).join("") || note("No walks recorded")) + "<h3>Frequent arrivals</h3>" + list(visited, (p) => " × " + log.visits[p.id]) + "<h3>Most opened</h3>" + list(opened.slice(0, 5), (p) => " × " + log.picks[p.id]) + btn("clearActivity", "Reset activity");
     };
     actions.clearActivity = () => {
       if (confirm(api.t("Clear local activity and learned pace?"))) {
@@ -5977,12 +7412,12 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         for (const p of places) {
           if (!dest.isConnected || token !== serial) return;
           if (p.id === from.id || kind && p.kind !== kind || photos && !p.photos.length || saved && !user().favs.includes(p.id)) continue;
-          const m = direct ? dist(Array.isArray(from) ? from : ctx.point(from), ctx.point(p)) : walk(from, p), minutes = Math.ceil(m / monitor.pace());
-          if (isFinite(m) && (direct || !limit || minutes <= limit)) found.push({ p, m, minutes });
+          const m2 = direct ? dist(Array.isArray(from) ? from : ctx.point(from), ctx.point(p)) : walk(from, p), minutes = Math.ceil(m2 / monitor.pace());
+          if (isFinite(m2) && (direct || !limit || minutes <= limit)) found.push({ p, m: m2, minutes });
           if (found.length % 3 === 0) await new Promise((r) => setTimeout(r, 0));
         }
         if (!dest.isConnected || token !== serial) return;
-        dest.innerHTML = found.sort((a, b) => a.m - b.m).map(({ p, m, minutes }) => btn("nearGo:" + p.id, name(p) + " · " + Math.round(m) + " m" + (direct ? "" : " · " + minutes + " min"), "item")).join("") || note("No results");
+        dest.innerHTML = found.sort((a, b) => a.m - b.m).map(({ p, m: m2, minutes }) => btn("nearGo:" + p.id, name(p) + " · " + Math.round(m2) + " m" + (direct ? "" : " · " + minutes + " min"), "item")).join("") || note("No results");
       }
       c.onchange = show;
       show();
@@ -6011,7 +7446,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }
     const webURL = () => ["https:", "http:"].includes(location.protocol) || !api.pack ? location.origin + location.pathname : "https://gnanun.github.io/siet-campus-atlas/";
     pages.shareRoute = (c) => {
-      c.innerHTML = sel("sendA", [["gps", "Recipient GPS"], ...places.map((p) => [p.id, name(p)])], state().from === "gps" ? "gps" : origin(), "From") + picker("sendB", target(), "To") + sel("sendMode", modes.map((m) => [m, m === "chair" ? "Wheelchair · unverified" : m]), state().mode, "Travel mode") + '<div class="pair"><canvas id="qr" aria-label="Route QR"></canvas><div><a id="routeLink"></a><br>' + btn("passRoute", "Share") + btn("saveRouteQR", "Save QR") + "</div></div>" + note("The route link never includes your GPS coordinates.");
+      c.innerHTML = sel("sendA", [["gps", "Recipient GPS"], ...places.map((p) => [p.id, name(p)])], state().from === "gps" ? "gps" : origin(), "From") + picker("sendB", target(), "To") + sel("sendMode", modes.map((m2) => [m2, m2 === "chair" ? "Wheelchair · unverified" : m2]), state().mode, "Travel mode") + '<div class="pair"><canvas id="qr" aria-label="Route QR"></canvas><div><a id="routeLink"></a><br>' + btn("passRoute", "Share") + btn("saveRouteQR", "Save QR") + "</div></div>" + note("The route link never includes your GPS coordinates.");
       function show() {
         const href = webURL() + "#route=" + [$2("sendA").value, $2("sendB").value, $2("sendMode").value].join(",");
         $2("routeLink").href = href;
@@ -6275,18 +7710,18 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
   }
   function indoorMeasure(plan, path) {
-    let m = 0;
+    let m2 = 0;
     for (let i = 1; i < path.length; i++) {
       const a = plan.nodes[path[i - 1]], b = plan.nodes[path[i]], g = plan.guides?.[a.floor];
       if (a.floor === b.floor) {
         if (!g?.width) return null;
-        m += Math.hypot(a.x - b.x, (a.y - b.y) * 460 / 800) * g.width;
+        m2 += Math.hypot(a.x - b.x, (a.y - b.y) * 460 / 800) * g.width;
       } else for (let k = Math.min(a.floor, b.floor); k < Math.max(a.floor, b.floor); k++) {
         if (!plan.guides?.[k]?.height) return null;
-        m += plan.guides[k].height;
+        m2 += plan.guides[k].height;
       }
     }
-    return m;
+    return m2;
   }
 
   // explore-campus/maps/indoor/levels.mjs
@@ -6320,7 +7755,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         const z = (levels.indexOf(f) - (count - 1) / 2) * 140 * spread;
         return [400 + scale * (x * c - y * s), 230 + scale * ((x * s + y * c) * Math.sin(pitch) - z * Math.cos(pitch))];
       };
-      const xy = (n) => project2((n.x - 0.5) * 800, (n.y - 0.5) * 460, n.floor);
+      const xy2 = (n) => project2((n.x - 0.5) * 800, (n.y - 0.5) * 460, n.floor);
       const line = (a, b, color, w) => {
         ctx.beginPath();
         ctx.moveTo(...a);
@@ -6352,11 +7787,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           const a = plan.nodes[i], b = plan.nodes[j];
           if (Math.max(a.floor, b.floor) !== f) continue;
           const route = path.includes(i) && path.includes(j) && Math.abs(path.indexOf(i) - path.indexOf(j)) === 1;
-          line(xy(a), xy(b), route ? "#63ffbe" : a.floor === b.floor ? "#99b9e4" : "#fbd291", route ? 6 : 3);
+          line(xy2(a), xy2(b), route ? "#63ffbe" : a.floor === b.floor ? "#99b9e4" : "#fbd291", route ? 6 : 3);
         }
         plan.nodes.forEach((n, i) => {
           if (n.floor !== f) return;
-          const [x, y] = xy(n);
+          const [x, y] = xy2(n);
           ctx.fillStyle = path.includes(i) ? "#77ffd4" : n.kind === "Room" ? "#fac579" : "#93d2ff";
           ctx.fillRect(x - 5, y - 9, 10, 10);
           if (current === f || path.includes(i)) {
@@ -6697,6 +8132,265 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     return { tap, paint };
   }
 
+  // explore-campus/maps/indoor/work17.mjs
+  var xy = (n) => [n.x * 800, n.y * 460];
+  var on = (p, l) => p.floor === l;
+  var gap = (a, b) => Math.hypot((a.x - b.x) * 800, (a.y - b.y) * 460);
+  var shapes = { rectangle: "M-50 -50H50V50H-50Z", L: "M-50 -50H0V0H50V50H-50Z", T: "M-50 -50H50V-10H15V50H-15V-10H-50Z", U: "M-50 -50H-20V12H20V-50H50V50H-50Z" };
+  var furnishings = { Desk: "▰", Chair: "▣", Bed: "▤", Table: "◯", Shelf: "▥" };
+  function transformLevel(plan, floor, op) {
+    const pts = [];
+    for (const a of [plan.nodes, plan.furniture17, plan.annotations]) for (const p of a || []) if (on(p, floor)) pts.push(p);
+    for (const wall of plan.walls || []) if (on(wall, floor)) pts.push(wall.a, wall.b);
+    for (const z of plan.zones || []) if (on(z, floor)) pts.push(...z.pts);
+    const next = pts.map(({ x, y }) => op === "mirror" ? [1 - x, y] : op === "half" ? [1 - x, 1 - y] : [0.5 - (y - 0.5) * 460 / 800, 0.5 + (x - 0.5) * 800 / 460]);
+    if (next.some((p) => p.some((v) => v < 0 || v > 1))) throw Error("Rotation would clip the plan. Use 180° or move points inward.");
+    pts.forEach((p, i) => {
+      ;
+      [p.x, p.y] = next[i];
+      if (p.kind) {
+        p.rot = op === "mirror" ? -(+p.rot || 0) : (+p.rot || 0) + (op === "half" ? 180 : 90);
+        if (op === "mirror") p.flipped17 = !p.flipped17;
+      }
+    });
+    return plan;
+  }
+  function doorPoint(room, corridor) {
+    const dx = (corridor.x - room.x) * 800, dy = (corridor.y - room.y) * 460;
+    const a = (room.rot || 0) * Math.PI / 180, x = dx * Math.cos(a) + dy * Math.sin(a), y = dy * Math.cos(a) - dx * Math.sin(a);
+    const t = Math.min(1, (room.w || 24) / 2 / Math.abs(x || 1e-6), (room.h || 24) / 2 / Math.abs(y || 1e-6));
+    return { x: room.x + dx * t / 800, y: room.y + dy * t / 460 };
+  }
+  function roomShape17(ctx, n, w, h) {
+    if (n.flipped17) ctx.scale(-1, 1);
+    ctx.scale(w / 100, h / 100);
+    ctx.fill(new Path2D(Object.hasOwn(shapes, n.shape17) ? shapes[n.shape17] : shapes.rectangle));
+  }
+  function floor17({ $: $2, floor, canvas, plan, esc, notice, store, guest, download: download2, replace, route }) {
+    const { nodes, links } = plan;
+    const rooms = nodes.map((n, i) => [n, i]).filter(([n]) => on(n, floor) && n.kind === "Room");
+    const levels = [...new Set(nodes.map((n) => n.floor))].filter((n) => n !== floor);
+    const box = document.createElement("details");
+    box.id = "work17";
+    const opts = (a) => Object.keys(a).map((k) => "<option>" + k + "</option>").join("");
+    const button = (id, t) => '<button type="button" data-floor17="' + id + '">' + t + "</button>";
+    let snapshots = [];
+    if (!guest) try {
+      snapshots = JSON.parse(localStorage.getItem(store() + ".versions16")) || [];
+    } catch {
+    }
+    box.innerHTML = "<summary>Floor design · level " + floor + '</summary><p>Draft geometry only. Review suggested connections against an actual floor plan. Transformations leave the reference photograph unchanged.</p><div class="row17">' + button("mirror", "Mirror") + button("rotate", "Rotate 90°") + button("half", "Rotate 180°") + button("svg", "Export SVG") + '</div><h4>Room selection</h4><div class="roomList17">' + rooms.map(([n, i]) => '<label><input type="checkbox" data-room17="' + i + '"> ' + esc(n.label) + " " + esc(n.group17 || "") + "</label>").join("") + "</div>" + button("all", "All rooms") + button("group", "Group selected") + button("ungroup", "Ungroup") + '<label>Wing<input id="wing17" maxlength="10" value="A"></label>' + button("number", "Renumber selection") + '<label>Room shape<select id="shape17">' + opts(shapes) + "</select></label>" + button("shape", "Apply shape") + '<div class="row17">' + ["←", "→", "↑", "↓"].map((n, i) => button("shift" + i, n)).join("") + "</div><h4>Furniture</h4>" + Object.entries(furnishings).map(([k, v]) => '<button draggable="true" data-piece17="' + k + '">' + v + " " + k + "</button>").join("") + button("remove", "Remove last piece") + "<p>Drag onto the floor drawing, or select a room and tap a piece.</p><h4>Draft suggestions</h4>" + button("doors", "Suggest doors") + button("middle", "Generate corridor centreline") + button("stairs", "Suggest stair alignment") + '<label>Overlay level<select id="overlay17"><option value="">None</option>' + levels.map((l) => "<option>" + l + "</option>").join("") + '</select></label><canvas id="revision17" width="800" height="460"></canvas><label>Compare snapshot<select id="revisionSelect17"><option value="">None</option>' + snapshots.map((x, i) => '<option value="' + i + '">' + esc(new Date(x.at).toLocaleString()) + "</option>").join("") + '</select></label><p id="diff17"></p>' + button("debug", "Trace selected route") + button("matrix", "Room connectivity") + '<div id="output17" class="scroll17"></div>';
+    $2("work16").before(box);
+    const selected = () => [...box.querySelectorAll("[data-room17]:checked")].map((e) => +e.dataset.room17);
+    const update = (fn) => {
+      try {
+        const ids = selected(), copy = structuredClone(plan);
+        fn(copy);
+        replace(copy);
+        $2("work17").open = true;
+        for (const el of $2("work17").querySelectorAll("[data-room17]")) el.checked = ids.includes(+el.dataset.room17);
+      } catch (e) {
+        notice(e.message);
+      }
+    };
+    const out = $2("output17"), pen = $2("revision17").getContext("2d");
+    const draw = (trace = []) => {
+      pen.fillStyle = "#102e44";
+      pen.fillRect(0, 0, 800, 460);
+      const line = (a, b, col, w = 5) => {
+        pen.beginPath();
+        pen.moveTo(...xy(a));
+        pen.lineTo(...xy(b));
+        pen.lineWidth = w;
+        pen.strokeStyle = col;
+        pen.stroke();
+      };
+      function layer(d, l, col) {
+        for (const [i, j] of d.links) if (on(d.nodes[i], l) && on(d.nodes[j], l)) line(d.nodes[i], d.nodes[j], col);
+        for (const w of d.walls || []) if (on(w, l)) line(w.a, w.b, col, 8);
+        for (const n of d.nodes) if (on(n, l)) {
+          pen.save();
+          pen.translate(...xy(n));
+          pen.rotate((+n.rot || 0) * Math.PI / 180);
+          pen.fillStyle = col;
+          roomShape17(pen, n, n.w || 16, n.h || 16);
+          pen.restore();
+        }
+      }
+      const old = snapshots[$2("revisionSelect17").value]?.plan;
+      if ($2("overlay17").value !== "") layer(plan, +$2("overlay17").value, "#b9a5f2a6");
+      if (old) layer(old, floor, "#ff7755");
+      layer(plan, floor, "#5bbec7bb");
+      const diff = $2("diff17");
+      diff.textContent = "Current · teal / overlay · violet";
+      if (old) {
+        let changes = 0;
+        for (const [i, n] of nodes.entries()) if (on(n, floor) && JSON.stringify(n) !== JSON.stringify(old.nodes[i])) {
+          changes++;
+          pen.strokeStyle = "#ffdf63";
+          pen.lineWidth = 3;
+          pen.beginPath();
+          pen.arc(...xy(n), 18, 0, Math.PI * 2);
+          pen.stroke();
+        }
+        diff.textContent += " / old · coral / changed or added points · " + changes + " in yellow / net links · " + (links.length - old.links.length);
+      }
+      trace.slice(1).forEach((j, i) => {
+        if (on(nodes[j], floor) && on(nodes[trace[i]], floor)) line(nodes[trace[i]], nodes[j], "#ffee46", 7);
+      });
+    };
+    $2("overlay17").onchange = $2("revisionSelect17").onchange = () => draw();
+    box.ontoggle = () => {
+      if (box.open) draw();
+    };
+    function furniture(kind, x, y) {
+      if (!Object.hasOwn(furnishings, kind)) return;
+      update((p) => {
+        if ((p.furniture17 || []).length >= 500) throw Error("Furniture limit reached.");
+        (p.furniture17 ?? (p.furniture17 = [])).push({ kind, x, y, floor });
+      });
+    }
+    box.ondragstart = (e) => {
+      if (e.target.dataset.piece17) e.dataTransfer.setData("application/x-furniture", e.target.dataset.piece17);
+    };
+    for (const el of [canvas, $2("revision17")]) {
+      el.addEventListener("dragover", (e) => {
+        if (e.dataTransfer.types.includes("application/x-furniture")) e.preventDefault();
+      });
+      el.addEventListener("drop", (e) => {
+        const k = e.dataTransfer.getData("application/x-furniture");
+        if (!k) return;
+        e.preventDefault();
+        const r = el.getBoundingClientRect();
+        furniture(k, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+      });
+    }
+    box.onchange = (e) => {
+      const id = e.target.dataset.room17, g = nodes[id]?.group17;
+      if (g) {
+        for (const input of box.querySelectorAll("[data-room17]")) if (nodes[input.dataset.room17].group17 === g) input.checked = e.target.checked;
+      }
+    };
+    box.onclick = (e) => {
+      const k = e.target.dataset.floor17, ids = selected(), piece = e.target.dataset.piece17;
+      if (piece) {
+        const n = nodes[ids[0]];
+        return furniture(piece, n?.x ?? 0.5, n?.y ?? 0.5);
+      }
+      if (!k) return;
+      if (k === "svg") {
+        const coords = (p) => xy(p).join(" ");
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 460"><rect width="800" height="460" fill="#edf6fa"/>' + (plan.walls || []).filter((w) => on(w, floor)).map((w) => '<path d="M' + coords(w.a) + " L" + coords(w.b) + '" stroke="#182f45" stroke-width="6"/>').join("") + links.filter(([i, j]) => on(nodes[i], floor) && on(nodes[j], floor)).map(([i, j]) => '<path d="M' + coords(nodes[i]) + " L" + coords(nodes[j]) + '" stroke="#54838e" stroke-width="4"/>').join("") + nodes.filter((n) => on(n, floor)).map((n) => '<g transform="translate(' + coords(n) + ')"><path fill="#76d3bc" d="' + (Object.hasOwn(shapes, n.shape17) ? shapes[n.shape17] : shapes.rectangle) + '" transform="rotate(' + (+n.rot || 0) + ") scale(" + (n.flipped17 ? -1 : 1) * (+n.w || 24) / 100 + " " + (+n.h || 24) / 100 + ')"/><text y="-10" text-anchor="middle" font-size="12">' + esc(n.label) + "</text></g>").join("") + (plan.furniture17 || []).filter((n) => on(n, floor)).map((n) => '<text transform="translate(' + coords(n) + ')">' + esc(furnishings[n.kind] || "") + "</text>").join("") + '<text x="12" y="448">Unverified draft · Level ' + floor + "</text></svg>";
+        return download2("floor-" + floor + ".svg", svg, "image/svg+xml");
+      }
+      if (["half", "mirror", "rotate"].includes(k)) return update((p) => transformLevel(p, floor, k));
+      if (k === "all") {
+        for (const input of box.querySelectorAll("[data-room17]")) input.checked = true;
+        return;
+      }
+      if (k === "remove") return update((p) => {
+        const i = p.furniture17?.findLastIndex((n) => on(n, floor));
+        if (i >= 0) p.furniture17.splice(i, 1);
+      });
+      if (k === "matrix") {
+        const adj = nodes.map(() => []);
+        for (const [a, b] of links) for (const [i, j] of [[a, b], [b, a]]) {
+          const u = nodes[i], v = nodes[j];
+          if (permittedLink(plan, u, v) && !(u.kind === "Stairs" && (u.dir === "Up" && v.floor < u.floor || u.dir === "Down" && v.floor > u.floor))) adj[i].push(j);
+        }
+        const sample = ids.length ? rooms.filter(([, i]) => ids.includes(i)) : rooms;
+        out.innerHTML = "<p>✓ reachable through permitted links. Select rooms to narrow the table.</p><table><tr><th>Room</th>" + sample.map(([n]) => "<th>" + esc(n.label) + "</th>").join("") + "</tr>" + sample.map(([n, i]) => {
+          const visited = /* @__PURE__ */ new Set([i]);
+          for (const j of visited) for (const next of adj[j]) visited.add(next);
+          return "<tr><th>" + esc(n.label) + "</th>" + sample.map(([, j]) => "<td>" + (visited.has(j) ? "✓" : "—") + "</td>").join("") + "</tr>";
+        }).join("") + "</table>";
+        return;
+      }
+      if (k === "debug") {
+        const ids2 = route();
+        draw(ids2);
+        out.textContent = (ids2.length ? ids2.map((i) => nodes[i].label).join(" → ") : "No connected route between selected points.") + " · Blocked links: " + (links.filter(([i, j]) => !permittedLink(plan, nodes[i], nodes[j])).map(([i, j]) => nodes[i].label + " → " + nodes[j].label).join(", ") || "none");
+        return;
+      }
+      if (["doors", "stairs", "middle"].includes(k)) {
+        const draft = structuredClone(plan), changes = [];
+        const nearest = (n, items) => items.sort((a, b) => gap(n, a) - gap(n, b))[0];
+        if (k === "stairs") for (const n of draft.nodes.filter((n2) => on(n2, floor) && n2.kind === "Stairs")) {
+          const ref = nearest(n, nodes.filter((a) => a.kind === "Stairs" && Math.abs(a.floor - floor) === 1));
+          if (ref) {
+            changes.push(n.label + " ↔ " + ref.label);
+            n.x = ref.x;
+            n.y = ref.y;
+          }
+        }
+        if (k === "doors") for (const [n, i] of rooms) {
+          const hall = nearest(n, nodes.filter((a) => on(a, floor) && a.kind === "Corridor"));
+          if (!hall || links.some((pair) => pair.includes(i) && pair.some((j2) => nodes[j2].kind === "Door"))) continue;
+          const door = { ...doorPoint(n, hall), kind: "Door", floor, label: "Draft door " + (i + 1) };
+          const j = draft.nodes.push(door) - 1;
+          if (permittedLink(draft, door, n)) draft.links.push([i, j]);
+          if (permittedLink(draft, door, hall)) draft.links.push([j, nodes.indexOf(hall)]);
+          changes.push(n.label + " → " + hall.label);
+        }
+        if (k === "middle") {
+          const walls = (plan.walls || []).filter((w) => on(w, floor));
+          if (walls.length < 2) {
+            out.textContent = "Draw two parallel corridor walls first.";
+            return;
+          }
+          const [a, z] = walls.slice(-2), [u, v] = gap(a.a, z.a) < gap(a.a, z.b) ? [z.a, z.b] : [z.b, z.a];
+          const vector = (a2, b) => [(b.x - a2.x) * 800, (b.y - a2.y) * 460];
+          const [x, y] = vector(a.a, a.b), [dx, dy] = vector(u, v);
+          if (x * dx + y * dy < 0.94 * gap(a.a, a.b) * gap(u, v) || Math.min(gap(a.a, a.b), gap(u, v)) < 4) {
+            out.textContent = "Use parallel walls with overlapping lengths.";
+            return;
+          }
+          const add = (p, q) => draft.nodes.push({ floor, kind: "Corridor", label: "Centre " + draft.nodes.length, x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }) - 1;
+          const pair = [add(a.a, u), add(a.b, v)];
+          if (!permittedLink(draft, ...pair.map((i) => draft.nodes[i]))) {
+            out.textContent = "A wall blocks the proposed line.";
+            return;
+          }
+          draft.links.push(pair);
+          changes.push("Connect the midpoints between your last two wall edges.");
+        }
+        out.textContent = changes.join(" · ") || "No candidates on this level.";
+        if (changes.length) {
+          const apply = document.createElement("button");
+          apply.textContent = "Apply to draft";
+          apply.onclick = () => update((p) => Object.assign(p, draft));
+          out.append(apply);
+        }
+        return;
+      }
+      if (!ids.length) {
+        out.textContent = "Select rooms first.";
+        return;
+      }
+      const group = "G" + Date.now().toString(36).slice(-5);
+      update((p) => ids.sort((a, b) => nodes[a].y - nodes[b].y || nodes[a].x - nodes[b].x).forEach((i, j) => {
+        const n = p.nodes[i];
+        if (k === "shape") n.shape17 = $2("shape17").value;
+        if (k === "number") n.label = ($2("wing17").value.trim() || "A") + "-" + floor + "-" + String(j + 1).padStart(2, "0");
+        if (k === "group") n.group17 = group;
+        if (k === "ungroup") delete n.group17;
+        if (k.startsWith("shift")) {
+          const [dx, dy] = [[-8, 0], [8, 0], [0, -8], [0, 8]][+k.at(-1)];
+          n.x += dx / 800;
+          n.y += dy / 460;
+        }
+      }));
+    };
+  }
+  function drawFurniture17(ctx, plan, floor) {
+    ctx.save();
+    ctx.font = "26px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffce79";
+    for (const n of plan.furniture17 || []) if (n.floor === floor) ctx.fillText(furnishings[n.kind], ...xy(n));
+    ctx.restore();
+  }
+
   // explore-campus/maps/indoor/workshop.mjs
   function draftLevel(level, rows) {
     const nodes = [], links = [];
@@ -6737,7 +8431,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     } while (count !== seen.size);
     return { "Unreachable from entrances": nodes.length - seen.size, "Blocked links": links.length - open.length, "Room overlaps (bounding boxes)": overlaps, "Rooms without a linked door": nodes.filter((n, i) => n.kind === "Room" && !links.some((pair) => pair.includes(i) && pair.some((j) => nodes[j].kind === "Door"))).length };
   }
-  function workshop({ c, $: $2, canvas, floor, plan, esc, store, guest, notice, replace }) {
+  function workshop({ c, $: $2, canvas, floor, plan, esc, store, guest, notice, t = (x) => x, replace }) {
     const { nodes, links } = plan;
     const levels = [...new Set(nodes.map((n) => n.floor))].sort((a2, b2) => a2 - b2);
     const key2 = store() + ".versions16";
@@ -6765,7 +8459,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     box.querySelectorAll("[data-level16]").forEach((btn) => btn.onclick = () => update(() => {
     }, +btn.dataset.level16));
     box.querySelectorAll("[data-version16]").forEach((btn) => btn.onclick = () => {
-      if (confirm("Restore this snapshot over your current draft?")) update((p) => {
+      if (confirm(t("Restore this snapshot over your current draft?"))) update((p) => {
         for (const k of Object.keys(p)) delete p[k];
         Object.assign(p, versions[+btn.dataset.version16].plan);
       });
@@ -6899,6 +8593,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     const kinds = ["Door", "Room", "Corridor", "Entrance", "Stairs", "Lift"];
     function check(p) {
       if (!Array.isArray(p.nodes) || !Array.isArray(p.links) || p.nodes.length > 500 || p.links.length > 2e3 || p.nodes.some((n) => !kinds.includes(n.kind) || typeof n.label !== "string" || !n.label.trim() || n.label.length > 80 || !Number.isInteger(n.floor) || n.floor < -5 || n.floor > 60 || ![n.x, n.y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1))) throw Error("Invalid plan");
+      if (p.furniture17 && (!Array.isArray(p.furniture17) || p.furniture17.length > 500 || p.furniture17.some((n) => !n || !Number.isInteger(n.floor) || !["Bed", "Table", "Chair", "Desk", "Shelf"].includes(n.kind) || ![n.x, n.y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1)))) throw Error("Invalid furniture");
       if (p.walls && (!Array.isArray(p.walls) || p.walls.length > 2e3 || p.walls.some((w) => ![w.a, w.b].every((pt2) => pt2 && Number.isFinite(pt2.x) && Number.isFinite(pt2.y))))) throw Error("Invalid walls");
       if (p.guides && (typeof p.guides !== "object" || Object.values(p.guides).some((g) => !g || !Object.values(g).every(Number.isFinite)))) throw Error("Invalid calibration");
       if (p.zones && (!Array.isArray(p.zones) || p.zones.some((z) => !Array.isArray(z.pts) || z.pts.length < 3 || z.pts.some((p2) => ![p2.x, p2.y].every(Number.isFinite))))) throw Error("Invalid polygon");
@@ -7021,7 +8716,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           save();
         }
       });
-      workshop({ c, $: $2, canvas, floor, plan, esc, store, guest, notice, replace: (p, l) => {
+      workshop({ c, $: $2, canvas, floor, plan, esc, store, guest, notice: (msg) => notice(t(msg)), t, replace: (p, l) => {
         plan = check(p);
         start2 = end = 0;
         floor = l;
@@ -7030,6 +8725,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         tools.mode = tools.first = null;
         save();
       } });
+      floor17({ $: $2, floor, canvas, plan, esc, notice, store, guest, download: download2, replace: (p) => {
+        plan = check(p);
+        tools.first = tools.mode = null;
+        save();
+      }, route: () => floorPath(plan, start2, end, avoidStairs) });
       canvas.hidden = !!sceneMode;
       canvas.style.display = sceneMode ? "none" : "block";
       $2("modelPanel").hidden = !sceneMode;
@@ -7109,7 +8809,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         draw();
       };
       repaint = draw;
-      const xy = (n) => [n.x * 800, n.y * 460];
+      const xy2 = (n) => [n.x * 800, n.y * 460];
       function draw() {
         if (sceneMode) {
           const spread = levelView($2("level3d"), plan, floor, path, reduced, t);
@@ -7135,8 +8835,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           ctx.strokeStyle = "#e1e6ff";
           ctx.lineWidth = 6;
           ctx.beginPath();
-          ctx.moveTo(...xy(wall.a));
-          ctx.lineTo(...xy(wall.b));
+          ctx.moveTo(...xy2(wall.a));
+          ctx.lineTo(...xy2(wall.b));
           ctx.stroke();
         }
         ctx.fillStyle = "#6f9eab";
@@ -7144,8 +8844,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         design.paint(ctx);
         for (let [a, b] of plan.links) if (tools.layers.links !== false && nodes[a].floor === floor && nodes[b].floor === floor) {
           ctx.beginPath();
-          ctx.moveTo(...xy(nodes[a]));
-          ctx.lineTo(...xy(nodes[b]));
+          ctx.moveTo(...xy2(nodes[a]));
+          ctx.lineTo(...xy2(nodes[b]));
           ctx.strokeStyle = !permittedLink(plan, nodes[a], nodes[b]) ? "#ff4343" : path.includes(a) && path.includes(b) && Math.abs(path.indexOf(a) - path.indexOf(b)) === 1 ? "#49ffbb" : "#808da8";
           ctx.lineWidth = Math.max(2, Math.min(32, +plan.corridorWidth || 8));
           ctx.stroke();
@@ -7154,7 +8854,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         ctx.textAlign = "center";
         nodes.forEach((n, i) => {
           if (n.floor !== floor || tools.layers.symbols === false) return;
-          let [x, y] = xy(n);
+          let [x, y] = xy2(n);
           ctx.fillStyle = path.includes(i) ? "#6affca" : n.kind === "Room" ? "#f7ca72" : "#97cfff";
           ctx.save();
           ctx.translate(x, y);
@@ -7164,11 +8864,12 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
             if (/^#[a-f0-9]{6}$/i.test(n.tint)) ctx.fillStyle = n.tint;
           }
           const w = +n.w || 24, h = +n.h || 24;
-          ctx.fillRect(-w / 2, -h / 2, w, h);
+          roomShape17(ctx, n, w, h);
           ctx.restore();
           ctx.fillStyle = "white";
           ctx.fillText(n.label, Math.min(720, Math.max(80, x)), y > 50 ? y - 18 : y + 36, 155);
         });
+        drawFurniture17(ctx, plan, floor);
         if (!bg && !nodes.some((n) => n.floor === floor)) {
           ctx.fillStyle = "#b9d9df";
           ctx.fillText(t("No plan recorded for this level"), 400, 225);
@@ -7186,8 +8887,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         draw();
         $2("walkthrough").innerHTML = path.length ? path.map((i) => '<button data-level="' + nodes[i].floor + '">L' + nodes[i].floor + " · " + esc(nodes[i].label) + "</button>").join(" → ") : "No connection recorded.";
         if (path.length) {
-          const m = indoorMeasure(plan, path);
-          $2("walkthrough").append(document.createTextNode(m == null ? " · Set grid widths and level heights for distance." : " · ~" + m.toFixed(1) + " m including vertical rise"));
+          const m2 = indoorMeasure(plan, path);
+          $2("walkthrough").append(document.createTextNode(m2 == null ? " · Set grid widths and level heights for distance." : " · ~" + m2.toFixed(1) + " m including vertical rise"));
         }
         $2("walkthrough").onclick = (e) => {
           if (e.target.dataset.level) {
@@ -7215,7 +8916,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
             stop = playToken;
           }
           const pos = Math.min(1, (now - since) / 1100);
-          const [x, y] = xy(a), [u, v] = xy(b);
+          const [x, y] = xy2(a), [u, v] = xy2(b);
           const pen = $2("floorMap").getContext("2d");
           repaint();
           pen.beginPath();
@@ -7321,7 +9022,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           if (Math.abs(prior.x - pt2.x) < 0.02) pt2.x = prior.x;
           if (Math.abs(prior.y - pt2.y) < 0.035) pt2.y = prior.y;
           for (const [a, b] of plan.links) if (nodes[a].floor === floor && nodes[b].floor === floor) {
-            const [x, y] = xy(nodes[a]), [u, v] = xy(nodes[b]), [q, r] = xy(pt2);
+            const [x, y] = xy2(nodes[a]), [u, v] = xy2(nodes[b]), [q, r] = xy2(pt2);
             const k = ((q - x) * (u - x) + (r - y) * (v - y)) / ((u - x) ** 2 + (v - y) ** 2);
             if (k > 0 && k < 1 && Math.hypot(x + k * (u - x) - q, y + k * (v - y) - r) < 10) {
               pt2 = { x: (x + k * (u - x)) / 800, y: (y + k * (v - y)) / 460 };
@@ -7341,7 +9042,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           return;
         }
         if (drag >= 0) {
-          canvas.setPointerCapture(e.pointerId);
+          if (e.isTrusted) canvas.setPointerCapture(e.pointerId);
           return;
         }
         let label = $2("room").value.trim() || autoLabel(floor, $2("nodeType").value);
@@ -7503,7 +9204,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       s.dismiss?.();
       hub.classList.toggle("library", tab === "home");
       cleanupNow();
-      hub.innerHTML = '<div class="hubTop">' + (tab === "home" ? "<small>SIET &nbsp; / &nbsp; V16</small>" : btn("back", "‹ " + L("Tools", "ಸಾಧನ", "साधन"))) + btn("close", "×", "dismiss") + "</div><h2>" + (tab === "home" ? L("Campus tools", "ಪರಿಸರ ಸಾಧನಗಳು", "परिसर साधन") : title(tab)) + '</h2><div id="content"></div><output role="status" id="toolStatus"></output>';
+      hub.innerHTML = '<div class="hubTop">' + (tab === "home" ? "<small>SIET &nbsp; / &nbsp; V17</small>" : btn("back", "‹ " + L("Tools", "ಸಾಧನ", "साधन"))) + btn("close", "×", "dismiss") + "</div><h2>" + (tab === "home" ? L("Campus tools", "ಪರಿಸರ ಸಾಧನಗಳು", "परिसर साधन") : title(tab)) + '</h2><div id="content"></div><output role="status" id="toolStatus"></output>';
       if (!hub.open) hub.showModal();
       hub.scrollTop = 0;
       hub.setAttribute("aria-label", hub.querySelector("h2").textContent);
@@ -7906,7 +9607,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           return;
         }
         const render = () => {
-          let left = length(path) * Number($2("#slider").value) / 100, step = path[0], speed = Math.min(15, Math.max(1, +$2("#pace").value || 4.7)), m = 0;
+          let left = length(path) * Number($2("#slider").value) / 100, step = path[0], speed = Math.min(15, Math.max(1, +$2("#pace").value || 4.7)), m2 = 0;
           for (let [a2, b2] of edges([path])) {
             let n = dist(a2, b2);
             if (left <= n) {
@@ -7917,9 +9618,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
             step = b2;
           }
           let drive = l ? length(l.drive) : 0;
-          m = (length(path) - drive) * 0.06 / speed + drive / (mode === "cycle" ? 150 : 210);
+          m2 = (length(path) - drive) * 0.06 / speed + drive / (mode === "cycle" ? 150 : 210);
           schematic($2("#scheme"), [path], step);
-          out.textContent = Math.round(length(path)) + " m · " + m.toFixed(1) + " min · " + $2("#slider").value + "%" + (l?.walk.length ? " · includes parking and walk" : "");
+          out.textContent = Math.round(length(path)) + " m · " + m2.toFixed(1) + " min · " + $2("#slider").value + "%" + (l?.walk.length ? " · includes parking and walk" : "");
         };
         $2("#slider").oninput = render;
         render();
@@ -7945,9 +9646,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       update();
     };
     pages.drive = (c) => {
-      let pin = user.pin, xy = pin?.xy, pt2 = freshPoint();
-      c.innerHTML = btn("go:4", "Campus parking") + btn("parkHere", "Save my GPS position") + btn("gpsOn", "Enable GPS") + (pin ? diagram + note("Parked · " + new Date(pin.date).toLocaleString() + " · ±" + pin.accuracy + " m" + (pt2 ? " · " + Math.round(dist(xy, pt2)) + " m straight line" : "")) + btn("findCar", "Show pin on map") + btn("eraseCar", "Remove pin") : "") + note("The yellow pin is stored on this device until removed. Check parking permissions.");
-      if (pin) schematic($2("#scheme"), [], xy);
+      let pin = user.pin, xy2 = pin?.xy, pt2 = freshPoint();
+      c.innerHTML = btn("go:4", "Campus parking") + btn("parkHere", "Save my GPS position") + btn("gpsOn", "Enable GPS") + (pin ? diagram + note("Parked · " + new Date(pin.date).toLocaleString() + " · ±" + pin.accuracy + " m" + (pt2 ? " · " + Math.round(dist(xy2, pt2)) + " m straight line" : "")) + btn("findCar", "Show pin on map") + btn("eraseCar", "Remove pin") : "") + note("The yellow pin is stored on this device until removed. Check parking permissions.");
+      if (pin) schematic($2("#scheme"), [], xy2);
     };
     actions.parkHere = () => {
       if (!freshPoint()) throw Error("A recent campus GPS reading within ±25 m is needed.");
@@ -8044,8 +9745,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       open("safety");
     };
     actions.sos = () => {
-      let xy = freshPoint();
-      return shareText("I need help at SIET." + (xy ? " My approximate location (±" + Math.round(s.accuracy) + " m) https://maps.google.com/?q=" + gps(xy).join(",") : " GPS unavailable."));
+      let xy2 = freshPoint();
+      return shareText("I need help at SIET." + (xy2 ? " My approximate location (±" + Math.round(s.accuracy) + " m) https://maps.google.com/?q=" + gps(xy2).join(",") : " GPS unavailable."));
     };
     actions.hazard = async () => {
       let text = $2("#issueBody").value.trim();
@@ -8193,11 +9894,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       if (window.DeviceOrientationEvent?.requestPermission) await DeviceOrientationEvent.requestPermission();
       await camera(false);
       let heading, timer;
-      const on = (e) => {
+      const on2 = (e) => {
         if (Number.isFinite(e.webkitCompassHeading)) heading = e.webkitCompassHeading;
         else if (e.absolute && Number.isFinite(e.alpha)) heading = 360 - e.alpha;
       };
-      for (let k of ["deviceorientationabsolute", "deviceorientation"]) addEventListener(k, on);
+      for (let k of ["deviceorientationabsolute", "deviceorientation"]) addEventListener(k, on2);
       const update = () => {
         let pos = freshPoint(), label = $2("#direction");
         if (!label) return;
@@ -8215,7 +9916,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       cleanup = () => {
         stop();
         clearInterval(timer);
-        for (let k of ["deviceorientationabsolute", "deviceorientation"]) removeEventListener(k, on);
+        for (let k of ["deviceorientationabsolute", "deviceorientation"]) removeEventListener(k, on2);
       };
     };
     let connection;
@@ -8321,9 +10022,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         reset();
         return "drive";
       }
-      const end = leg.drive.at(-1), gap = dist(p, end);
-      if (gap < 6 && accuracy <= 8 && clearLine(p, end, data)) return "walk";
-      if (gap <= Math.min(24, accuracy + 12) && clearLine(p, end, data)) closeAt = time;
+      const end = leg.drive.at(-1), gap2 = dist(p, end);
+      if (gap2 < 6 && accuracy <= 8 && clearLine(p, end, data)) return "walk";
+      if (gap2 <= Math.min(24, accuracy + 12) && clearLine(p, end, data)) closeAt = time;
       const walk = snap(p, edges([leg.walk])), drive = snap(p, edges([leg.drive]));
       const onFoot = walk.point && walk.d <= Math.min(12, accuracy + 4) && clearLine(p, walk.point, data);
       if (!onFoot || drive.d <= Math.max(10, accuracy) || drive.d - walk.d < 7 || speed > 3.5) {
@@ -8546,9 +10247,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         return (p === s.dest ? 100 : s.matches.has(p) ? 50 : 0) + (p.appearance?.priority2D ?? 0);
       }
       document.querySelector("#north").style.transform = "rotate(" + angle + "rad)";
-      let m = [1, 5, 10, 20, 50, 100, 200].filter((x) => x * z < 110).pop() || 1;
-      document.querySelector("#scale").textContent = m + " m";
-      document.querySelector("#scale").style.width = m * z + "px";
+      let m2 = [1, 5, 10, 20, 50, 100, 200].filter((x) => x * z < 110).pop() || 1;
+      document.querySelector("#scale").textContent = m2 + " m";
+      document.querySelector("#scale").style.width = m2 * z + "px";
     }
     function fly(x, y, k) {
       let id = ++anim, t = performance.now(), a = cx, b = cy, l = scale;
@@ -8574,7 +10275,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     let pointers = /* @__PURE__ */ new Map(), moved = false;
     canvas.onpointerdown = (e) => {
       anim++;
-      canvas.setPointerCapture(e.pointerId);
+      if (e.isTrusted) canvas.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, [e.clientX, e.clientY]);
       moved = pointers.size > 1;
     };
@@ -8659,6 +10360,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
   async function start() {
     extendLanguage();
     const $2 = (x) => document.querySelector(x), main = $2("main"), q = $2("#query"), data = pack?.data || await (await fetch("/api/data")).json();
+    if (pack?.edition && !Object.keys(pack.photos).length) for (const p of data.places) p.photos = [];
     const places = data.places.filter((p) => !p.restricted && !["boundary", "road"].includes(p.kind)), net = edges(data.lines);
     const post = (kind, body, base = "") => fetch(base + "/api/" + kind, { method: "POST", redirect: "error", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const esc = (x) => String(x).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -8701,11 +10403,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       let file = "-" + String(n).padStart(2, "0") + ".jpg";
       return pack?.photos[file] || "/photos/" + file;
     };
-    function switchWorld(on) {
+    function switchWorld(on2) {
       s.reveal?.();
       let pose = view3 ? twin.pose() : overview.pose();
       closeTour();
-      view3 = !!on && !!twin;
+      view3 = !!on2 && !!twin;
       $2("#viewport").hidden = !view3;
       $2("#plan").hidden = view3;
       document.body.classList.toggle("virtual", view3);
@@ -8722,6 +10424,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     let scenePending = false;
     function loadScene() {
       if (twin || scenePending) return;
+      if (s.lite17) {
+        $2("#view").hidden = true;
+        $2("#view").textContent = "2D";
+        return;
+      }
       scenePending = true;
       function mount() {
         try {
@@ -8816,13 +10523,13 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       slider.max = Math.ceil(n * 10) / 10;
       let lastMeter = -1;
       function update() {
-        let m = Math.min(n, +slider.value), u = Math.min(m, Math.max(0, n - 1.8));
-        if (lastMeter !== Math.floor(m * 2) || m === n || !playing) {
-          steps(m, true);
-          lastMeter = Math.floor(m * 2);
+        let m2 = Math.min(n, +slider.value), u = Math.min(m2, Math.max(0, n - 1.8));
+        if (lastMeter !== Math.floor(m2 * 2) || m2 === n || !playing) {
+          steps(m2, true);
+          lastMeter = Math.floor(m2 * 2);
         }
         twin.follow(along(s.path, u), along(s.path, Math.min(n, u + 3)));
-        el.querySelector("output").textContent = Math.round(m) + " / " + Math.round(n) + " m";
+        el.querySelector("output").textContent = Math.round(m2) + " / " + Math.round(n) + " m";
       }
       function frame2() {
         if (!playing || !el.isConnected) return;
@@ -9235,11 +10942,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
       choose(custom);
     }
-    function openRoute(a, b, m = "walk") {
+    function openRoute(a, b, m2 = "walk") {
       if (!a || !b) return;
       stopTracking();
       from = String(a.id);
-      mode = m;
+      mode = m2;
       choose(b);
       fitRoute();
     }
@@ -9250,6 +10957,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       return route.b.gate?.status === "surveyed" ? "Near entrance" : "Near estimated entrance";
     }
     function plan() {
+      s.remember17?.(from, s.dest, mode);
       statusReached = false;
       stop();
       setExit(matchExit(), chosenExit);
@@ -9260,6 +10968,12 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       let start2 = origin();
       if (exitStart?.id === s.dest.id) start2 = null;
       route = start2 ? journey(data, start2, s.dest, strict, mode, parked) : { b: approach(s.dest, net), paths: [] };
+      if (s.preference17 && from !== "gps" && mode === "walk" && route.paths.length) {
+        const fn = s.preference17;
+        s.preference17 = null;
+        const suggested = fn(start2, s.dest, strict);
+        if (suggested?.length) route.paths = [suggested, ...route.paths.filter((p) => JSON.stringify(p) !== JSON.stringify(suggested))].slice(0, 2);
+      }
       if (index >= route.paths.length) index = 0;
       leg = route.legs?.[index] || null;
       s.drive = leg?.drive || null;
@@ -9450,6 +11164,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       if (from !== "gps") setStatus("GPS required for live progress");
     }
     function finishTrip(manual = false) {
+      s.forget17?.();
+      s.return17?.(s.dest);
       s.arrived16?.(s.dest);
       if (active && from === "gps") {
         monitor.visit(s.dest);
@@ -9540,7 +11256,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       let instructions = turns(s.path);
       if (leg) {
         const split = length(leg.drive), first = length(leg.first);
-        instructions = [...first ? [...turns(leg.first).slice(0, -1), [first, "Start driving"]] : [], ...turns(leg.drive).slice(0, -1).map(([m, l]) => [first + m, l]), ...leg.walk.length ? [[first + split, "Park and walk"], ...turns(leg.walk).map(([m, l]) => [m + first + split, l])] : [[first + split, "Road stop"]]];
+        instructions = [...first ? [...turns(leg.first).slice(0, -1), [first, "Start driving"]] : [], ...turns(leg.drive).slice(0, -1).map(([m2, l]) => [first + m2, l]), ...leg.walk.length ? [[first + split, "Park and walk"], ...turns(leg.walk).map(([m2, l]) => [m2 + first + split, l])] : [[first + split, "Road stop"]]];
       }
       let rem = length(s.path) - done, up = instructions.filter(([n]) => n >= done - 1e-6), msg = ([n, l]) => t(l === "Road stop" ? route.b.gate?.status === "surveyed" ? "Entrance" : "Estimated approach" : l) + " · " + measure(Math.max(0, n - done));
       if (s.landmarks) {
@@ -9610,6 +11326,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     function showHelp(code) {
       problem = code;
       s.problem16 = code;
+      s.issue17?.(code);
       s.signal16?.(code);
       const panel = $2("#gpsHelp");
       panel.hidden = !code || !!(s.dest && exitStart && ["road", "weak"].includes(code));
@@ -9650,6 +11367,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }
     function stopTracking() {
       s.cancel16?.();
+      s.cancel17?.();
       clearWatch();
       forgetPosition();
       showHelp("");
@@ -9736,8 +11454,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         lastFix = timestamp;
         $2("#recenter").hidden = false;
         s.sample16?.(p, accuracy, timestamp);
-        const m = from === "gps" && !parked ? mode : "walk";
-        const reachable = canStartHere(data, p, accuracy, m, strict);
+        s.sample17?.(p, accuracy, timestamp);
+        const m2 = from === "gps" && !parked ? mode : "walk";
+        const reachable = canStartHere(data, p, accuracy, m2, strict);
         if (focusNext || first && !active && (!s.dest || accuracy > 25 || !reachable)) {
           focusNext = false;
           closeTour();
@@ -9766,7 +11485,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
             return;
           }
         }
-        if (!reachable) return lost("Too far from road · position shown", "road", true);
+        if (!reachable) {
+          if (active && from === "gps") recover = true;
+          return lost("Too far from road · position shown", "road", true);
+        }
         const leavingExit = !!exitStart;
         setExit(null);
         s.loc = p;
@@ -9842,12 +11564,21 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         steps();
       }
       try {
+        s.request17 = () => {
+          try {
+            provider.getCurrentPosition?.((result) => {
+              if (session === serial && s.adapt17 && result.timestamp > lastFix) fix(result);
+            }, () => {
+            }, { enableHighAccuracy: true, maximumAge: 0, timeout: 8e3 });
+          } catch {
+          }
+        };
         const handle = provider.watchPosition(fix, (e) => {
           if (session !== serial) return;
           if (e.code === 1) return blocked("denied");
           if (e.code === 3) return lost("GPS timed out", "timeout");
           lost("GPS unavailable", "unavailable");
-        }, { enableHighAccuracy: !s.eco, maximumAge: s.eco ? 5e3 : 2e3, timeout: 2e4 });
+        }, { enableHighAccuracy: !s.eco, maximumAge: s.eco ? 5e3 : s.adapt17 ? 0 : 2e3, timeout: 2e4 });
         if (session === serial) watch = handle;
         else provider.clearWatch(handle);
       } catch (e) {
@@ -9983,6 +11714,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
     });
     function clearRoute() {
+      s.forget17?.();
       q.value = "";
       category = "";
       list();
@@ -10078,7 +11810,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       map,
       choose,
       photoURL,
-      view: (on) => switchWorld(on),
+      view: (on2) => switchWorld(on2),
       state: () => ({ from, mode, strict, active, watch, lastFix, origin: origin(), kn, hi, leg, route, index, view3, progress }),
       language: (lang) => {
         hi = lang === "hi";
@@ -10099,9 +11831,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       },
       manual: openRoute,
       t,
-      liveRoute: (b, m) => {
+      liveRoute: (b, m2) => {
         from = "gps";
-        mode = m;
+        mode = m2;
         choose(b);
         if (watch == null) track();
       },
@@ -10179,6 +11911,18 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
   }
   start().catch((e) => {
     console.error(e);
+    if (pack && !pack.lite) {
+      try {
+        const u = new URL(location.href);
+        if (!u.searchParams.has("lite") && Date.now() - Number(sessionStorage.getItem("atlas.failure17")) > 6e4) {
+          sessionStorage.setItem("atlas.failure17", String(Date.now()));
+          u.searchParams.set("lite", "1");
+          location.replace(u.href);
+          return;
+        }
+      } catch {
+      }
+    }
     document.getElementById("splash13").hidden = true;
     document.getElementById("status").textContent = "Unable to open campus · Reload to retry / ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ";
   });

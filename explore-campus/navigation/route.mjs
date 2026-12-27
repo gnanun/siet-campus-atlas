@@ -63,7 +63,7 @@ export function clearLine(a,b,data){
  if(data.walls?.some(e=>intersection([a,b],e)))return false
  return !data.places.some(q=>['building','fountain'].includes(q.kind)&&(inside(a,q.pts)||inside(b,q.pts)||edges([[...q.pts,q.pts[0]]]).some(e=>intersection([a,b],e))))
 }
-export function routes(data,from,to,strict=false,mode='walk'){
+export function routes(data,from,to,strict=false,mode='walk',weight=dist){
  const all=available(data,mode,strict)
  const a=approach(from,all),b=approach(to,all),empty={a,b,paths:[]}
  if(from.restricted||to.restricted)return empty
@@ -108,7 +108,7 @@ export function routes(data,from,to,strict=false,mode='walk'){
  todo.delete(k)
  for(let j of graph.get(k)){
  if(block?.includes(k)&&block.includes(j))continue
- let c=low+dist(points.get(j),points.get(k))
+ let c=low+weight(points.get(j),points.get(k))
  if(c<(cost.get(j)??Infinity)){cost.set(j,c);prev.set(j,k);todo.add(j)}
  }
  }

@@ -73,20 +73,27 @@ export function portal({api,open}){
   base.hash='';base.searchParams.delete('view')
   mark('home',false,base.href);mark('map',true,original)
  }else if(!history.state?.atlas)mark('home')
+ s.lite17=!!api.pack?.lite||new URLSearchParams(location.search).has('lite')
  change(!(deep||resume||history.state?.atlas==='map'))
  const splash=$('splash13')
- let timer,tick,seen=false
- try{seen=sessionStorage.getItem('intro16')==='seen'}catch{}
+ let timer,tick,seen=false,seconds=10
+ try{
+  const settings=JSON.parse(localStorage.getItem('atlas.welcome17')||'{}')
+  if([0,3,5,10,15,20].includes(settings.seconds))seconds=settings.seconds
+  splash.dataset.skin=settings.skin||'lagoon'
+ }catch{}
+ splash.style.setProperty('--wait17',seconds+'s')
+ try{seen=sessionStorage.getItem('intro17')==='seen'}catch{}
  const finish=()=>{
   clearTimeout(timer);clearInterval(tick);splash.hidden=true;home.inert=false
-  try{sessionStorage.setItem('intro16','seen')}catch{}
+  try{sessionStorage.setItem('intro17','seen')}catch{}
  }
- if(deep||resume||seen)finish()
+ if(deep||resume||seen||!seconds)finish()
  else{
   home.inert=true
   const start=performance.now()
-  const draw=()=>{$('wait16').textContent='Opening campus in '+Math.max(1,10-Math.floor((performance.now()-start)/1000))+' s'}
-  draw();tick=setInterval(draw,250);timer=setTimeout(finish,10000)
+  const draw=()=>{$('wait16').textContent='Opening campus in '+Math.max(1,seconds-Math.floor((performance.now()-start)/1000))+' s'}
+  draw();tick=setInterval(draw,250);timer=setTimeout(finish,seconds*1000)
   $('skipWelcome').onclick=finish
   $('skipWelcome').focus({preventScroll:true})
  }

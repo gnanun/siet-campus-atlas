@@ -32,7 +32,7 @@ export function auditDraft(plan){
  do{count=seen.size;for(const [a,b] of open)if(seen.has(a)||seen.has(b)){seen.add(a);seen.add(b)}}while(count!==seen.size)
  return {'Unreachable from entrances':nodes.length-seen.size,'Blocked links':links.length-open.length,'Room overlaps (bounding boxes)':overlaps,'Rooms without a linked door':nodes.filter((n,i)=>n.kind==='Room'&&!links.some(pair=>pair.includes(i)&&pair.some(j=>nodes[j].kind==='Door'))).length}
 }
-export function workshop({c,$,canvas,floor,plan,esc,store,guest,notice,replace}){
+export function workshop({c,$,canvas,floor,plan,esc,store,guest,notice,t=x=>x,replace}){
  const {nodes,links}=plan
  const levels=[...new Set(nodes.map(n=>n.floor))].sort((a,b)=>a-b)
  const key=store()+'.versions16'
@@ -54,7 +54,7 @@ export function workshop({c,$,canvas,floor,plan,esc,store,guest,notice,replace})
  }
  box.querySelectorAll('[data-level16]').forEach(btn=>btn.onclick=()=>update(()=>{},+btn.dataset.level16))
  box.querySelectorAll('[data-version16]').forEach(btn=>btn.onclick=()=>{
-  if(confirm('Restore this snapshot over your current draft?'))update(p=>{for(const k of Object.keys(p))delete p[k];Object.assign(p,versions[+btn.dataset.version16].plan)})
+  if(confirm(t('Restore this snapshot over your current draft?')))update(p=>{for(const k of Object.keys(p))delete p[k];Object.assign(p,versions[+btn.dataset.version16].plan)})
  })
  if(!guest)$('version16').onclick=()=>{
   try{localStorage.setItem(key,JSON.stringify([{at:Date.now(),plan},...versions].slice(0,8)));update(()=>{})}catch{notice('Snapshot unavailable. Export your plan.')}
