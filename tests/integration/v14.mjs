@@ -1,3 +1,4 @@
+import sharp from 'sharp'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync,readdirSync,existsSync} from 'node:fs'
@@ -8,6 +9,9 @@ import release from '../../config/release.json' with {type:'json'}
 const read=p=>readFileSync(p,'utf8')
 const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex')
 const current=hash('index.html')
+assert.equal((await sharp('site-dist/campus-preview.jpg').metadata()).width,1200)
+assert.equal(hash('html/SIET-V14.html'),'5a754829158d83e20030fe6e278d046f7a9d3609ca3102ba5208ac484ce57e92')
+assert.equal(JSON.parse(read('node_modules/maplibre-gl/package.json')).version,'5.24.2')
 assert.equal(hash('html/SIET-V'+release.version+'.html'),current)
 assert.equal(hash('site-dist/index.html'),current)
 assert.equal(hash('html/SIET-V13.html'),'b6553cf1be58827e42d78a725194314af180f366ae31ac8a8f471bba6a3d5ba2')
@@ -33,12 +37,13 @@ for (const name of readdirSync('institutions',{recursive:true}).filter(n=>n.ends
  for(const folder of ['floors','departments','classrooms','labs','offices','entrances','navigation','photos','models'])
   assert(existsSync('institutions/'+name.replace(/building.json$/,folder)),name+' missing '+folder)
 }
-assert.equal((read('frontend/dashboard/index.html').match(/{{version}}/g)||[]).length,2)
+assert.equal(((read('frontend/dashboard/index.html')+read('frontend/dashboard/footer.html')).match(/{{version}}/g)||[]).length,2)
 const payload=JSON.parse(html.split('window.ATLAS=')[1].split(';\n')[0])
 assert.deepEqual(payload.data,JSON.parse(read(release.outdoor)))
 for(const [name,data] of Object.entries(payload.photos)){
- assert.equal(readFileSync(staticFile('/photos/'+name)).toString('base64'),data.split(',')[1])
+ const original=sharp(staticFile('/photos/'+name))
+ assert.equal((await original.resize({width:580,withoutEnlargement:true}).webp({quality:72,effort:4}).toBuffer()).toString('base64'),data.split(',')[1])
 }
 for(const name of ['/app.mjs','/style.css','/shridevi.png','/emblem.png','/streets.js','/admin.mjs'])assert(existsSync(staticFile(name)))
 for(const path of ['/backend/server.mjs','/schema.sql','/photos/../backend/ops.mjs','/database/schema.sql','/store/atlas.db'])assert.equal(staticFile(path),undefined)
-console.log('PASS V14 archive, standalone, site, dashboard, records, logo, photo integration and server boundaries')
+console.log('PASS V15 and V14 archive, standalone, site, dashboard, records, logo, photo integration and server boundaries')

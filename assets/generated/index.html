@@ -5,11 +5,26 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="/192.png" type="image/png">
 <meta name="theme-color" content="#e7f6f5">
-<title>SIET · Campus Atlas V14 · Campus navigation</title>
+<title>SIET · Campus Atlas V15 · Campus navigation</title>
+<meta name="description" content="Explore Shridevi Institute of Engineering and Technology in Tumakuru. Find campus buildings, preview walks and plan routes in 2D or 3D.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SIET Campus Atlas · Shridevi, Tumakuru">
+<meta property="og:description" content="Find Engineering, the hospital and 26 other campus destinations with an interactive 2D and 3D map.">
+<meta property="og:url" content="https://gnanun.github.io/siet-campus-atlas/">
+<meta property="og:image" content="https://gnanun.github.io/siet-campus-atlas/campus-preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Aerial view of the Shridevi campus in Tumakuru">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SIET Campus Atlas · Shridevi, Tumakuru">
+<meta name="twitter:description" content="Search 28 destinations and plan your trip around the Shridevi campus.">
+<meta name="twitter:image" content="https://gnanun.github.io/siet-campus-atlas/campus-preview.jpg">
 <link rel="manifest" href="/app.webmanifest">
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-theme="light"><section id="splash13" role="status">
+<body data-theme="light"><noscript><style>body>:not(noscript){display:none!important}body{overflow:auto!important}</style>
+<div style="max-width:34rem;margin:12vh auto;padding:28px;background:white;color:#123644;border-radius:20px"><h1>SIET Campus Atlas</h1><p>Enable JavaScript and reload this page to use campus search, maps and directions.</p><p>Shridevi Institute of Engineering &amp; Technology<br>Sira Road, NH-4, Tumakuru 572106, Karnataka</p><a style="color:#00675f" href="https://www.shrideviengineering.org/">Visit SIET</a></div></noscript>
+<section id="splash13" role="status">
  <svg viewBox="0 0 700 220" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
  <path d="M4 197H696 M60 196V77H260V45H440V77H640V197 M260 197V45M440 197V45M242 45H458L350 8Z M300 197V138H400V197 M322 197V138M378 197V138M48 77H260M440 77H652"/>
  <defs><pattern id="win13" width="38" height="41" patternUnits="userSpaceOnUse"><rect x="7" y="9" width="23" height="20" rx="2" fill="currentColor" opacity=".22"/></pattern></defs>
@@ -24,9 +39,66 @@
   </section>
   <div class="directoryRow"><h2>Campus directory</h2><span>Building guides</span></div>
   <div id="schools"></div>
-  <div class="homeEnd">Shridevi Group of Institutions &nbsp; · &nbsp; Campus Atlas V14</div>
+  <div id="siteFooter" role="contentinfo">
+ <div class="footGrid">
+  <section class="footBrand">
+   <div><img src="/emblem.png" alt=""><strong>Shridevi Institute of<br>Engineering &amp; Technology</strong></div>
+   <address>Sira Road, NH-4, Tumakuru 572106<br>Karnataka, India</address>
+   <a href="tel:+919686687361">+91 96866 87361</a>
+   <a href="mailto:admissions@shrideviengineering.org">admissions@shrideviengineering.org</a>
+  </section>
+  <section>
+   <h3>Engineering</h3>
+   <a href="https://www.shrideviengineering.org/" target="_blank" rel="noopener noreferrer">SIET website ↗︎</a>
+   <a href="https://shrideviengineering.org/our-library/" target="_blank" rel="noopener noreferrer">Central library ↗︎</a>
+   <button id="findEngineering">Find Engineering on the map →</button>
+  </section>
+  <section>
+   <h3>Institutions</h3>
+   <a href="https://www.shridevipolytechnic.org/" target="_blank" rel="noopener noreferrer">Polytechnic ↗︎</a>
+   <a href="https://shridevimedical.org/" target="_blank" rel="noopener noreferrer">Medical College ↗︎</a>
+   <a href="https://hospital.shridevimedical.org/" target="_blank" rel="noopener noreferrer">Hospital ↗︎</a>
+  </section>
+  <section>
+   <h3>Health sciences</h3>
+   <a href="https://shridevinursing.org/" target="_blank" rel="noopener noreferrer">Nursing ↗︎</a>
+   <a href="https://www.shridevipharmacy.org/" target="_blank" rel="noopener noreferrer">Pharmacy ↗︎</a>
+   <a href="https://www.shridevialliedhealth.org/" target="_blank" rel="noopener noreferrer">Allied Health Sciences ↗︎</a>
+  </section>
+ </div>
+ <div class="footLegal"><span>© 2026 Shridevi Group of Institutions · Campus Atlas V15</span>
+  <button data-policy="privacy">Privacy policy</button><button data-policy="cookies">Cookies &amp; storage</button><button data-policy="access">Accessibility</button></div>
+</div>
+
  </div>
 </section>
+
+<dialog id="guideSoon" class="homeDialog" aria-labelledby="guideTitle">
+ <form method="dialog"><button aria-label="Close">×</button></form>
+ <div class="guideArt"><img src="/emblem.png" alt=""><span>Building guides</span></div>
+ <h2 id="guideTitle"></h2>
+ <p id="guideText"></p>
+ <button id="guideMap">Explore campus →</button><button id="guideBack">Back to dashboard</button>
+</dialog>
+<dialog id="policies" class="homeDialog" aria-labelledby="policyTitle">
+ <form method="dialog"><button aria-label="Close">×</button></form>
+ <h2 id="policyTitle"></h2>
+ <section data-notice="privacy" hidden>
+  <p>Campus Atlas uses your location with browser permission to place you on the map and calculate directions on your device. Choose a manual start to navigate without GPS. Tap GPS again to stop an active watch.</p>
+  <p>Saved trips, preferences and personal tools can store information in this browser. Exported files and shared links can reveal places or coordinates. Check them before sharing.</p>
+  <p>The public guide runs on GitHub Pages. Hosting providers receive normal request information, including your IP address. Opening external maps, weather, college links or other online services connects you to those providers.</p>
+  <p>Sending a report to a configured server shares its contents with that server. In the server edition, sign-in, visit counts, shared reports and opt-in live sharing also use the operator’s server. Anyone with a live link can view the shared position while it is active.</p>
+ </section>
+ <section data-notice="cookies" hidden>
+  <p>The visitor guide uses browser storage for settings, saved places, profiles and the last screen. An offline cache can keep the map and photos available after your first visit.</p>
+  <p>The staff server uses session cookies for sign-in. External sites have their own policies. The static guide does not set advertising cookies.</p>
+  <p>To remove local data, export anything you want to keep, then open your browser’s site settings and clear this site’s data. This resets preferences and removes offline copies. You can also revoke location access there.</p>
+ </section>
+ <section data-notice="access" hidden>
+  <p>Use Tab and Enter to operate controls, Escape to close dialogs and / to search the map. Under More, open Settings for larger text, contrast and reduced motion. Use From and To for keyboard-based directions.</p>
+  <p>Entrance locations are estimates. Wheelchair routes have not been surveyed for steps, kerbs or slopes. Confirm an accessible entrance with campus staff before travelling.</p>
+ </section>
+</dialog>
 
 <canvas id="plan" tabindex="0" aria-label="Campus map"></canvas>
 <section id="viewport" hidden>
@@ -38,9 +110,9 @@
  <button id="homeButton" aria-label="Campus dashboard" title="Campus dashboard"><img class="monogram" src="/emblem.png" alt=""><span>Shridevi<small>Campus Atlas</small></span></button>
  <label class="pick startPoint"><span data-t>From</span><select id="from"></select></label>
  <div class="pick endPoint"><label for="to" data-t>To</label><select id="to"></select><button id="findPlace" title="Search places" aria-label="Search places" aria-controls="directory" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button></div>
- <label class="pick travel"><span>Mode</span><select id="mode"></select></label>
- <div class="pick camera"><span>View</span><button id="view" title="Switch to 2D" aria-label="Switch to 2D">3D</button><span id="flatOnly" hidden>2D</span></div>
- <button id="others" aria-controls="otherMenu" aria-expanded="false">More <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+ <label class="pick travel"><span data-t>Mode</span><select id="mode"></select></label>
+ <div class="pick camera"><span data-t>View</span><button id="view" title="Switch to 2D" aria-label="Switch to 2D">3D</button><span id="flatOnly" hidden>2D</span></div>
+ <button id="others" aria-controls="otherMenu" aria-expanded="false"><span data-t>More</span> <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
 </header>
 <section id="otherMenu" aria-label="More options" hidden>
  <button id="tools" aria-label="Campus tools">Tools</button>
@@ -56,7 +128,7 @@
 </section>
 <aside id="campusPanel" aria-label="Trip">
  <div id="tripHead"><div id="status" role="status">Loading campus…</div><button id="sheetToggle" aria-controls="tripContent" aria-expanded="true" hidden>Minimise</button><button id="endRoute" aria-label="Clear destination" title="Clear destination" hidden>×</button></div>
- <div id="tripContent"><section id="gpsHelp" hidden aria-label="GPS"><p id="gpsDetail" aria-live="polite"></p><button id="retryGPS" data-t>Retry GPS</button></section>
+ <div id="tripContent"><section id="gpsHelp" hidden aria-label="GPS"><button id="pickStart" class="primary" data-t>Choose a starting point</button><p id="gpsDetail" aria-live="polite"></p><button id="helpGPS" data-t>GPS help</button><button id="retryGPS" data-t>Retry GPS</button></section>
  <main></main></div>
 </aside>
 <nav aria-label="Map controls">
@@ -72,6 +144,9 @@
 <button data-action="left" aria-label="Turn left">↶</button> <button data-action="right" aria-label="Turn right">↷</button> <button data-action="higher" aria-label="Raise camera">↑</button> <button data-action="lower" aria-label="Lower camera">↓</button> <button data-action="reset" aria-label="Reset camera">⌂</button><p></p></dialog>
 <dialog id="viewer"><form method="dialog"><button aria-label="Close">×</button></form><img alt="Campus"><p></p></dialog>
 <section id="depart" hidden role="status"><button></button><button aria-label="Close">×</button></section><dialog id="hub"></dialog><div id="weatherFx" hidden></div><button id="revision" hidden></button>
+
+<dialog id="startChoice" aria-labelledby="startTitle"><form method="dialog"><button aria-label="Close">×</button></form><h2 id="startTitle" data-t>Choose a starting point</h2><p data-t>Preview a route without GPS.</p><label><span data-t>From</span><select id="manualFrom"></select></label></dialog>
+<dialog id="helpDialog" aria-label="GPS help"><form method="dialog"><button aria-label="Close">×</button></form><h2 data-t>GPS help</h2><p id="gpsAdvice"></p></dialog>
 
 <script src="/scene.js"></script>
 <script type="module" src="app.mjs"></script>

@@ -6,6 +6,7 @@ The highest numbered base file matches [index.html](../index.html). Older versio
 
 | Edition | Standalone page |
 | --- | --- |
+| V15 | [SIET-V15.html](SIET-V15.html) |
 | V14 | [SIET-V14.html](SIET-V14.html) |
 | V13 | [SIET-V13.html](SIET-V13.html) |
 | V12 | [SIET-V12.html](SIET-V12.html) |

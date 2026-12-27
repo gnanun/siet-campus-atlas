@@ -34,7 +34,10 @@ write('backend/generated/google.mjs',await code('backend/auth/google.js',{minify
 const gl='node_modules/maplibre-gl/'
 for(const ext of ['js','css'])emit('streets.'+ext,readFileSync(gl+'dist/maplibre-gl.'+ext))
 write('licenses/MapLibre.txt',readFileSync(gl+'LICENSE.txt'))
-const layout=read(release.dashboard).replace('<!-- campus -->',()=>read(release.campus)).replaceAll('{{version}}',String(release.version))
+const layout=read(release.dashboard)
+ .replace('<!-- footer -->',()=>read('frontend/dashboard/footer.html'))
+ .replace('<!-- dialogs -->',()=>read('frontend/dashboard/dialogs.html'))
+ .replace('<!-- campus -->',()=>read(release.campus)).replaceAll('{{version}}',String(release.version))
 emit('index.html',layout)
-emit('style.css',read('explore-campus/styles.css')+'\n'+read('frontend/styles/dashboard.css'))
+emit('style.css',read('explore-campus/styles.css')+'\n'+read('frontend/styles/dashboard.css')+'\n'+read('explore-campus/components/preview.css'))
 console.log('Verified',buildings.length,'building records,',publicPlaces.length,'destinations and campus geometry. Compiled V'+release.version)

@@ -1,4 +1,119 @@
 (() => {
+  // explore-campus/components/preview.mjs
+  function manualDeck(main, t, access) {
+    const get = (q) => main.querySelector(q);
+    const make = (tag, cls, text) => {
+      const node = document.createElement(tag);
+      node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const tabs = make("div", "deckTabs");
+    const put = (card, ...nodes) => {
+      for (const n of nodes) if (n) card.append(n);
+    };
+    const deck = make("div", "previewDeck");
+    const summary = get(".routeSummary"), tracking = get(".tracking");
+    const meta = make("section", "placeCard");
+    const options = make("section", "choiceCard");
+    const turn = make("section", "turnCard");
+    const actions = make("section", "actionCard");
+    const details = get("details:not(#issue)"), issue = get("#issue");
+    const select = get("#gate")?.parentElement;
+    const gallery = get(".gallery");
+    const routes2 = [...main.querySelectorAll("[data-path]")];
+    const controls = get(".journeyControls");
+    const steps = get("#steps");
+    const warn = get(".warn");
+    const facts = make("div", "placeFacts");
+    for (const n of [...main.childNodes]) {
+      if ([summary, tracking, steps, details, issue, select, controls, gallery, ...routes2].includes(n) || n.id === "use" || n.id === "morePlace") continue;
+      facts.append(n);
+    }
+    const sub = summary.querySelector("small");
+    if (sub) {
+      const parts = sub.textContent.split(" · ");
+      if (parts.length > 2) {
+        facts.prepend(make("p", "", parts.slice(2).join(" · ")));
+        sub.textContent = parts.slice(0, 2).join(" · ");
+      }
+    }
+    if (warn) {
+      const note = make("small", "estimateNote" + (access ? " important" : ""), access || t("Estimated approach") + " · " + t("Confirm access on site"));
+      meta.append(note);
+    }
+    meta.prepend(summary);
+    if (tracking) meta.append(tracking);
+    put(options, select, ...routes2);
+    const key2 = controls.querySelector("small");
+    if (key2) options.append(key2);
+    if (routes2.length > 1) routes2[1].title = key2?.textContent || "";
+    put(turn, steps);
+    put(actions, ...[...controls.children], get("#use"), get("#morePlace"), details, issue);
+    details.querySelector("summary").after(facts);
+    if (gallery.childElementCount) details.append(gallery);
+    for (const item of [details, issue]) {
+      item.addEventListener("toggle", () => {
+        if (item.open) {
+          for (const other of [details, issue]) if (other !== item) other.open = false;
+          item.scrollTop = 0;
+        }
+      });
+      item.onkeydown = (e) => {
+        if (e.key === "Escape") {
+          item.open = false;
+          item.querySelector("summary").focus();
+        }
+      };
+    }
+    deck.append(meta, options, turn, actions);
+    const sections = [["route", "Route"], ["choices", "Options"], ["turns", "Turns"], ["actions", "Actions"]];
+    const show = (k) => {
+      deck.dataset.section = k;
+      for (const button of tabs.children) button.setAttribute("aria-pressed", String(button.dataset.section === k));
+    };
+    for (const [k, label] of sections) {
+      const b = make("button", "", t(label));
+      b.dataset.section = k;
+      b.onclick = () => show(k);
+      if (k === "turns" && !steps || k === "choices" && !options.childElementCount) b.hidden = true;
+      tabs.append(b);
+    }
+    show("route");
+    main.replaceChildren(tabs, deck);
+  }
+  function turnPages(host, items, t) {
+    const group = document.createElement("div");
+    group.className = "turnPages";
+    const bar = document.createElement("div");
+    const title = document.createElement("span");
+    title.textContent = t("Upcoming turns");
+    bar.append(title);
+    const body = document.createElement("ol");
+    let start2 = 0;
+    function page(at) {
+      start2 = at;
+      body.start = at + 1;
+      body.innerHTML = items.slice(at, at + 3).map((line) => "<li>" + line + "</li>").join("");
+      back.disabled = !at;
+      next.disabled = at + 3 >= items.length;
+      count.textContent = 1 + Math.floor(at / 3) + " / " + Math.ceil(items.length / 3);
+    }
+    const control = (step, label, icon) => {
+      const b = document.createElement("button");
+      b.setAttribute("aria-label", t(label));
+      b.textContent = icon;
+      b.onclick = () => page(start2 + step);
+      return b;
+    };
+    const count = document.createElement("small");
+    const back = control(-3, "Previous turns", "‹"), next = control(3, "Next turns", "›");
+    if (items.length > 3) bar.append(back, count, next);
+    group.append(bar, body);
+    host.append(group);
+    page(0);
+  }
+
   // explore-campus/navigation/route.mjs
   var perimeterOf = (d) => d.places.find((p) => p.kind === "boundary").pts;
   var dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -15,7 +130,7 @@
   var center = (p) => p.pts.reduce(([x, y], [a, b]) => [x + a / p.pts.length, y + b / p.pts.length], [0, 0]);
   var norm = (s) => s.toLowerCase().replace(/[\s.\-_]/g, "");
   function search(list, q) {
-    return list.filter((p) => !p.restricted && !["road", "boundary"].includes(p.kind) && q.trim().split(/\s+/).every((w) => norm([p.name, p.kn, p.hindi || "", p.alias, p.kind, p.description, ...(p.gates || []).map((g) => g.label)].join(" ")).includes(norm(w)))).sort((a, b) => Number(norm(b.name).startsWith(norm(q))) - Number(norm(a.name).startsWith(norm(q))) || a.name.localeCompare(b.name));
+    return list.filter((p) => !p.restricted && !["road", "boundary"].includes(p.kind) && q.trim().split(/\s+/).every((w) => norm([p.name, p.kn, p.hindi || "", p.alias, p.id === 8 ? "central library ಗ್ರಂಥಾಲಯ पुस्तकालय" : "", p.kind, p.description, ...(p.gates || []).map((g) => g.label)].join(" ")).includes(norm(w)))).sort((a, b) => Number(norm(b.name).startsWith(norm(q))) - Number(norm(a.name).startsWith(norm(q))) || a.name.localeCompare(b.name));
   }
   function project(p, a, b) {
     const t = Math.min(1, Math.max(0, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / (dist(a, b) ** 2 || 1)));
@@ -1141,6 +1256,24 @@
 
   // frontend/i18n/translate.mjs
   var interfaceRows = `
+More|ಇನ್ನಷ್ಟು|और
+Minimise|ಕುಗ್ಗಿಸಿ|छोटा करें
+Route details|ಮಾರ್ಗದ ವಿವರಗಳು|मार्ग का विवरण
+Choose a starting point|ಆರಂಭದ ಸ್ಥಳ ಆರಿಸಿ|शुरुआती स्थान चुनें
+Preview a route without GPS.|ಜಿಪಿಎಸ್ ಇಲ್ಲದೆ ಮಾರ್ಗ ನೋಡಿ.|जीपीएस के बिना मार्ग देखें।
+GPS help|ಜಿಪಿಎಸ್ ನೆರವು|जीपीएस सहायता
+Route|ಮಾರ್ಗ|मार्ग
+Options|ಆಯ್ಕೆಗಳು|विकल्प
+Turns|ತಿರುವುಗಳು|मोड़
+Actions|ಕ್ರಿಯೆಗಳು|विकल्प
+Mode|ಪ್ರಯಾಣ|साधन
+View|ನೋಟ|दृश्य
+Previous turns|ಹಿಂದಿನ ತಿರುವುಗಳು|पिछले मोड़
+Next turns|ಮುಂದಿನ ತಿರುವುಗಳು|अगले मोड़
+Confirm access on site|ಪ್ರವೇಶವನ್ನು ಸ್ಥಳದಲ್ಲಿ ಪರಿಶೀಲಿಸಿ|प्रवेश की पुष्टि मौके पर करें
+Central library · Engineering entrance only|ಕೇಂದ್ರ ಗ್ರಂಥಾಲಯ · ಎಂಜಿನಿಯರಿಂಗ್ ಕಟ್ಟಡದವರೆಗೆ ಮಾತ್ರ|केंद्रीय पुस्तकालय · इंजीनियरिंग भवन तक
+The library room and floor are unverified.|ಗ್ರಂಥಾಲಯದ ಕೊಠಡಿ ಮತ್ತು ಮಹಡಿ ಪರಿಶೀಲಿಸಿಲ್ಲ.|पुस्तकालय का कमरा और मंज़िल सत्यापित नहीं हैं।
+Library website|ಗ್ರಂಥಾಲಯದ ಜಾಲತಾಣ|पुस्तकालय की वेबसाइट
 Browser storage blocked. Changes last until reload.|ಸಂಗ್ರಹ ನಿಷ್ಕ್ರಿಯ. ಮರುಲೋಡ್ ತನಕ ಮಾತ್ರ ಆಯ್ಕೆಗಳು ಉಳಿಯುತ್ತವೆ.|संग्रह बंद है। बदलाव दोबारा खोलने तक रहेंगे।
 This copy runs locally. Connect to the full campus server to share updates with other visitors.|ಇದು ಸ್ಥಳೀಯ ಪ್ರತಿ. ಹಂಚಲು ಕ್ಯಾಂಪಸ್ ಸರ್ವರ್‌ಗೆ ಸಂಪರ್ಕಿಸಿ.|यह स्थानीय प्रति है। साझा करने के लिए परिसर सर्वर से जुड़ें।
 Open the server edition to use this tool.|ಈ ಸೌಲಭ್ಯಕ್ಕೆ ಸರ್ವರ್ ಆವೃತ್ತಿ ತೆರೆಯಿರಿ.|इस सुविधा के लिए सर्वर संस्करण खोलें।
@@ -1857,7 +1990,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     const home = $("campusHome");
     $("heroPhoto").src = photoURL(14);
     $("schools").innerHTML = campusGroups.map(
-      ([title, hint, , path], i) => '<article class="school" data-school="' + i + '" aria-disabled="true"><i><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="' + path + '"/></svg></i><div><b>' + title + "</b><small>" + hint + '</small></div><span class="soon">Coming soon</span></article>'
+      ([title, hint, , path], i) => '<button class="school" type="button" data-school="' + i + '" aria-haspopup="dialog" aria-controls="guideSoon"><i><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="' + path + '"/></svg></i><span><b>' + title + "</b><small>" + hint + '</small></span><span class="soon">Coming soon</span></button>'
     ).join("");
     const pop = toolbar(api, open);
     const controls = document.querySelectorAll("body > header,body > aside,body > footer,body > nav,#plan,#viewport,#otherMenu,#directory");
@@ -1879,14 +2012,66 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       } catch {
       }
     }
-    s.reveal = () => {
-      pop();
-      if (!home.hidden) change(false);
+    const mark = (surface, add = false, url = location.href) => {
+      try {
+        history[add ? "pushState" : "replaceState"]({ ...history.state, atlas: surface }, "", url);
+      } catch {
+      }
     };
-    $("homeButton").onclick = () => change(true);
-    $("exploreCampus").onclick = () => change(false);
+    function enter() {
+      if (!home.hidden) {
+        mark("map", true, "#campus");
+        change(false);
+      } else pop();
+    }
+    s.reveal = enter;
+    $("homeButton").onclick = () => {
+      if (history.state?.atlas === "map") history.back();
+      else {
+        mark("home");
+        change(true);
+      }
+    };
+    $("exploreCampus").onclick = enter;
+    $("findEngineering").onclick = () => {
+      enter();
+      api.choose(api.places.find((p) => p.id === 8));
+    };
+    const guide = $("guideSoon");
+    $("schools").onclick = (e) => {
+      const card = e.target.closest("[data-school]");
+      if (!card) return;
+      const [title, hint] = campusGroups[Number(card.dataset.school)];
+      $("guideTitle").textContent = title + " · Coming soon";
+      $("guideText").textContent = hint + ". This guide is in preparation. You can already find outdoor routes on the campus map.";
+      guide.showModal();
+    };
+    $("guideMap").onclick = () => {
+      guide.close();
+      enter();
+    };
+    $("guideBack").onclick = () => guide.close();
+    const policies = $("policies");
+    for (const trigger of document.querySelectorAll("[data-policy]")) trigger.onclick = () => {
+      $("policyTitle").textContent = trigger.textContent;
+      for (const part of policies.querySelectorAll("[data-notice]")) part.hidden = part.dataset.notice !== trigger.dataset.policy;
+      policies.showModal();
+      policies.scrollTop = 0;
+    };
+    for (const dialog of [guide, policies]) dialog.addEventListener("click", (e) => {
+      if (e.target !== dialog) return;
+      const r = dialog.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
+    });
+    addEventListener("popstate", (e) => {
+      for (const d of document.querySelectorAll("dialog[open]")) d.close();
+      change(e.state?.atlas !== "map" && !location.hash);
+    });
     addEventListener("hashchange", () => {
-      if (location.hash) change(false);
+      if (location.hash) {
+        mark("map");
+        change(false);
+      }
     });
     let resume = false;
     try {
@@ -1894,7 +2079,14 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     } catch {
     }
     const deep = location.hash.length > 1 || new URLSearchParams(location.search).get("view") === "map";
-    change(!(deep || resume));
+    if ((deep || resume) && history.state?.atlas !== "map") {
+      const original = location.href, base = new URL(original);
+      base.hash = "";
+      base.searchParams.delete("view");
+      mark("home", false, base.href);
+      mark("map", true, original);
+    } else if (!history.state?.atlas) mark("home");
+    change(!(deep || resume || history.state?.atlas === "map"));
     const finish = () => {
       $("splash13").hidden = true;
     };
@@ -5868,6 +6060,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     const c = canvas.getContext("2d"), all = edges(d.lines);
     let w, h, z, ox, oy, angle = 0, tilt = 1, cx = 410, cy = 250, scale = 1, labels = [], hits = [], anim = 0;
     const small = () => innerWidth < 760;
+    let firstFrame = true;
     function project2([x, y], height = 0) {
       x -= cx;
       y -= cy;
@@ -5910,6 +6103,15 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       c.setTransform(ratio, 0, 0, ratio, 0, 0);
       ox = w / 2;
       oy = h / 2;
+      if (firstFrame) {
+        firstFrame = false;
+        if (small() && h > w * 1.15) {
+          angle = Math.PI / 2;
+          cx = 435;
+          cy = 220;
+          scale = Math.min((w - 34) / 430, (h - 45) / 770) / Math.max(0.2, Math.min((w - 64) / 840, (h - 60) / 500));
+        }
+      }
       z = Math.max(0.2, Math.min((w - 64) / 840, (h - 60) / 500)) * scale;
       labels = [];
       hits = [];
@@ -6019,15 +6221,15 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         labels.push([px - 15, py, 30, null]);
       }
       if (!s.hidden.has("labels")) {
-        c.font = "600 " + (s.large ? 16 : 12) + "px system-ui";
+        c.font = "600 " + (s.large ? 16 : small() ? 13 : 12) + "px system-ui";
         c.textBaseline = "middle";
         for (let p of [...visible].filter((p2) => !p2.restricted && !["boundary", "road"].includes(p2.kind)).sort((a, b) => priority(b) - priority(a))) {
           let [x, y] = project2(center(p)), name = s.name(p), width = c.measureText(name).width + 18, left = x - width / 2;
-          if (p.kind === "gate" && s.hidden.has("entrances") || left < 4 || y < 12 || x + width / 2 > w - 8 || y > h - 12 || labels.some(([a, b, l]) => Math.abs(b - y) < 27 && a < left + width + 4 && a + l + 4 > left)) continue;
+          if (p.kind === "gate" && s.hidden.has("entrances") || small() && left + width > w - 62 && y < 360 || left < 4 || y < 16 || x + width / 2 > w - 8 || y > h - 12 || labels.some(([a, b, l]) => Math.abs(b - y) < (small() ? 34 : 27) && a < left + width + 4 && a + l + 4 > left)) continue;
           labels.push([left, y, width, p]);
           c.fillStyle = s.dest === p ? "#0264dc" : s.matches.has(p) ? "#915100" : "#09202de8";
           c.beginPath();
-          c.roundRect(left, y - 11, width, 23, 7);
+          c.roundRect(left, y - (small() ? 15 : 11), width, small() ? 30 : 23, 8);
           c.fill();
           c.fillStyle = "white";
           c.fillText(name, left + 9, y + 1);
@@ -6065,10 +6267,13 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
       frame();
     }
-    function fit(pts) {
+    function fit(pts, routeView = false) {
+      draw();
       angle = 0;
       let xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), a = Math.min(...xs), b = Math.max(...xs), u = Math.min(...ys), v = Math.max(...ys);
-      fly((a + b) / 2, (u + v) / 2, Math.max(0.45, Math.min(15, (w - (small() ? 75 : 130)) / (b - a + 31) * scale / z, h * 0.78 / (v - u + 31) * scale / z)));
+      const margin = small() && routeView ? 64 : 0;
+      const k = Math.max(0.3, Math.min(15, (w - margin - (small() ? 48 : 130)) / (b - a + 31) * scale / z, h * 0.78 / (v - u + 31) * scale / z));
+      fly((a + b) / 2 + margin * scale / (2 * k * z), (u + v) / 2, k);
     }
     let pointers = /* @__PURE__ */ new Map(), moved = false;
     canvas.onpointerdown = (e) => {
@@ -6101,7 +6306,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         const u = (x - ox) / z, v = (y - oy) / z / tilt;
         return s.dropPin([cx + u * Math.cos(angle) + v * Math.sin(angle), cy - u * Math.sin(angle) + v * Math.cos(angle)]);
       }
-      let p = labels.find(([a, b, l]) => x >= a && x <= a + l && Math.abs(y - b) < 13)?.[3] || [...hits].reverse().find(([pts]) => inside([x, y], pts))?.[1];
+      let p = labels.find(([a, b, l]) => x >= a && x <= a + l && Math.abs(y - b) < (small() ? 18 : 13))?.[3] || [...hits].reverse().find(([pts]) => inside([x, y], pts))?.[1];
       if (p) select(p);
     };
     canvas.onwheel = (e) => {
@@ -6365,7 +6570,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     function expandTrip(expanded) {
       $("#tripContent").hidden = !expanded;
       $("#sheetToggle").setAttribute("aria-expanded", String(expanded));
-      $("#sheetToggle").textContent = expanded ? "Minimise" : "Route details";
+      $("#sheetToggle").textContent = t(expanded ? "Minimise" : "Route details");
       document.body.classList.toggle("compactTrip", !expanded);
       $("#tripContent").scrollTop = 0;
     }
@@ -6440,10 +6645,12 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       map.draw();
     }
     function refreshPlaces() {
+      const library = /library|ಗ್ರಂಥಾಲಯ|पुस्तकालय/i.test(q.value);
       let hits = [.../* @__PURE__ */ new Set([...tools?.suite.lookup(q.value) || [], ...search(places, q.value)])];
       let found = (hits.length ? hits : closeNames(places, q.value)).filter((x) => !category || x.kind === category);
       s.matches = new Set(q.value ? found : []);
-      $("#hits").innerHTML = '<select id="category" aria-label="' + t("Category") + '">' + options(["", "gate", "building", "sports", "park", "parking", "fountain"].map((k) => [k, t(k || "All places")]), category) + "</select><h3>" + t("Places") + " · " + found.length + '</h3><p class="warn">' + t("Route includes estimates. Confirm access on site.") + "</p>" + found.map((p) => '<button class="item" data-id="' + p.id + '">' + esc(name(p)) + "<small>" + esc(t(p.kind)) + "</small></button>").join("") + (found.length ? "" : t("No results"));
+      $("#hits").innerHTML = '<select id="category" aria-label="' + t("Category") + '">' + options(["", "gate", "building", "sports", "park", "parking", "fountain"].map((k) => [k, t(k || "All places")]), category) + "</select><h3>" + t("Places") + " · " + found.length + '</h3><p class="warn">' + t("Route includes estimates. Confirm access on site.") + "</p>" + found.map((p) => '<button class="item" data-id="' + p.id + '">' + esc(name(p)) + (library && p.id === 8 ? "<small>" + t("Central library · Engineering entrance only") + "</small>" : "") + "<small>" + esc(t(p.kind)) + "</small></button>").join("") + (found.length ? "" : t("No results"));
+      if (library && found.some((p) => p.id === 8)) $("#hits").insertAdjacentHTML("beforeend", '<p class="libraryNote">' + t("The library room and floor are unverified.") + ' <a target="_blank" rel="noopener noreferrer" href="https://shrideviengineering.org/our-library/">' + t("Library website") + " ↗</a></p>");
       $("#category").onchange = (e) => {
         category = e.target.value;
         refreshPlaces();
@@ -6670,8 +6877,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       plan();
       map.fit([...p.pts, route.b.point]);
       $("#tripContent").scrollTop = 0;
-      if (from !== "gps") setStatus("Manual preview");
-      else if ((s.loc || exitStart) && s.path) fitRoute();
+      if (from !== "gps") {
+        setStatus("Manual preview");
+        if (s.path) fitRoute();
+      } else if ((s.loc || exitStart) && s.path) fitRoute();
       if (from === "gps" && watch == null && (status === "Select a destination" || p.id === -1)) track();
     }
     function place(id) {
@@ -6852,6 +7061,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         track(true);
       });
       if ($("#preview")) btn("preview", tour);
+      if (manual && s.path) manualDeck(main, t, mode === "chair" ? t(phase) : leg ? t(phase) + (leg.walk.length ? " · " + t("Park and walk") + " " + measure(length(leg.walk)) : "") : null);
       if (exitStart && s.path) steps();
       if ($("#go")) {
         btn("go", () => {
@@ -6998,7 +7208,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         const original = msg;
         msg = (item) => original(item) + esc(tools.landmark(along(s.path, item[0])));
       }
-      $("#steps").innerHTML = '<progress max="1" value="' + done / length(s.path) + '"></progress><b>' + measure(rem) + " · " + duration(minutes(s.path, index, done)) + (exitStart ? "" : " · " + t("Arrival") + " " + new Date(Date.now() + minutes(s.path, index, done) * 6e4).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) + "</b><p>" + t("Upcoming turns") + "<br>" + up.map(msg).join("<br>") + "</p>";
+      $("#steps").innerHTML = '<progress max="1" value="' + done / length(s.path) + '"></progress><b>' + measure(rem) + " · " + duration(minutes(s.path, index, done)) + (exitStart ? "" : " · " + t("Arrival") + " " + new Date(Date.now() + minutes(s.path, index, done) * 6e4).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) + "</b>";
+      if (from !== "gps" && $("#steps").closest(".previewDeck")) turnPages($("#steps"), up.map(msg), t);
+      else $("#steps").insertAdjacentHTML("beforeend", "<p>" + t("Upcoming turns") + "<br>" + up.map(msg).join("<br>") + "</p>");
       if (active && !preview) {
         tools?.next.step(done, up[0]);
         monitor.update(rem, length(s.path), minutes(s.path, index, done), !s.paused && from === "gps");
@@ -7033,6 +7245,26 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     let lastFix = 0, serial = 0, problem = "", focusNext = false;
     const localFile = ["file:", "content:", "blob:", "data:"].includes(location.protocol);
     const android = /Android/i.test(navigator.userAgent), windows = /Windows/i.test(navigator.userAgent);
+    btn("pickStart", () => {
+      const field2 = $("#manualFrom");
+      field2.innerHTML = $("#from").innerHTML;
+      field2.querySelector("[value=gps]")?.remove();
+      field2.insertAdjacentHTML("afterbegin", '<option value="" selected disabled>' + t("Choose a starting point") + "</option>");
+      field2.value = "";
+      $("#startChoice").showModal();
+    });
+    $("#manualFrom").onchange = (e) => {
+      const value = e.target.value;
+      if (!value) return;
+      $("#startChoice").close();
+      $("#from").value = value;
+      $("#from").dispatchEvent(new Event("change", { bubbles: true }));
+      expandTrip(true);
+    };
+    btn("helpGPS", () => {
+      $("#gpsAdvice").textContent = $("#gpsDetail").textContent;
+      $("#helpDialog").showModal();
+    });
     function showHelp(code) {
       problem = code;
       const panel = $("#gpsHelp");
@@ -7059,6 +7291,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         text.unshift(acc + (code === "weak" ? msg("Approximate location. Navigation needs accuracy of 25 m or better. Try outdoors.", "ಅಂದಾಜು ಸ್ಥಳ. ಮಾರ್ಗದರ್ಶನಕ್ಕೆ 25 ಮೀ ಅಥವಾ ಉತ್ತಮ ನಿಖರತೆ ಬೇಕು. ಹೊರಗೆ ಪ್ರಯತ್ನಿಸಿ.") : msg("Your location is visible. Move to a mapped path or choose a nearby starting place.", "ನಿಮ್ಮ ಸ್ಥಳ ಕಾಣುತ್ತಿದೆ. ನಕ್ಷೆಯಲ್ಲಿರುವ ದಾರಿಗೆ ಹೋಗಿ ಅಥವಾ ಹತ್ತಿರದ ಪ್ರಾರಂಭ ಸ್ಥಳ ಆರಿಸಿ.")));
       }
       if (code === "outside") text.push(msg("Your device reports a point outside the campus boundary. Check precise location and try outdoors.", "ನಿಮ್ಮ ಸಾಧನವು ಆವರಣದ ಹೊರಗಿನ ಸ್ಥಳ ತೋರಿಸುತ್ತಿದೆ. ನಿಖರ ಸ್ಥಳ ಪರಿಶೀಲಿಸಿ."));
+      $("#pickStart").hidden = active || !!exitStart;
       $("#gpsDetail").textContent = text.join("\n");
       $("#retryGPS").hidden = code === "road";
     }
@@ -7366,6 +7599,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       refreshLanguage(writing);
     });
     function refreshLanguage(writing) {
+      $("#sheetToggle").textContent = t($("#tripContent").hidden ? "Route details" : "Minimise");
       document.querySelectorAll("[data-label]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.label)));
       $("#hint").textContent = t("Drag to orbit · Scroll to zoom");
       $("#foot").textContent = t(twin?.ground ? "Aerial" : "Walk");
@@ -7383,7 +7617,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       showHelp(problem);
       if (s.dest) render();
       else list();
-      if (writing) $("#issue").open = true;
+      if (writing) {
+        $(".deckTabs [data-section=actions]")?.click();
+        $("#issue").open = true;
+      }
+      ;
       remember();
       map.draw();
     }
@@ -7415,6 +7653,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       expandTrip(true);
       const issue = $("#issue");
       if (issue) {
+        $(".deckTabs [data-section=actions]")?.click();
         issue.open = true;
         issue.scrollIntoView({ block: "start" });
       }

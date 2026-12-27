@@ -6,10 +6,25 @@
 <link rel="icon" href="/192.png" type="image/png">
 <meta name="theme-color" content="#e7f6f5">
 <title>SIET · Campus Atlas V{{version}} · Campus navigation</title>
+<meta name="description" content="Explore Shridevi Institute of Engineering and Technology in Tumakuru. Find campus buildings, preview walks and plan routes in 2D or 3D.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SIET Campus Atlas · Shridevi, Tumakuru">
+<meta property="og:description" content="Find Engineering, the hospital and 26 other campus destinations with an interactive 2D and 3D map.">
+<meta property="og:url" content="https://gnanun.github.io/siet-campus-atlas/">
+<meta property="og:image" content="https://gnanun.github.io/siet-campus-atlas/campus-preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Aerial view of the Shridevi campus in Tumakuru">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SIET Campus Atlas · Shridevi, Tumakuru">
+<meta name="twitter:description" content="Search 28 destinations and plan your trip around the Shridevi campus.">
+<meta name="twitter:image" content="https://gnanun.github.io/siet-campus-atlas/campus-preview.jpg">
 <link rel="manifest" href="/app.webmanifest">
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-theme="light"><section id="splash13" role="status">
+<body data-theme="light"><noscript><style>body>:not(noscript){display:none!important}body{overflow:auto!important}</style>
+<div style="max-width:34rem;margin:12vh auto;padding:28px;background:white;color:#123644;border-radius:20px"><h1>SIET Campus Atlas</h1><p>Enable JavaScript and reload this page to use campus search, maps and directions.</p><p>Shridevi Institute of Engineering &amp; Technology<br>Sira Road, NH-4, Tumakuru 572106, Karnataka</p><a style="color:#00675f" href="https://www.shrideviengineering.org/">Visit SIET</a></div></noscript>
+<section id="splash13" role="status">
  <svg viewBox="0 0 700 220" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
  <path d="M4 197H696 M60 196V77H260V45H440V77H640V197 M260 197V45M440 197V45M242 45H458L350 8Z M300 197V138H400V197 M322 197V138M378 197V138M48 77H260M440 77H652"/>
  <defs><pattern id="win13" width="38" height="41" patternUnits="userSpaceOnUse"><rect x="7" y="9" width="23" height="20" rx="2" fill="currentColor" opacity=".22"/></pattern></defs>
@@ -24,10 +39,11 @@
   </section>
   <div class="directoryRow"><h2>Campus directory</h2><span>Building guides</span></div>
   <div id="schools"></div>
-  <div class="homeEnd">Shridevi Group of Institutions &nbsp; · &nbsp; Campus Atlas V{{version}}</div>
+  <!-- footer -->
  </div>
 </section>
 
+<!-- dialogs -->
 <!-- campus -->
 <script src="/scene.js"></script>
 <script type="module" src="app.mjs"></script>

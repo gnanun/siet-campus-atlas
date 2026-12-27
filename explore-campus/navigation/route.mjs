@@ -10,7 +10,7 @@ export function inside([x,y],pts){
 export const center=p=>p.pts.reduce(([x,y],[a,b])=>[x+a/p.pts.length,y+b/p.pts.length],[0,0])
 const norm=s=>s.toLowerCase().replace(/[\s.\-_]/g,'')
 export function search(list,q){
- return list.filter(p=>!p.restricted&&!["road","boundary"].includes(p.kind)&&q.trim().split(/\s+/).every(w=>norm([p.name,p.kn,p.hindi||"",p.alias,p.kind,p.description,...(p.gates||[]).map(g=>g.label)].join(' ')).includes(norm(w))))
+ return list.filter(p=>!p.restricted&&!["road","boundary"].includes(p.kind)&&q.trim().split(/\s+/).every(w=>norm([p.name,p.kn,p.hindi||"",p.alias,p.id===8?"central library ಗ್ರಂಥಾಲಯ पुस्तकालय":"",p.kind,p.description,...(p.gates||[]).map(g=>g.label)].join(' ')).includes(norm(w))))
  .sort((a,b)=>Number(norm(b.name).startsWith(norm(q)))-Number(norm(a.name).startsWith(norm(q)))||a.name.localeCompare(b.name))
 }
 export function project(p,a,b){

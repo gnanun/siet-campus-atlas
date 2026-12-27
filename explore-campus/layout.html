@@ -8,9 +8,9 @@
  <button id="homeButton" aria-label="Campus dashboard" title="Campus dashboard"><img class="monogram" src="/emblem.png" alt=""><span>Shridevi<small>Campus Atlas</small></span></button>
  <label class="pick startPoint"><span data-t>From</span><select id="from"></select></label>
  <div class="pick endPoint"><label for="to" data-t>To</label><select id="to"></select><button id="findPlace" title="Search places" aria-label="Search places" aria-controls="directory" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button></div>
- <label class="pick travel"><span>Mode</span><select id="mode"></select></label>
- <div class="pick camera"><span>View</span><button id="view" title="Switch to 2D" aria-label="Switch to 2D">3D</button><span id="flatOnly" hidden>2D</span></div>
- <button id="others" aria-controls="otherMenu" aria-expanded="false">More <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+ <label class="pick travel"><span data-t>Mode</span><select id="mode"></select></label>
+ <div class="pick camera"><span data-t>View</span><button id="view" title="Switch to 2D" aria-label="Switch to 2D">3D</button><span id="flatOnly" hidden>2D</span></div>
+ <button id="others" aria-controls="otherMenu" aria-expanded="false"><span data-t>More</span> <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
 </header>
 <section id="otherMenu" aria-label="More options" hidden>
  <button id="tools" aria-label="Campus tools">Tools</button>
@@ -26,7 +26,7 @@
 </section>
 <aside id="campusPanel" aria-label="Trip">
  <div id="tripHead"><div id="status" role="status">Loading campus…</div><button id="sheetToggle" aria-controls="tripContent" aria-expanded="true" hidden>Minimise</button><button id="endRoute" aria-label="Clear destination" title="Clear destination" hidden>×</button></div>
- <div id="tripContent"><section id="gpsHelp" hidden aria-label="GPS"><p id="gpsDetail" aria-live="polite"></p><button id="retryGPS" data-t>Retry GPS</button></section>
+ <div id="tripContent"><section id="gpsHelp" hidden aria-label="GPS"><button id="pickStart" class="primary" data-t>Choose a starting point</button><p id="gpsDetail" aria-live="polite"></p><button id="helpGPS" data-t>GPS help</button><button id="retryGPS" data-t>Retry GPS</button></section>
  <main></main></div>
 </aside>
 <nav aria-label="Map controls">
@@ -42,3 +42,6 @@
 <button data-action="left" aria-label="Turn left">↶</button> <button data-action="right" aria-label="Turn right">↷</button> <button data-action="higher" aria-label="Raise camera">↑</button> <button data-action="lower" aria-label="Lower camera">↓</button> <button data-action="reset" aria-label="Reset camera">⌂</button><p></p></dialog>
 <dialog id="viewer"><form method="dialog"><button aria-label="Close">×</button></form><img alt="Campus"><p></p></dialog>
 <section id="depart" hidden role="status"><button></button><button aria-label="Close">×</button></section><dialog id="hub"></dialog><div id="weatherFx" hidden></div><button id="revision" hidden></button>
+
+<dialog id="startChoice" aria-labelledby="startTitle"><form method="dialog"><button aria-label="Close">×</button></form><h2 id="startTitle" data-t>Choose a starting point</h2><p data-t>Preview a route without GPS.</p><label><span data-t>From</span><select id="manualFrom"></select></label></dialog>
+<dialog id="helpDialog" aria-label="GPS help"><form method="dialog"><button aria-label="Close">×</button></form><h2 data-t>GPS help</h2><p id="gpsAdvice"></p></dialog>

@@ -2,6 +2,24 @@ import {dict} from './strings.mjs'
 import {hindi} from './locale.mjs'
 
 const interfaceRows=`
+More|ಇನ್ನಷ್ಟು|और
+Minimise|ಕುಗ್ಗಿಸಿ|छोटा करें
+Route details|ಮಾರ್ಗದ ವಿವರಗಳು|मार्ग का विवरण
+Choose a starting point|ಆರಂಭದ ಸ್ಥಳ ಆರಿಸಿ|शुरुआती स्थान चुनें
+Preview a route without GPS.|ಜಿಪಿಎಸ್ ಇಲ್ಲದೆ ಮಾರ್ಗ ನೋಡಿ.|जीपीएस के बिना मार्ग देखें।
+GPS help|ಜಿಪಿಎಸ್ ನೆರವು|जीपीएस सहायता
+Route|ಮಾರ್ಗ|मार्ग
+Options|ಆಯ್ಕೆಗಳು|विकल्प
+Turns|ತಿರುವುಗಳು|मोड़
+Actions|ಕ್ರಿಯೆಗಳು|विकल्प
+Mode|ಪ್ರಯಾಣ|साधन
+View|ನೋಟ|दृश्य
+Previous turns|ಹಿಂದಿನ ತಿರುವುಗಳು|पिछले मोड़
+Next turns|ಮುಂದಿನ ತಿರುವುಗಳು|अगले मोड़
+Confirm access on site|ಪ್ರವೇಶವನ್ನು ಸ್ಥಳದಲ್ಲಿ ಪರಿಶೀಲಿಸಿ|प्रवेश की पुष्टि मौके पर करें
+Central library · Engineering entrance only|ಕೇಂದ್ರ ಗ್ರಂಥಾಲಯ · ಎಂಜಿನಿಯರಿಂಗ್ ಕಟ್ಟಡದವರೆಗೆ ಮಾತ್ರ|केंद्रीय पुस्तकालय · इंजीनियरिंग भवन तक
+The library room and floor are unverified.|ಗ್ರಂಥಾಲಯದ ಕೊಠಡಿ ಮತ್ತು ಮಹಡಿ ಪರಿಶೀಲಿಸಿಲ್ಲ.|पुस्तकालय का कमरा और मंज़िल सत्यापित नहीं हैं।
+Library website|ಗ್ರಂಥಾಲಯದ ಜಾಲತಾಣ|पुस्तकालय की वेबसाइट
 Browser storage blocked. Changes last until reload.|ಸಂಗ್ರಹ ನಿಷ್ಕ್ರಿಯ. ಮರುಲೋಡ್ ತನಕ ಮಾತ್ರ ಆಯ್ಕೆಗಳು ಉಳಿಯುತ್ತವೆ.|संग्रह बंद है। बदलाव दोबारा खोलने तक रहेंगे।
 This copy runs locally. Connect to the full campus server to share updates with other visitors.|ಇದು ಸ್ಥಳೀಯ ಪ್ರತಿ. ಹಂಚಲು ಕ್ಯಾಂಪಸ್ ಸರ್ವರ್‌ಗೆ ಸಂಪರ್ಕಿಸಿ.|यह स्थानीय प्रति है। साझा करने के लिए परिसर सर्वर से जुड़ें।
 Open the server edition to use this tool.|ಈ ಸೌಲಭ್ಯಕ್ಕೆ ಸರ್ವರ್ ಆವೃತ್ತಿ ತೆರೆಯಿರಿ.|इस सुविधा के लिए सर्वर संस्करण खोलें।

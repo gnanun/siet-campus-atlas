@@ -2,7 +2,7 @@
 
 [groups.json](groups.json) groups the 28 public map destinations into ten dashboard cards. [catalog.mjs](catalog.mjs) lists the 19 public buildings. Engineering, Polytechnic and MBA share a dashboard card and each has an independent building record. Hostels, quarters, dining and facilities use a subfolder for each building.
 
-Each [building.json](engineering/building.json) links to the outdoor map through a stable placeId. The photos array references outdoor campus photos. Additional indoor photos belong under the building. Keep indoorStatus at coming-soon while the guide is unpublished. The ten cards remain inactive in V14.
+Each [building.json](engineering/building.json) links to the outdoor map through a stable placeId. The photos array references outdoor campus photos. Additional indoor photos belong under the building. Keep indoorStatus at coming-soon while the guide is unpublished. The directory opens an informational dialog for each card. The Explore campus shortcut opens the existing outdoor guide.
 
 | Subfolder | Planned content |
 | --- | --- |

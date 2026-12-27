@@ -1,4 +1,4 @@
-# SIET Campus Atlas V14
+# SIET Campus Atlas V15
 27 December 2026 · Field-test build
 
 Open **index.html** at the top level of the ZIP. Select **Explore campus**. **More → Tools** opens the visitor workspace. The existing map, 28 public places, two perimeter gates, 23 photos, five routing modes, settings and manual starts are available from the original controls.
@@ -24,7 +24,7 @@ Indoor estimates can drift. A route is a planning aid. All 30 approaches are est
 
 ## Run the full server
 
-Use Node.js 24 from the repository root. All runtime web bundles are included. A new server starts with the V9 geometry and schema version 9. The application release is V14. Keep a separate STORE for field tests and back up any older database first.
+Use Node.js 24 from the repository root. All runtime web bundles are included. A new server starts with the V9 geometry and schema version 9. The application release is V15. Keep a separate STORE for field tests and back up any older database first.
 
 ```sh
 node backend/server.mjs setup
