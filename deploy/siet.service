@@ -1,0 +1,13 @@
+[Unit]
+Description=SIET campus atlas
+After=network.target
+[Service]
+User=siet
+WorkingDirectory=/opt/siet
+ExecStart=/usr/bin/node /opt/siet/backend/server.mjs
+Environment=SECURE=1 STORE=/var/lib/siet
+StateDirectory=siet
+NoNewPrivileges=true
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target

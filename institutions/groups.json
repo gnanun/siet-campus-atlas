@@ -1,0 +1,100 @@
+[
+  {
+    "name": "Engineering",
+    "summary": "SIET, Polytechnic & MBA",
+    "places": [
+      8,
+      7,
+      9
+    ],
+    "icon": "M2 9l10-6 10 6-10 6z M6 12v5q6 5 12 0v-5 M22 9v7"
+  },
+  {
+    "name": "Medical",
+    "summary": "Medical College",
+    "places": [
+      21
+    ],
+    "icon": "M5 3v6a5 5 0 0 0 10 0V3M3 3h4m6 0h4m-7 11v2a5 5 0 0 0 10 0v-3m0 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4"
+  },
+  {
+    "name": "Hospital",
+    "summary": "Hospital & research centre",
+    "places": [
+      3
+    ],
+    "icon": "M5 21V4h14v17M2 21h20M12 7v6m-3-3h6M10 21v-4h4v4"
+  },
+  {
+    "name": "Allied Health Sciences",
+    "summary": "AHS",
+    "places": [
+      15
+    ],
+    "icon": "M10 3h4m-4 0v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3M7 15h10"
+  },
+  {
+    "name": "Nursing",
+    "summary": "Nursing College",
+    "places": [
+      13
+    ],
+    "icon": "M12 21L3 12C-2 4 7 1 12 7c5-6 14-3 9 5z M4 12h5l2-3 2 6 2-3h5"
+  },
+  {
+    "name": "Industrial Training",
+    "summary": "ITI",
+    "places": [
+      14
+    ],
+    "icon": "M2 21V10l6 4v-4l6 4V3h5l2 18zM6 18h1m4 0h1m4 0h1"
+  },
+  {
+    "name": "Hostels & dining",
+    "summary": "Residences, mess & canteen",
+    "places": [
+      10,
+      12,
+      20,
+      23,
+      11,
+      17,
+      5
+    ],
+    "icon": "M3 20V5m0 13h18v-5a3 3 0 0 0-3-3h-7v8m10 0v2M6 13h2V9H6z"
+  },
+  {
+    "name": "Staff quarters",
+    "summary": "North, West & Staff Quarters",
+    "places": [
+      18,
+      19,
+      22
+    ],
+    "icon": "M2 11l10-8 10 8M5 9v12h14V9M10 21v-7h4v7"
+  },
+  {
+    "name": "Sports & outdoors",
+    "summary": "Grounds, park & landmarks",
+    "places": [
+      2,
+      6,
+      16,
+      31,
+      27,
+      35,
+      1
+    ],
+    "icon": "M12 3l-7 9h3l-5 6h18l-5-6h3zM12 18v4"
+  },
+  {
+    "name": "Gates & parking",
+    "summary": "Campus access",
+    "places": [
+      32,
+      33,
+      4
+    ],
+    "icon": "M3 21V5l18-2v18M3 9h18M8 21v-6h8v6"
+  }
+]

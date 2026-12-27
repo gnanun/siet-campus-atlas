@@ -9,16 +9,16 @@ import assert from 'node:assert/strict'
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)))
 const check = process.argv.includes('--check')
-const template = readFileSync('SIET/web/index.html', 'utf8')
-const version = template.match(/<title>[^<]*Campus Atlas V([1-9]\d*)\b/)?.[1]
-assert(version, 'Missing Campus Atlas V number in the web page title')
-const named = 'html/SIET-V' + version + '.html'
-for (const name of readdirSync('html')) {
+const {version,archive}=JSON.parse(readFileSync('config/release.json','utf8'))
+assert(Number.isInteger(version)&&version>=14,'Invalid release')
+const named=join(archive,'SIET-V'+version+'.html')
+execFileSync(process.execPath,['scripts/compile.mjs',...(check?['--check']:[])],{stdio:'inherit'})
+for (const name of readdirSync(archive)) {
   const n = name.match(/^SIET-V(\d+)\.html$/)?.[1]
   assert(!n || Number(n) <= Number(version), 'Refusing to overwrite an earlier version')
 }
 const outputs = ['index.html', named]
-const run = (...args) => execFileSync(process.execPath, args, {cwd:'SIET', stdio:'inherit'})
+const run = (...args) => execFileSync(process.execPath, args, {stdio:'inherit'})
 const tmp = mkdtempSync(join(tmpdir(), 'siet-build-'))
 function sync(path, bytes) {
   if (existsSync(path) && readFileSync(path).equals(bytes)) return
@@ -28,8 +28,8 @@ function sync(path, bytes) {
 }
 try {
   const file = join(tmp, 'standalone.html')
-  run('standalone.mjs', file)
-  run('tests/standalone.mjs', file)
+  run('scripts/standalone.mjs', file)
+  run('tests/unit/standalone.mjs', file)
   const bytes = readFileSync(file)
   assert(bytes.includes('<title>SIET') && bytes.includes('Campus Atlas V' + version))
   for (const path of outputs) sync(path, bytes)

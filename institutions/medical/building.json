@@ -1,0 +1,17 @@
+{
+  "placeId": 21,
+  "name": "Medical College",
+  "indoorStatus": "coming-soon",
+  "floors": [],
+  "departments": [],
+  "classrooms": [],
+  "laboratories": [],
+  "offices": [],
+  "entranceLinks": [],
+  "navigation": [],
+  "photos": [
+    14,
+    21
+  ],
+  "models": []
+}
