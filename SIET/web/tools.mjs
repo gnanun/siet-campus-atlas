@@ -1,3 +1,5 @@
+import {addSuite} from './suite.mjs'
+import {vaultPrefix} from './field.mjs'
 import {extendTools} from './extras.mjs'
 import {nextEntry,clashes,orderStops,routeCommand,closeNames} from './planner.mjs'
 import {center,dist,edges,approach,length,gps,turns,journey,clearLine} from './route.mjs'
@@ -7,7 +9,7 @@ export function campusTools(api){
  const {data,places,s,esc,name,options,post,pack,map,state,choose}=api
  const $=q=>document.querySelector(q),hub=$('#hub'),at=id=>places.find(p=>p.id==id)
  let cleanup=()=>{},user,guest=false,group=[],base='32',tripIndex=0,share,shareTimer
- const key='atlas.ten.'+(pack?'local':location.host),fresh=()=>({favs:[],history:[],schedule:[],board:[],receipts:[],prefs:{}})
+ const key=vaultPrefix()+'atlas.ten.'+(pack?'local':location.host),fresh=()=>({favs:[],history:[],schedule:[],board:[],receipts:[],prefs:{}})
  const read=()=>{try{return {...fresh(),...JSON.parse(localStorage.getItem(key))}}catch{return fresh()}}
  user=read()
  function save(){if(guest)return;try{localStorage.setItem(key,JSON.stringify(user))}catch{notice('Browser storage blocked. Changes last until reload.')}}
@@ -42,7 +44,7 @@ export function campusTools(api){
  const actions={}
  function open(tab='home'){
  cleanupNow()
- hub.innerHTML='<div class="hubTop">'+(tab==='home'?'<small>SIET &nbsp; / &nbsp; V11</small>':btn('back','‹ '+L('Tools','ಸಾಧನ','साधन')))+btn('close','×','dismiss')+'</div><h2>'+(tab==='home'?L('Campus tools','ಪರಿಸರ ಸಾಧನಗಳು','परिसर साधन'):title(tab))+'</h2><div id="content"></div><output role="status" id="toolStatus"></output>'
+ hub.innerHTML='<div class="hubTop">'+(tab==='home'?'<small>SIET &nbsp; / &nbsp; V12</small>':btn('back','‹ '+L('Tools','ಸಾಧನ','साधन')))+btn('close','×','dismiss')+'</div><h2>'+(tab==='home'?L('Campus tools','ಪರಿಸರ ಸಾಧನಗಳು','परिसर साधन'):title(tab))+'</h2><div id="content"></div><output role="status" id="toolStatus"></output>'
  if(!hub.open)hub.showModal()
  hub.scrollTop=0
  hub.setAttribute('aria-label',hub.querySelector('h2').textContent)
@@ -50,7 +52,7 @@ export function campusTools(api){
  const content=$('#content')
  if(tab==='home'){
  content.innerHTML='<div class="stack">'+btn('place',s.dest?name(s.dest)+' · QR ↗':L('Find a destination','ಸ್ಥಳ ಹುಡುಕಿ','स्थान खोजें'),'selected')+btn('look','English · ಕನ್ನಡ · हिन्दी')+'</div>'+
- [0,8,14].map((start,i)=>'<h3>'+[L('Explore','ಅನ್ವೇಷಿಸಿ','खोजें'),L('Campus life','ವಿದ್ಯಾರ್ಥಿ ಜೀವನ','छात्र जीवन'),L('Utilities','ಸೌಲಭ್ಯಗಳು','सुविधाएँ')][i]+'</h3><div class="tiles">'+Object.keys(links).slice(start,[8,14,24][i]).map((id,j)=>'<button data-do="'+id+'"><i>'+icons[start+j]+'</i>'+title(id)+'</button>').join('')+'</div>').join('')+
+ suite.home()+[0,8,14].map((start,i)=>'<h3>'+[L('Explore','ಅನ್ವೇಷಿಸಿ','खोजें'),L('Campus life','ವಿದ್ಯಾರ್ಥಿ ಜೀವನ','छात्र जीवन'),L('Utilities','ಸೌಲಭ್ಯಗಳು','सुविधाएँ')][i]+'</h3><div class="tiles">'+Object.keys(links).slice(start,[8,14,24][i]).map((id,j)=>'<button data-do="'+id+'"><i>'+icons[start+j]+'</i>'+title(id)+'</button>').join('')+'</div>').join('')+
  note((guest?'Guest · ':user.profile?user.profile+' · ':'')+(hosted?'Campus server':'Standalone')+' · '+places.length+' places · '+data.closed.length+' road closures')
  }else Promise.resolve(pages[tab](content)).catch(e=>notice(e.message))
  }
@@ -62,6 +64,7 @@ export function campusTools(api){
  if(links[act])return open(act)
  if(act==='close')return close()
  if(act==='back')return open()
+ if(act==='go'&&$('#askText'))suite.searched($('#askText').value)
  if(act==='go'){close();return choose(at(arg))}
  await actions[act]?.(arg,b)
  }catch(err){notice(err.message||'Unavailable. Try again.')}
@@ -78,7 +81,7 @@ export function campusTools(api){
  for(const k of ['traffic','motion','fade','noRoof','stayAwake','autoZoom'])s[k]=pref[k]??['motion','autoZoom'].includes(k)
  document.body.classList.toggle('night',s.night)
  for(let k of ['smooth','buzz','eco','landmarks'])s[k]=!!pref[k]
- s.parkPin=user.pin?.xy||null
+ suite.update();s.parkPin=user.pin?.xy||null
  map.draw()
  }
  pages.look=c=>{
@@ -170,7 +173,10 @@ export function campusTools(api){
  $('#askText').onkeydown=e=>{if(e.key==='Enter')actions.answer()}
  }
  actions.answer=()=>{
- let text=$('#askText').value,items=suggest(text)
+ let text=$('#askText').value,items=[...new Set([...suite.lookup(text),...suggest(text)])]
+ const cmd=text.trim().toLowerCase()
+ const command={'my location':'gpsOn','ನನ್ನ ಸ್ಥಳ':'gpsOn','मेरा स्थान':'gpsOn','my routes':'journeys','मेरे मार्ग':'journeys','ನನ್ನ ಮಾರ್ಗಗಳು':'journeys','nearby':'near','ಹತ್ತಿರ':'near','आसपास':'near'}
+ if(Object.hasOwn(command,cmd)){$('#matches').innerHTML=btn(command[cmd],text,'primary');return}
  const find=q=>places.find(p=>[p.name,p.kn,p.hindi].some(n=>n?.toLowerCase()===q.trim().toLowerCase()))||suggest(q)[0]||closeNames(places,q)[0]
  const asked=routeCommand(text,find)
  if(asked){$('#matches').innerHTML=btn('pair:'+asked[0].id+'-'+asked[1].id,name(asked[0])+' → '+name(asked[1]),'primary');return}
@@ -187,7 +193,7 @@ export function campusTools(api){
  actions.mic=()=>{
  let Voice=window.SpeechRecognition||window.webkitSpeechRecognition
  if(!Voice)throw Error('Voice search unavailable in this browser. Type a place instead.')
- let v=new Voice();v.lang=document.documentElement.lang+'-IN';v.onresult=e=>{if($('#askText')){$('#askText').value=e.results[0][0].transcript;actions.answer();notice('')}}
+ let v=new Voice();v.lang=document.documentElement.lang+'-IN';v.onresult=e=>{if($('#askText')){$('#askText').value=e.results[0][0].transcript;suite.searched($('#askText').value);actions.answer();notice('')}}
  v.onerror=e=>notice('Voice unavailable · '+e.error);v.start();notice('Listening…');cleanup=()=>v.abort()
  }
  function schematic(canvas,paths,marker){
@@ -204,13 +210,23 @@ export function campusTools(api){
  for(let [i,id] of group.entries()){
  let b=at(id),path=api.runTrip(a,b).paths[0]
  if(path){paths.push(path);total+=length(path)}else ok=false
- html+='<div class="stack">'+btn('stage:'+i,(i+1)+'. '+name(b)+' · '+(path?Math.round(length(path))+' m':'No route'))+btn('drop:'+i,'Remove')+'</div>'
+ html+='<div draggable="true" data-stop="'+i+'" class="stack">'+btn('moveUp:'+i,'↑')+btn('moveDown:'+i,'↓')+btn('stage:'+i,(i+1)+'. '+name(b)+' · '+(path?Math.round(length(path))+' m':'No route'))+btn('drop:'+i,'Remove')+'</div>'
  a=b
  }
  c.innerHTML=picker('startTrip',base,'Walking from')+picker('stopTrip',target().id,'Next stop')+btn('addStop','Add stop')+btn('resetTrip','Clear')+(group.length>1?btn('optimise','Optimise stops'):'')+diagram+html+(ok?note(Math.round(total)+' m · '+Math.ceil(total/78)+' min on foot · select a leg for directions')+btn('stage:0','Open first leg','primary'):'')
  $('#startTrip').onchange=e=>{base=e.target.value;open('trip')}
  schematic($('#scheme'),paths)
+ if(group.length)c.insertAdjacentHTML('beforeend',btn('roundTrip','Return to first place'))
+ for(const b of c.querySelectorAll('[data-stop]')){
+  b.ondragstart=e=>e.dataTransfer.setData('text/plain','stop'+b.dataset.stop)
+  b.ondragover=e=>e.preventDefault()
+  b.ondrop=e=>{e.preventDefault();const k=e.dataTransfer.getData('text/plain').match(/^stop(\d+)$/);if(k)moveStop(+k[1],+b.dataset.stop)}
  }
+ }
+ function moveStop(i,j){if(group[i]!=null&&group[j]!=null){group.splice(j,0,...group.splice(i,1));$('#legBar')?.remove();open('trip')}}
+ actions.moveUp=i=>moveStop(+i,+i-1)
+ actions.moveDown=i=>moveStop(+i,+i+1)
+ actions.roundTrip=()=>{if(group.length>=12)throw Error('Up to 12 stops');if(group.at(-1)!=base)group.push(+base);open('trip')}
  actions.addStop=()=>{let n=+$('#stopTrip').value;if(n===(group.at(-1)??+base))throw Error('Select a different stop');if(group.length>=12)throw Error('Up to 12 stops');group.push(n);open('trip')}
  actions.optimise=async()=>{
   const ids=[+base,...group],cost=[]
@@ -289,7 +305,7 @@ export function campusTools(api){
  '<h3>Add to schedule</h3>'+sel('kind',['Class','Exam','Event'].map(x=>[x,x]),'Class')+field('subject','Title')+field('when','Local date and time','','datetime-local')+picker('venue',target().id,'Venue')+field('duration','Duration in minutes',60,'number')+'<label><input id="repeat" type="checkbox"> Repeat weekly</label>'+btn('addEvent','Save to timetable','primary')
  }
  actions.profile=()=>{user.profile=$('#nickname').value.trim();save();open('student')}
- actions.guest=()=>{if(share)throw Error('Stop location sharing first');connection=null;guest=!guest;user=guest?fresh():read();group=[];$('#legBar')?.remove();api.guest();apply();open('student')}
+ actions.guest=()=>{if(share)throw Error('Stop location sharing first');connection=null;guest=!guest;user=guest?fresh():read();suite.clear();group=[];$('#legBar')?.remove();api.guest();apply();open('student')}
  actions.addEvent=()=>{
  let date=$('#when').value,title=$('#subject').value.trim(),d=new Date(date)
  if(!title||!Number.isFinite(+d))throw Error('Enter a title and valid time')
@@ -355,6 +371,8 @@ export function campusTools(api){
  actions.sendURL=()=>shareText(location.origin+'/#live='+share.code)
  addEventListener('pagehide',()=>{if(share){fetch('/api/beacon',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({...share,action:'stop'})}).catch(()=>{});clearShare()}cleanupNow()})
  function decode(raw){
+ const room=String(raw).match(/^SIETROOM:(\d+):(\d+):(.+)$/)
+ if(room&&at(room[1])?.kind==='building'){connection={id:+room[1],start:+room[2],anchor:decodeURIComponent(room[3])};open('floors');connection=null;return}
  if(extras.routeHash(String(raw).split('#').at(-1)))return
  let match=String(raw).trim().match(/^(?:SIET:|(?:https?:\/\/[^\s#]+)?#place=)?(\d+)$/i)
  let p=match&&at(match[1]);if(!p)throw Error('Unknown campus code')
@@ -399,7 +417,7 @@ export function campusTools(api){
  let stop=cleanup;cleanup=()=>{stop();clearInterval(timer);for(let k of ['deviceorientationabsolute','deviceorientation'])removeEventListener(k,on)}
  }
  let connection
- pages.floors=c=>floorEditor(c,{buildings:places.filter(p=>p.kind==='building'),place:connection?.id||(selected||s.dest)?.id,name,esc,options,notice,hosted,call,download,guest,key,connection,reduced:s.reduced,t:api.t,route:(b,door)=>{
+ pages.floors=c=>floorEditor(c,{buildings:places.filter(p=>p.kind==='building'),place:connection?.id||(selected||s.dest)?.id,name,esc,options,notice,hosted,call,download,guest,key,qr,connection,reduced:s.reduced,t:api.t,route:(b,door)=>{
   close();connection=door
   if(door)b.gateIndex=door.gate
   choose(b)
@@ -442,6 +460,7 @@ export function campusTools(api){
  }catch{}
  },20000)
  }
- const extras=extendTools({api,pages,actions,at,btn,field,sel,picker,list,note,notice,download,open,close,qr,shareText,apply,freshPoint,point,schematic,diagram,user:()=>user,guest:()=>guest,save,clean:fn=>{cleanup=fn}})
- return {open,launch,landmark,receipt,door:()=>connection,clearDoor:()=>connection=null,stats:extras.stats,persist:save,recent:p=>{selected=p;const counts=extras.stats().picks;counts[p.id]=(counts[p.id]||0)+1;user.history=[p.id,...user.history.filter(i=>i!==p.id)].slice(0,10);save()}}
+ const ctx={api,pages,actions,at,btn,field,sel,picker,list,note,notice,download,open,close,qr,shareText,apply,freshPoint,point,schematic,diagram,user:()=>user,guest:()=>guest,save,clean:fn=>{cleanup=fn},links,key,sharing:()=>!!share}
+ const extras=extendTools(ctx),suite=addSuite(ctx)
+ return {suite,open,launch,landmark,receipt,door:()=>connection,clearDoor:()=>connection=null,stats:extras.stats,persist:save,recent:p=>{selected=p;const counts=extras.stats().picks;counts[p.id]=(counts[p.id]||0)+1;user.history=[p.id,...user.history.filter(i=>i!==p.id)].slice(0,10);save()}}
 }

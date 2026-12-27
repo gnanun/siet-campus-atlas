@@ -33,6 +33,11 @@ export function motionLayer({data,scene,groups,state,network,paved,dist,vec,unit
    add(obj,unit,0x254052,-.16,1.19,0,2.36,.55,1.56)
    add(obj,unit,0xeeeada,-.16,1.5,0,2.34,.09,1.56)
    actor.wheels=[]
+   actor.beams=new T.Group();obj.add(actor.beams)
+   for(let side of [-1,1]){
+    const cone=new T.Mesh(new T.ConeGeometry(.64,3,12),new T.MeshBasicMaterial({color:0xffed9a,transparent:true,opacity:.25,depthWrite:false}))
+    cone.position.set(3.45,.52,side*.53);cone.rotation.z=1.47;actor.beams.add(cone)
+   }
    for(let side of [-1,1]){
     add(obj,unit,0xffebb6,1.965,.68,side*.58,.06,.22,.35)
     for(let x of [-1.22,1.22]){
@@ -50,7 +55,7 @@ export function motionLayer({data,scene,groups,state,network,paved,dist,vec,unit
     add(pivot,unit,leg?0x273043:0xae7455,0,leg?-.4:-.31,0,.13,leg?.8:.63,.12)
     actor.limbs.push({pivot,sign:leg?side:-side})
    }
-   people.push(actor)
+   obj.userData.walker=actor;people.push(actor)
   }
   root.add(obj)
  }
@@ -78,9 +83,10 @@ export function motionLayer({data,scene,groups,state,network,paved,dist,vec,unit
    obj.position.copy(vec(a,.13)).lerp(vec(b,.13),pct)
    obj.rotation.y=angle
    if(wheels){
+    item.beams.visible=!!state.night
     obj.translateZ(-1.38)
     wheels.forEach(w=>w.rotation.y=t*4.5/.34)
-   }else limbs.forEach(({pivot,sign})=>pivot.rotation.z=sign*Math.sin(t*5+phase)*.36)
+   }else limbs.forEach(({pivot,sign},i)=>pivot.rotation.z=i===3&&item.wave>t?2.6+.35*Math.sin(12*t):sign*Math.sin(t*5+phase)*.36)
   }
   drops.visible=move
   if(move){
@@ -90,6 +96,15 @@ export function motionLayer({data,scene,groups,state,network,paved,dist,vec,unit
    })
    drops.instanceMatrix.needsUpdate=true
   }
+ }
+ animate.greet=ray=>{
+  if(!root.visible)return false
+  const hit=ray.intersectObjects(people.filter(p=>p.obj.visible).map(p=>p.obj),true)[0]
+  let item=hit?.object
+  while(item&&!item.userData.walker)item=item.parent
+  if(!item)return false
+  item.userData.walker.wave=performance.now()/1000+3
+  return true
  }
  return animate
 }

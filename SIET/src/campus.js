@@ -1,3 +1,4 @@
+import {effects,traveller} from './environment.js'
 import {motionLayer} from './motion.js'
 // World axes are east, height and south in the KML's local metric frame.
 import * as T from 'three'
@@ -23,15 +24,18 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  let seed=46921
  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
  // Horizon haze and high cloud, entirely local.
+ const road=[],lamps=[],glow={value:0}
+ let water,owner=null,avatar=0,stride=0,arrival=0,focusPoint,solarTick=0
+ const person=traveller(scene)
  const sky=new T.Mesh(new T.SphereGeometry(2100,36,18),new T.ShaderMaterial({
-  side:T.BackSide,depthWrite:false,
+  uniforms:{drift:{value:0}},side:T.BackSide,depthWrite:false,
   vertexShader:'varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);}',
-  fragmentShader:`varying vec3 ray;
+  fragmentShader:`uniform float drift;varying vec3 ray;
    float hash(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}
    float cloud(vec2 c){vec2 i=floor(c),f=fract(c);f=f*f*(3.-2.*f);
    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
    void main(){vec3 d=normalize(ray);float h=max(.001,d.y);
-   vec2 u=1.6*d.xz/max(h,.035);
+   vec2 u=1.6*d.xz/max(h,.035)+vec2(drift,0.);
    float v=.5*cloud(u)+.25*cloud(u*2.1)+.15*cloud(u*4.3)+.1*cloud(u*9.);
    vec3 col=mix(vec3(.93,.96,.97),vec3(.19,.50,.78),pow(h,.53));
    gl_FragColor=vec4(mix(col,vec3(1.),smoothstep(.47,.78,v)*smoothstep(.03,.21,h)*.85),1.);}`
@@ -51,7 +55,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  let id=k+geo.uuid+(['green','building','wall','road'].includes(k)&&geo!==round?':'+Math.floor(x/size)+':'+Math.floor(z/size):'')
  if(!batches.has(id))batches.set(id,{k,geo,items:[]})
  let obj=new T.Object3D();obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.rotation.set(0,ry,rz);obj.updateMatrix()
- batches.get(id).items.push([obj.matrix,new T.Color(color)])
+ batches.get(id).items.push([obj.matrix,new T.Color(color),owner])
  }
  function box(k,col,...args){instance(k,unit,col,...args)}
  function strip(k,a,b,w,color,y=.07,h=.05){
@@ -228,6 +232,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  }
  if(p.restricted)continue
  if(p.kind==='fountain'){
+ water=center(p)
  // Concentric red and green beds from page 2, with blue pool and arcing jets.
  surface(p,0x9b6146,0,.29)
  const disk=new T.CylinderGeometry(1,1,1,72)
@@ -293,6 +298,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
    let shape=new T.Shape(points(ring));shape.holes=holes.map(h=>new T.Path(points(h)))
    let geo=new T.ShapeGeometry(shape);geo.rotateX(-Math.PI/2)
    let mesh=new T.Mesh(geo,new T.MeshStandardMaterial({map:tex,side:T.DoubleSide}))
+   if(kind==='road')road.push(mesh.material)
    mesh.position.y=kind==='road'?.075:.125;mesh.receiveShadow=true;group(kind).add(mesh)
   }
  }
@@ -341,7 +347,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  if((m-13)%30===0&&dist(a,b)>24){
  let pole=verge(at(m),(b[1]-a[1])/dist(a,b),(a[0]-b[0])/dist(a,b))
  if(!pole)continue
- let [x,z,dx,dz]=pole
+ let [x,z,dx,dz]=pole;lamps.push([x-dx*1.25,z-dz*1.25])
  box('road',0x414c55,x,2.85,z,.1,5.7,.1)
  let r=-Math.atan2(dz,dx)
  instance('road',round,0x363c40,x,.41,z,.155,.82,.155)
@@ -378,20 +384,23 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  const glass=unit.clone(),masonry=unit.clone(),detail=unit.clone()
  const glassMat=new T.MeshBasicMaterial()
  glassMat.onBeforeCompile=shader=>{
+  shader.uniforms.afterDark=glow
   shader.vertexShader='varying vec3 worldP; varying vec3 faceN;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    worldP=(instanceMatrix*vec4(position,1.)).xyz;faceN=normalize(mat3(instanceMatrix)*normal);`)
-  shader.fragmentShader='varying vec3 worldP; varying vec3 faceN;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  shader.fragmentShader='uniform float afterDark;varying vec3 worldP; varying vec3 faceN;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec3 r=reflect(normalize(worldP-cameraPosition),normalize(faceN));
    float h=smoothstep(-.17,.32,r.y);
    float band=sin(r.x*21.+r.z*6.)*.035;
    diffuseColor.rgb*=.49+.92*h+band;
-   diffuseColor.rgb+=vec3(.08,.135,.19)*smoothstep(.08,.5,r.y);`)
+   diffuseColor.rgb+=vec3(.08,.135,.19)*smoothstep(.08,.5,r.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.66,.28),afterDark*step(.15,fract(sin(dot(floor(worldP/3.),vec3(12.3,23.3,31.1)))*4523.)));`)
  }
  const preRoofSeed=seed
  const roofMat=new T.MeshLambertMaterial({map:grain('#cfc9bb',.071),side:T.DoubleSide})
  seed=preRoofSeed
  const ivory=0xf6f4ea,steel=0x465358,cream=0xe6dfce
  for(let p of blocks){
+ owner=p.id
+ const initial={building:group('building').children.length,roofs:group('roofs').children.length}
  const rim=edges([[...p.pts,p.pts[0]]]),gate=p.gates?.[0]?.path.at(-1),near=gate&&snap(gate,rim)
  const style=p.appearance?.style
  const eng=style==='engineering',med=style==='hospital',clinic=style==='medical',hostel=style==='hostel',major=eng||med||clinic
@@ -603,6 +612,8 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  box('roofs',0xfaefe6,cx,15,cz+5,5.34,.17,3.65)
  for(let i of [-1,1])instance('roofs',round,0x425259,cx+3.8*i,13.72,cz+5,.87,1.84,.87)
  }
+ for(const k in initial)for(const obj of groups[k].children.slice(initial[k]))obj.userData.owner=p.id
+ owner=null
  }
  // Curved palm fronds with paired leaflets.
  const frond=new T.BufferGeometry(),verts=[]
@@ -752,6 +763,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  for(let {k,geo,items} of batches.values()){
  const mat=geo===foliage||geo===topLeaf?foliageMat:geo===shadeGeo?shadeMat:geo===glass?glassMat:geo===masonry?stoneMat:geo===frond?leafMat:k==='road'&&geo===unit?roadMat:baseMat
  let inst=new T.InstancedMesh(geo,mat,items.length)
+ if(['building','roofs'].includes(k))inst.userData.batched=items
  items.forEach(([m,col],i)=>{inst.setMatrixAt(i,m);inst.setColorAt(i,col)})
  if(geo===detail||geo===petal||k==='green'&&geo===leaf)fine.push(inst)
  if(geo===frond||geo===stem||geo===shadeGeo)midRange.push(inst)
@@ -764,10 +776,13 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  for(let p of blocks){
  let shape=new T.Shape(p.pts.map(([x,z])=>new T.Vector2(x,-z)))
  let geo=new T.ShapeGeometry(shape);geo.rotateX(-Math.PI/2)
- let shadow=new T.Mesh(geo,mat);shadow.position.set(4,.18,2.8);group('building').add(shadow)
+ let shadow=new T.Mesh(geo,mat);shadow.position.set(4,.18,2.8);shadow.userData.owner=p.id;group('building').add(shadow)
  }
  }
  const animate=motionLayer({scene,groups,data,state,network,paved,dist,vec,unit,arcs,canopies:[foliageMat,leafMat]})
+ const climate=effects({groups,scene,cam,sky,hemi,sun,gpu,state,lamps,water,road,glow,network:{base:network.base,data}})
+ gpu.localClippingEnabled=true
+ const slice=new T.Plane(new V(0,-1,0),7)
  let lastKn,lastStyle='',hovered,panStart=0,quality=1,lastAnim=0,sampleTime=0,samples=0
  const skins=[]
  for(let groupName of ['building','roofs'])groups[groupName].traverse(obj=>{
@@ -786,11 +801,26 @@ window.startCampus=function(data,state,select,photoURL,geometry){
   sun.position.set(warm?(preset==='sunrise'?810:90):196,warm?190:380,warm?320:65)
   scene.fog.color.setHex(state.night?0x14233a:warm?0xf6bea3:0xe2eef5)
   hemi.color.setHex(state.night?0x93b9ff:warm?0xffdaca:0xf1f7ff)
-  const style=[preset,state.night,state.noRoof,state.fade&&!!state.path].join()
+  const o=state.v12||{}
+  const style=[o.opacity,o.soloId,o.cut,o.isolate,o.cutAt,preset,state.night,state.noRoof,state.fade&&!!state.path].join()
   if(style!==lastStyle){
    lastStyle=style;gpu.shadowMap.needsUpdate=true
-   for(const {obj,opaque,ghost} of skins)obj.material=state.fade&&state.path?ghost:opaque
-   for(const obj of targets)if(obj.userData.trim)obj.visible=!state.noRoof
+   slice.constant=o.cutAt||7
+   for(const {obj,opaque,ghost} of skins){
+    const id=obj.userData.owner,items=obj.userData.batched
+    if(items){
+     let n=0
+     for(const [matrix,col,owner] of items)if(!o.isolate||owner===o.soloId){
+      obj.setMatrixAt(n,matrix);obj.setColorAt(n++,col)
+     }
+     obj.count=n;obj.instanceMatrix.needsUpdate=true;obj.instanceColor.needsUpdate=true;obj.computeBoundingSphere()
+    }
+    if(id!=null)obj.visible=!o.isolate||id===o.soloId
+    ghost.opacity=state.fade&&state.path ? .2 : (o.opacity||100)/100
+    ghost.clippingPlanes=o.cut?[slice]:null
+    obj.material=ghost.opacity<1||o.cut?ghost:opaque
+   }
+   for(const obj of targets)if(obj.userData.trim)obj.visible=!state.noRoof&&(!o.isolate||obj.userData.place.id===o.soloId)
   }
  }
  function highlight(){
@@ -812,7 +842,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
   if(hovered!==p){hovered=p;highlight()}
  })
  canvas.addEventListener('pointerleave',()=>{hovered=null;highlight()})
- canvas.addEventListener('pointerdown',()=>{panStart=0})
+ canvas.addEventListener('pointerdown',()=>{panStart=arrival=0})
 
  const routes=new T.Group();scene.add(routes)
  const pin=document.createElement('span')
@@ -836,7 +866,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  groups[k].visible=vis
  }
  groups.roofs.visible=groups.building.visible&&!state.noRoof
- light();highlight()
+ light();highlight();climate(performance.now()/1000,false,true)
  marker.visible=!!state.position&&ground
  if(state.position){
  marker.position.copy(vec(state.position,1.5))
@@ -869,7 +899,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  orbit.maxPolarAngle=1.43;orbit.minDistance=14;orbit.maxDistance=2400
  orbit.screenSpacePanning=false
  orbit.addEventListener('change',()=>{dirty=true})
- orbit.addEventListener('start',()=>{flight=null;panStart=0})
+ orbit.addEventListener('start',()=>{flight=null;panStart=arrival=0})
  function resize(){
  if(!canvas.clientWidth)return
  gpu.setPixelRatio(quality*(software?Math.min(1,900/canvas.clientWidth):Math.min(1.5,devicePixelRatio)))
@@ -877,7 +907,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  cam.aspect=canvas.clientWidth/canvas.clientHeight;cam.updateProjectionMatrix();dirty=true
  }
  function fly(target,eye,instant=false){
- panStart=0
+ panStart=0;avatar=arrival=0
  ground=false;orbit.enabled=true;$('foot').textContent=state.kn?'ನಡೆ':'Walk'
  if(instant||state.reduced||software){flight=null;orbit.target.copy(target);cam.position.copy(eye);orbit.update()}
  else flight={start:performance.now(),target,eye,a:cam.position.clone(),b:orbit.target.clone()}
@@ -914,8 +944,8 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  fly(t,t.clone().add(dir.multiplyScalar(r)))
  }
  function look(){cam.rotation.order='YXZ';cam.rotation.set(pitch,yaw,0);dirty=true}
- function enter(){
- let p=state.dest||scenery.find(p=>p.appearance?.home)||blocks[0]||perimeter,path=p.gates?.[p.gateIndex||0]?.path
+ function enter(chosen){
+ let p=chosen||state.dest||scenery.find(p=>p.appearance?.home)||blocks[0]||perimeter,path=p.gates?.[p.gateIndex||0]?.path
  let a=path?.at(-2)||[534,263],b=path?.at(-1)||[534,300]
  if(p.kind==='gate'){
  let o=data.openings[p.opening];b=o.arch;a=[b[0]-22,b[1]+8]
@@ -937,7 +967,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  q.x+=-Math.sin(yaw)*fwd+Math.cos(yaw)*side
  q.z+=-Math.cos(yaw)*fwd-Math.sin(yaw)*side
  let pos=[q.x,q.z]
- if(canWalk([cam.position.x,cam.position.z],pos,data))cam.position.copy(q)
+ if(canWalk([cam.position.x,cam.position.z],pos,data)){stride+=Math.hypot(fwd,side);cam.position.copy(q)}
  dirty=true
  }
  function flip(){
@@ -953,10 +983,11 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  canvas.addEventListener('pointerup',e=>{
  if(!drag)return
  let tap=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5;drag=null
- if(!tap||ground)return
+ if(!tap)return
  let r=canvas.getBoundingClientRect(),ray=new T.Raycaster()
  ray.setFromCamera({x:(e.clientX-r.left)*2/r.width-1,y:1-(e.clientY-r.top)*2/r.height},cam)
- let hit=ray.intersectObjects(targets.filter(m=>m.parent.visible),false)[0]
+ if(animate.greet(ray)||ground)return
+ let hit=ray.intersectObjects(targets.filter(m=>m.parent.visible&&(!state.v12?.isolate||m.userData.place?.id===state.v12.soloId)),false)[0]
  if(hit)select(hit.object.userData.place)
  })
  canvas.onpointercancel=()=>drag=null
@@ -985,7 +1016,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  const priority=p=>p===state.dest?100:state.matches.has(p)?90:p.kind==='gate'?85:(p.appearance?.priority??0)
  for(let {p,tag,point} of tags.slice().sort((a,b)=>priority(b.p)-priority(a.p))){
  let v=point.clone().project(cam),x=(v.x+1)*canvas.clientWidth/2,y=(1-v.y)*canvas.clientHeight/2
- if(state.hidden.has('labels')||!group(p.kind).visible||ground||v.z>=1||v.z<0||x<16||x>canvas.clientWidth-16||y<12||y>canvas.clientHeight-25){tag.hidden=true;continue}
+ if(state.v12?.isolate&&p.id!==state.v12.soloId||state.hidden.has('labels')||!group(p.kind).visible||ground||v.z>=1||v.z<0||x<16||x>canvas.clientWidth-16||y<12||y>canvas.clientHeight-25){tag.hidden=true;continue}
  let text=state.name(p),width=text.length*(state.kn?6:4.2)+15
  if(p.kind==='gate'||(p===state.dest&&state.path))x=Math.max(width+2,Math.min(x,canvas.clientWidth-width-68))
  tag.hidden=(x+width>canvas.clientWidth-57&&y<(innerWidth<760?258:385))||x<width||x+width>canvas.clientWidth||boxes.some(([a,b,w])=>Math.abs(y-b)<29&&Math.abs(x-a)<w+width)
@@ -999,6 +1030,12 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  requestAnimationFrame(tick)
  let dt=Math.min(.1,(time-previous)/1000);previous=time
  if(view.hidden||document.hidden)return
+ if(arrival){
+  const f=Math.min(1,(time-arrival)/4300)
+  const a=.78-1.65*f
+  orbit.target.copy(focusPoint);cam.position.copy(focusPoint).add(new V(87*Math.sin(a),54-20*f,87*Math.cos(a)))
+  orbit.update();dirty=true;if(f===1)arrival=0
+ }
  if(panStart){
   const u=Math.min(1,(time-panStart)/26000),phase=(1-Math.cos(Math.PI*u))*.5
   const focus=new V(760-645*phase,4,217+42*Math.sin(phase*Math.PI*2))
@@ -1009,7 +1046,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  if(time-lastAnim>(software?170:45)){
   lastAnim=time
   const move=!state.eco&&!state.reduced&&state.motion!==false
-  if(move||dirty){animate(time/1000,move);dirty=true}
+  if(move||dirty||time-solarTick>30000){animate(time/1000,move);climate(time/1000,move);dirty=true;solarTick=time}
  }
  if(flight){
  let t=Math.min(1,(time-flight.start)/760),u=t*t*t*(10+t*(-15+6*t))
@@ -1018,7 +1055,8 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  }
  if(ground&&keys.size){
  let down=(a,b)=>Number(keys.has(a)||keys.has(b))
- step((down('w','arrowup')-down('s','arrowdown'))*dt*6,(down('d','arrowright')-down('a','arrowleft'))*dt*6)
+ const speed=avatar===2?8:4.5
+ step((down('w','arrowup')-down('s','arrowdown'))*dt*speed,(down('d','arrowright')-down('a','arrowleft'))*dt*6)
  }
  if(!dirty||time-lastFrame<(state.eco?95:software?55:22))return
  lastFrame=time;dirty=false
@@ -1037,7 +1075,20 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  scene.fog.density=ground?.00124:.00039
 
  marker.visible=!!state.position&&ground
+ const pose=cam.position.clone(),rot=cam.quaternion.clone()
+ if(avatar&&ground){
+  person(pose,yaw,avatar===2,stride)
+  const behind=new V(Math.sin(yaw)*4.2,1.24,Math.cos(yaw)*4.2)
+  while(behind.length()>1&&!clearLine([pose.x,pose.z],[pose.x+behind.x,pose.z+behind.z],data))behind.multiplyScalar(.75)
+  cam.position.add(behind);cam.lookAt(pose.clone().add(new V(-Math.sin(yaw)*1.7,-.55,-Math.cos(yaw)*1.7)))
+ }else person(null)
  gpu.render(scene,cam);labels()
+ if(capture){
+  capture=false
+  canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='SIET-view.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)})
+  resize()
+ }
+ cam.position.copy(pose);cam.quaternion.copy(rot)
  if(!sampleTime)sampleTime=time
  if(++samples>=30){
   const ms=(time-sampleTime)/samples
@@ -1071,5 +1122,24 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  ground=true;orbit.enabled=false;flight=null;cam.position.copy(vec(a,1.75))
  yaw=Math.atan2(a[0]-b[0],a[1]-b[1]);pitch=.08;look()
  }
- return {flyover,pose,restore,follow,sync,resize,home:()=>home(),fit,rotate,heading(h){rotate(null);rotate(-h*Math.PI/180)},zoom(k){if(ground)step(k>1?1:-1,0);else{flight=null;cam.position.sub(orbit.target).divideScalar(k).add(orbit.target);orbit.update()}},get angle(){return ground?yaw:orbit.getAzimuthalAngle()},get ground(){return ground}}
+ function lens(id,p){
+  avatar=arrival=panStart=0;flight=null;keys.clear()
+  if(id<3){avatar=id;enter(p);return}
+  const t=vec(center(p),4)
+  if(id===3)fly(t,t.clone().add(new V(42,92,76)),true)
+  if(id===4){const target=new V(427,0,250);fly(target,target.clone().add(new V(0,Math.min(2399,Math.max(670,1050/cam.aspect)),1)),true)}
+  if(id===5){fly(t,t.clone().add(new V(62,48,65)),true);if(!state.reduced){focusPoint=t;arrival=performance.now()}}
+ }
+ function bookmark(){return {eye:cam.position.toArray(),target:orbit.target.toArray(),ground,yaw,pitch,avatar}}
+ function recall(v){
+  fly(new V().fromArray(v.target),new V().fromArray(v.eye),true)
+  if(v.ground){ground=true;orbit.enabled=false;cam.position.fromArray(v.eye);yaw=v.yaw;pitch=v.pitch;avatar=v.avatar;look()}
+ }
+ function snapshot(){
+  const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(3,3840/Math.max(w,h))
+  gpu.setPixelRatio(ratio);gpu.setSize(w,h,false);dirty=true
+  capture=true
+ }
+ let capture=false
+ return {lens,bookmark,recall,snapshot,flyover,pose,restore,follow,sync,resize,home:()=>home(),fit,rotate,heading(h){rotate(null);rotate(-h*Math.PI/180)},zoom(k){if(ground)step(k>1?1:-1,0);else{flight=null;cam.position.sub(orbit.target).divideScalar(k).add(orbit.target);orbit.update()}},get angle(){return ground?yaw:orbit.getAzimuthalAngle()},get ground(){return ground}}
 }

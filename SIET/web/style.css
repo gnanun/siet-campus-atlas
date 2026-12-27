@@ -169,3 +169,29 @@ body.needsUpdate #revision{font-weight:bold}
 #hub #signalReadout strong{font-size:1.22em}
 #revision[hidden],#depart[hidden]{display:none}
 @media(max-width:440px){#hub .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#hub .tiles button{min-height:68px}}
+
+/* Atlas 12 */
+.newDesk{border:1px solid #51cbaa66;padding:12px;border-radius:16px;margin:12px 0;background:linear-gradient(145deg,#0b93831a,#479de216)}
+.deskTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr));gap:7px;margin:10px 0}
+#hub .deskTiles button{margin:0;padding:10px;text-align:left;font-size:.91em;overflow-wrap:anywhere;min-height:54px}
+#hub .newDesk strong{letter-spacing:.12em;margin-right:auto}
+#hub .picked{outline:2px solid #3bcfab}
+#hub .month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:3px}
+#hub .month button{margin:0;min-width:0;padding:4px 1px;font-size:.82em}
+.month small,.month progress{width:100%;display:block;accent-color:#50dbc1}
+.hscroll{overflow:auto;max-width:100%}
+#hub table{min-width:700px;font-size:.83em}
+#hub td,#hub th{border-bottom:1px solid #798b973d;padding:5px}
+#clock12{display:block;font:600 2.6rem system-ui;font-variant-numeric:tabular-nums;text-align:center}
+#tripAlert,#navExit{position:fixed;left:50%;bottom:7vh;transform:translateX(-50%);background:#093c46;color:white;padding:10px 14px;border-radius:14px;max-width:85vw;z-index:9;pointer-events:none}
+#navExit{bottom:12px;pointer-events:auto}
+#tripAlert[hidden]{display:none}
+body.focusNav>aside,body.focusNav>header,body.focusNav>footer{display:none}
+#hub #inside12{height:auto;width:100%}
+@media(max-width:760px){
+ body.thumb nav{bottom:calc(38dvh + 10px);top:auto;display:flex;max-width:96vw;overflow:auto;right:2vw}
+ body.thumb nav button{min-width:43px}
+ body.thumb.focusNav nav{bottom:16dvh}
+ #tripAlert{bottom:auto;top:18dvh;font-size:12px;max-width:68vw}
+}
+

@@ -1,0 +1,85 @@
+"""V12 production HTML visitor journeys. Only disposable browser storage."""
+import json, os, sys, traceback
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+url=Path(sys.argv[1]).resolve().as_uri()
+errors=[]
+with sync_playwright() as engine:
+ def browser(webgl):
+  return engine.chromium.launch(executable_path=os.getenv('CHROME','/usr/bin/chromium'),args=['--no-sandbox']+(['--use-angle=swiftshader','--enable-unsafe-swiftshader'] if webgl else ['--disable-webgl']))
+ def setup(b,w):
+  p=b.new_page(viewport={'width':w,'height':840})
+  p.set_default_timeout(14000)
+  p.on('dialog',lambda d:d.accept())
+  p.on('pageerror',lambda e:(errors.append(e.stack),print('JS error',e.stack[:350])))
+  p.on('console',lambda e:print('Console error',e.text[:300]) if e.type=='error' else None)
+  p.goto(url);p.wait_for_selector('[data-id]')
+  return p
+ b=browser(False);p=setup(b,390)
+ def click(q):p.locator(q).first.evaluate('x=>x.click()')
+ def do(k):click('[data-do="'+k+'"]')
+ def tab(k):click('#tools');do(k)
+ def file(k):
+  with p.expect_download() as d:do(k)
+  return d.value.path().read_bytes()
+ def routes():
+  tab('compare');assert p.locator('#ranked .card').count()>=5
+  p.select_option('#priority','count');p.fill('#mass12','60');do('rank12')
+  assert 'kcal' in p.inner_text('#ranked')
+  assert file('pdf12').startswith(b'%PDF-1.4')
+  assert b'<trkpt' in file('gpx12')
+  do('take12:0');tab('journeys');do('bookmark12')
+  assert p.locator('[data-do="useRoute:s0"]').count()
+  tab('streets');do('block12');click('[data-do^="allow12:"]')
+  tab('trip');do('addStop');p.select_option('#stopTrip','3');do('addStop');do('moveUp:1');do('roundTrip')
+  assert p.locator('[data-stop]').count()==3
+ def study():
+  tab('student')
+  p.fill('#subject','V12 exam');p.select_option('#kind','Exam')
+  tomorrow=p.evaluate("()=>{const d=new Date(Date.now()+86400000);return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}")
+  p.fill('#when',tomorrow);do('addEvent');tab('week');p.fill('#weekOf',tomorrow[:10])
+  assert 'V12 exam' in p.inner_text('#weekGrid') and 'V12 exam' in p.inner_text('#exams')
+  tab('records');p.fill('#task12','Project');p.fill('#due12',tomorrow);do('addTask')
+  p.fill('#course','Networks');do('mark:1');assert '100%' in p.inner_text('#content')
+  tab('calendar');assert p.locator('[data-day]').count()>=28
+  tab('focus');do('startClock');do('pauseClock');assert 'Paused' in p.inner_text('#clock12');do('stopClock')
+ def plans():
+  tab('floors');p.select_option('#block','8')
+  def point(x):
+   p.locator('#floorMap').evaluate('(c,x)=>{let r=c.getBoundingClientRect();c.dispatchEvent(new PointerEvent("pointerdown",{clientX:r.left+r.width*x,clientY:r.top+r.height/2}))}',x)
+  click('#wall12');point(.15);point(.5)
+  click('#door12');point(.2)
+  p.locator('#draft').evaluate('e=>e.open=true');point(.7);click('#join');click('#version12')
+  p.locator('#studio12').evaluate('e=>e.open=true')
+  p.fill('#metres12','40');click('#guide12');click('#find')
+  assert '20.0 m' in p.inner_text('#walkthrough')
+  click('#diff12');assert 'guides' in p.inner_text('#delta12')
+  click('#walk12');assert p.locator('#inside12').count()
+  click('#anchor12');assert p.locator('#qr').count()
+  with p.expect_download() as dl:click('#floorPdf')
+  assert dl.value.path().read_bytes().startswith(b'%PDF')
+ def personal():
+  tab('notebook');p.select_option('#myPlace','8');p.fill('#nickname12','WorkshopXYZ');do('writeNote');do('close')
+  p.fill('#query','WorkshopXYZ');assert p.locator('[data-id="8"]').count()
+  tab('navigator');p.check('#arrows');p.check('#heat');do('navSave')
+  tab('device');p.select_option('#vision','purple');do('access12')
+  assert json.loads(file('report12'))['version']==12
+  tab('identity');backup=file('backup12');assert json.loads(backup)['type']=='SIET-12'
+  with p.expect_navigation():p.set_input_files('#restore12',dict(name='profile.json',mimeType='application/json',buffer=backup))
+  p.wait_for_selector('[data-id]');p.fill('#query','WorkshopXYZ');assert p.locator('[data-id="8"]').count()
+  assert p.evaluate("!!localStorage.getItem('atlas.active')")
+ def visuals():
+  global p
+  p=setup(g,1280);p.wait_for_selector('body.virtual .placeTag:not([hidden])',timeout=45000)
+  tab('explore');p.check('#rain');p.check('#solar');p.check('#cut');p.check('#isolate');do('visual12')
+  p.wait_for_timeout(450);tab('explore');do('saveView');do('loadView:0')
+  for i in [1,2,0,3,4,5]:
+   tab('explore');do('lens:'+str(i));p.wait_for_timeout(170)
+  tab('explore');assert file('shot').startswith(b'\x89PNG')
+ def check(fn):
+  try:fn();print('PASS V12',fn.__name__)
+  except Exception as e:
+   print('FAIL V12',fn.__name__,str(e)[:320]);traceback.print_exc();errors.append(fn.__name__)
+ for test in [routes,study,plans,personal]:check(test)
+ b.close();g=browser(True);check(visuals);g.close()
+ assert not errors,errors

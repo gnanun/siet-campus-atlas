@@ -87,14 +87,15 @@ export function createMap(canvas,d,s,select){
  }
  if(s.path?.length){
  for(const alt of s.alternatives||[]){
-  c.setLineDash([10,6]);shape(alt.map(pt=>project(pt)),null,'#ffb63c',5,false);c.setLineDash([])
+  c.setLineDash([10,6]);shape(alt.map(pt=>project(pt)),null,s.v12?.vision==='orange'?'#eb5d16':'#ffb63c',5,false);c.setLineDash([])
  }
  let pts=s.path.map(q=>project(q))
- shape(pts,null,'white',9,false);shape(pts,null,'#0669ff',6,false);if(s.drive)shape(s.drive.map(q=>project(q)),null,'#923cff',6,false)
+ shape(pts,null,'white',9,false);shape(pts,null,s.v12?.vision==='purple'?'#732ace':s.v12?.vision==='orange'?'#006dac':'#0669ff',6,false);if(s.drive)shape(s.drive.map(q=>project(q)),null,'#923cff',6,false)
  c.setLineDash([4,18]);c.lineDashOffset=s.reduced?0:-performance.now()/45;shape(pts,null,'#9aeaff',2,false);c.setLineDash([]);c.lineDashOffset=0
  if(s.completed)shape(s.completed.map(q=>project(q)),null,'#637a8d',6,false)
  dot(pts[0],7,'white');dot(pts[0],4,'#115ccc')
  }
+ s.field?.draw(c,project,z)
  if(s.dest&&!s.hidden.has('entrances')){let q=project(approach(s.dest,all).point);dot(q,8,'white');dot(q,5,s.dest.gates?.[s.dest.gateIndex||0]?.status==='surveyed'?'#009270':'#fa7731')}
  if(s.path?.length){let [x,y]=project(s.path[0]);labels.push([x-8,y,16,null])}
  if(s.position){let [px,py]=project(s.position);labels.push([px-15,py,30,null])}
