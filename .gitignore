@@ -20,3 +20,5 @@ local.properties
 build/
 .DS_Store
 SIET/SIET-V10.html
+SIET/SIET-V11.html
+site-dist/

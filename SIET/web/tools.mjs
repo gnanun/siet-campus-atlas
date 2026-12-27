@@ -1,3 +1,5 @@
+import {extendTools} from './extras.mjs'
+import {nextEntry,clashes,orderStops,routeCommand,closeNames} from './planner.mjs'
 import {center,dist,edges,approach,length,gps,turns,journey,clearLine} from './route.mjs'
 import {floorEditor} from './floors.mjs'
 
@@ -11,15 +13,16 @@ export function campusTools(api){
  function save(){if(guest)return;try{localStorage.setItem(key,JSON.stringify(user))}catch{notice('Browser storage blocked. Changes last until reload.')}}
  const L=(en,kn,hi)=>state().kn?kn:state().hi?hi:en
  const links={place:['Place & QR','ಸ್ಥಳ ಮತ್ತು ಕ್ಯೂಆರ್','स्थान और QR'],near:['Nearby','ಹತ್ತಿರ','आसपास'],ask:['Ask Atlas','ಪ್ರಶ್ನೆ ಕೇಳಿ','एटलस से पूछें'],trip:['Plan stops','ಪ್ರಯಾಣ','यात्रा योजना'],drive:['Parking','ಪಾರ್ಕಿಂಗ್','पार्किंग'],guide:['Campus tour','ಪರಿಸರ ಪ್ರವಾಸ','परिसर भ्रमण'],scan:['Scan QR','ಸ್ಕ್ಯಾನ್ ಮಾಡಿ','QR स्कैन'],ar:['Camera guide','ಕ್ಯಾಮೆರಾ','कैमरा'],student:['My day','ನನ್ನ ದಿನ','मेरा दिन'],saved:['Saved places','ಉಳಿಸಿದ ಸ್ಥಳ','सहेजे स्थान'],hostel:['Hostels','ವಸತಿ ನಿಲಯ','छात्रावास'],floors:['Floor studio','ಮಹಡಿಗಳು','मंज़िलें'],board:['Notice board','ಸೂಚನೆಗಳು','सूचनाएँ'],safety:['Safety & help','ಸಹಾಯ','सहायता'],location:['Share location','ಸ್ಥಳ ಹಂಚಿಕೆ','स्थान साझा करें'],look:['Map & language','ನಕ್ಷೆ ಮತ್ತು ಭಾಷೆ','मानचित्र और भाषा'],sim:['Route simulator','ಮಾರ್ಗ ಮಾದರಿ','मार्ग मॉडल'],site:['Campus services','ಸೇವೆಗಳು','सेवाएँ']}
+ Object.assign(links,{signals:['GPS & trips','ಜಿಪಿಎಸ್ ಮತ್ತು ಪ್ರಯಾಣ','GPS और यात्रा'],display:['3D controls','3D ನಿಯಂತ್ರಣ','3D नियंत्रण'],shareRoute:['Share route','ಮಾರ್ಗ ಹಂಚಿ','मार्ग साझा करें'],backup:['App & backup','ಆ್ಯಪ್ ಮತ್ತು ನಕಲು','ऐप और बैकअप'],pinMap:['Drop a pin','ಗುರುತು ಇರಿಸಿ','पिन लगाएँ'],insights:['My activity','ನನ್ನ ಚಟುವಟಿಕೆ','मेरी गतिविधि']})
  const title=id=>L(...links[id])
- const icons=['⌖','◎','?','⇢','P','◈','▦','◉','◷','☆','⌂','▤','☷','+','↗','◐','▷','≡']
+ const icons=['⌖','◎','?','⇢','P','◈','▦','◉','◷','☆','⌂','▤','☷','+','↗','◐','▷','≡','◌','◫','↗','⇩','⊕','◴']
  const btn=(action,text,cl='')=>'<button type="button" class="'+cl+'" data-do="'+esc(action)+'">'+esc(text)+'</button>'
  const list=(items,extra=()=>'',prefix='go')=>items.length?items.map(p=>btn(prefix+':'+p.id,name(p)+extra(p),'item')).join(''):'<p>No places yet.</p>'
  const sel=(id,items,value,label='')=>'<label>'+esc(label)+'<select id="'+id+'">'+options(items,value)+'</select></label>'
  const picker=(id,value,label='',items=places)=>sel(id,items.map(p=>[p.id,name(p)]),value,label)
  const field=(id,ph,value='',type='text')=>'<label>'+esc(ph)+'<input type="'+type+'" id="'+id+'" maxlength="120" value="'+esc(value)+'"></label>'
  const note=t=>'<p>'+esc(t)+'</p>'
- const target=()=>s.dest||at(8)||places[0],point=p=>approach(p,edges(data.lines)).point
+ const target=()=>s.dest?.id>0?s.dest:at(8)||places[0],point=p=>approach(p,edges(data.lines)).point
  const freshPoint=()=>s.position&&Date.now()-state().lastFix<25000&&s.accuracy<=25?s.position:null
  const hosted=!pack
  const off=()=>note('This copy runs locally. Connect to the full campus server to share updates with other visitors.')
@@ -39,7 +42,7 @@ export function campusTools(api){
  const actions={}
  function open(tab='home'){
  cleanupNow()
- hub.innerHTML='<div class="hubTop">'+(tab==='home'?'<small>SIET &nbsp; / &nbsp; V10</small>':btn('back','‹ '+L('Tools','ಸಾಧನ','साधन')))+btn('close','×','dismiss')+'</div><h2>'+(tab==='home'?L('Campus tools','ಪರಿಸರ ಸಾಧನಗಳು','परिसर साधन'):title(tab))+'</h2><div id="content"></div><output role="status" id="toolStatus"></output>'
+ hub.innerHTML='<div class="hubTop">'+(tab==='home'?'<small>SIET &nbsp; / &nbsp; V11</small>':btn('back','‹ '+L('Tools','ಸಾಧನ','साधन')))+btn('close','×','dismiss')+'</div><h2>'+(tab==='home'?L('Campus tools','ಪರಿಸರ ಸಾಧನಗಳು','परिसर साधन'):title(tab))+'</h2><div id="content"></div><output role="status" id="toolStatus"></output>'
  if(!hub.open)hub.showModal()
  hub.scrollTop=0
  hub.setAttribute('aria-label',hub.querySelector('h2').textContent)
@@ -47,7 +50,7 @@ export function campusTools(api){
  const content=$('#content')
  if(tab==='home'){
  content.innerHTML='<div class="stack">'+btn('place',s.dest?name(s.dest)+' · QR ↗':L('Find a destination','ಸ್ಥಳ ಹುಡುಕಿ','स्थान खोजें'),'selected')+btn('look','English · ಕನ್ನಡ · हिन्दी')+'</div>'+
- [0,8,14].map((start,i)=>'<h3>'+[L('Explore','ಅನ್ವೇಷಿಸಿ','खोजें'),L('Campus life','ವಿದ್ಯಾರ್ಥಿ ಜೀವನ','छात्र जीवन'),L('Utilities','ಸೌಲಭ್ಯಗಳು','सुविधाएँ')][i]+'</h3><div class="tiles">'+Object.keys(links).slice(start,[8,14,18][i]).map((id,j)=>'<button data-do="'+id+'"><i>'+icons[start+j]+'</i>'+title(id)+'</button>').join('')+'</div>').join('')+
+ [0,8,14].map((start,i)=>'<h3>'+[L('Explore','ಅನ್ವೇಷಿಸಿ','खोजें'),L('Campus life','ವಿದ್ಯಾರ್ಥಿ ಜೀವನ','छात्र जीवन'),L('Utilities','ಸೌಲಭ್ಯಗಳು','सुविधाएँ')][i]+'</h3><div class="tiles">'+Object.keys(links).slice(start,[8,14,24][i]).map((id,j)=>'<button data-do="'+id+'"><i>'+icons[start+j]+'</i>'+title(id)+'</button>').join('')+'</div>').join('')+
  note((guest?'Guest · ':user.profile?user.profile+' · ':'')+(hosted?'Campus server':'Standalone')+' · '+places.length+' places · '+data.closed.length+' road closures')
  }else Promise.resolve(pages[tab](content)).catch(e=>notice(e.message))
  }
@@ -70,6 +73,9 @@ export function campusTools(api){
  document.body.dataset.map=pref.palette||'classic'
  s.land=({forest:'#30664a',coast:'#416981',sand:'#897354'})[pref.palette]
  s.night=pref.sky==='night'||(pref.sky==='auto'&&[0,1,2,3,4,5,18,19,20,21,22,23].includes(new Date().getHours()))
+ s.sky=pref.sky
+ if(['sunrise','sunset'].includes(pref.sky)||pref.sky==='auto'&&new Date().getHours()===18)s.night=false
+ for(const k of ['traffic','motion','fade','noRoof','stayAwake','autoZoom'])s[k]=pref[k]??['motion','autoZoom'].includes(k)
  document.body.classList.toggle('night',s.night)
  for(let k of ['smooth','buzz','eco','landmarks'])s[k]=!!pref[k]
  s.parkPin=user.pin?.xy||null
@@ -78,7 +84,7 @@ export function campusTools(api){
  pages.look=c=>{
  let p=user.prefs
  c.innerHTML=sel('locale',[['en','English'],['kn','ಕನ್ನಡ'],['hi','हिन्दी']],state().kn?'kn':state().hi?'hi':'en','Language')+
- [['theme',['dark','light'],'Interface'],['palette',['classic','forest','coast','sand'],'Map colours'],['sky',['day','night','auto'],'Daylight']].map(([k,arr,label])=>sel(k,arr.map(x=>[x,x]),p[k],label)).join('')+
+ [['theme',['dark','light'],'Interface'],['palette',['classic','forest','coast','sand'],'Map colours'],['sky',['day','sunrise','sunset','night','auto'],'Daylight']].map(([k,arr,label])=>sel(k,arr.map(x=>[x,x]),p[k],label)).join('')+
  [['smooth','Reduce small GPS jumps'],['buzz','Vibrate before turns'],['landmarks','Name landmarks at turns'],['eco','Battery saver · lower rendering and next GPS request precision']].map(([k,label])=>'<label><input type="checkbox" id="'+k+'" '+(p[k]?'checked':'')+'> '+label+'</label>').join('')+
  btn('apply','Apply settings','primary')+'<h3>Online layers</h3>'+note('Only campus coordinates are requested. These services need internet access.')+btn('sat',s.satellite?'Hide satellite':'Satellite · Esri')+btn('weather','Load campus weather')+btn('clearFx','Clear effects')+'<div id="wx"></div>'
  }
@@ -119,7 +125,7 @@ export function campusTools(api){
  }
  const code=p=>hosted?location.origin+'/#place='+p.id:'SIET:'+p.id
  function qr(p){
- let q=new window.AtlasQR(-1,1);q.addData(code(p));q.make()
+ let q=new window.AtlasQR(-1,1);q.addData(typeof p==='string'?p:code(p));q.make()
  const size=q.getModuleCount(),canvas=$('#qr'),ctx=canvas.getContext('2d')
  canvas.width=canvas.height=(size+8)*8
  ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#081828'
@@ -149,14 +155,6 @@ export function campusTools(api){
  pages.saved=c=>c.innerHTML='<h3>Favourites</h3>'+list(user.favs.map(at).filter(Boolean))+'<h3>Recent</h3>'+list(user.history.map(at).filter(Boolean))+btn('clearHistory','Clear history')
  actions.clearHistory=()=>{user.history=[];save();open('saved')}
  pages.hostel=c=>c.innerHTML=note('Check entry restrictions before visiting.')+list(places.filter(p=>/hostel|mess|quarters|^obh|^nbh/i.test(p.name)))
- pages.near=c=>{
- let render=()=>{
- let pt=$('#around').value==='gps'?freshPoint():point(at($('#around').value))
- $('#nearList').innerHTML=pt?note('Straight-line distance to mapped approaches')+list(places.slice().sort((a,b)=>dist(pt,point(a))-dist(pt,point(b))),p=>' · '+Math.round(dist(pt,point(p)))+' m'):note('Waiting for an accurate GPS position. You can also pick a landmark.')+btn('gpsOn','Enable GPS')
- }
- c.innerHTML=sel('around',[['gps','My GPS'],...places.map(p=>[p.id,name(p)])],freshPoint()?'gps':target().id,'Near')+'<div id="nearList"></div>'
- $('#around').onchange=render;render()
- }
  actions.gpsOn=()=>{close();api.locate()}
  function suggest(text){
  const words=text.toLowerCase().replace(/[?.,!]/g,' ').split(/\s+/).filter(x=>x.length>1&&!['how','do','i','the','where','is','can','find','near','take','me','to','please','show','go','from','get','कहाँ','है','ಎಲ್ಲಿ'].includes(x))
@@ -172,7 +170,12 @@ export function campusTools(api){
  $('#askText').onkeydown=e=>{if(e.key==='Enter')actions.answer()}
  }
  actions.answer=()=>{
- let text=$('#askText').value,items=suggest(text),p=items[0]
+ let text=$('#askText').value,items=suggest(text)
+ const find=q=>places.find(p=>[p.name,p.kn,p.hindi].some(n=>n?.toLowerCase()===q.trim().toLowerCase()))||suggest(q)[0]||closeNames(places,q)[0]
+ const asked=routeCommand(text,find)
+ if(asked){$('#matches').innerHTML=btn('pair:'+asked[0].id+'-'+asked[1].id,name(asked[0])+' → '+name(asked[1]),'primary');return}
+ if(!items.length)items=closeNames(places,text)
+ let p=items[0]
  let from=state().origin,answer=''
  if(p){
  answer=name(p)+' · '+(p.description||p.kind)
@@ -180,6 +183,7 @@ export function campusTools(api){
  }
  $('#matches').innerHTML=p?note(answer)+list(items):note('Try a campus name, hostel, parking, sport or hospital.')
  }
+ actions.pair=arg=>{const [a,b]=arg.split('-').map(at);close();api.manual(a,b)}
  actions.mic=()=>{
  let Voice=window.SpeechRecognition||window.webkitSpeechRecognition
  if(!Voice)throw Error('Voice search unavailable in this browser. Type a place instead.')
@@ -203,11 +207,22 @@ export function campusTools(api){
  html+='<div class="stack">'+btn('stage:'+i,(i+1)+'. '+name(b)+' · '+(path?Math.round(length(path))+' m':'No route'))+btn('drop:'+i,'Remove')+'</div>'
  a=b
  }
- c.innerHTML=picker('startTrip',base,'Walking from')+picker('stopTrip',target().id,'Next stop')+btn('addStop','Add stop')+btn('resetTrip','Clear')+diagram+html+(ok?note(Math.round(total)+' m · '+Math.ceil(total/78)+' min on foot · select a leg for directions')+btn('stage:0','Open first leg','primary'):'')
+ c.innerHTML=picker('startTrip',base,'Walking from')+picker('stopTrip',target().id,'Next stop')+btn('addStop','Add stop')+btn('resetTrip','Clear')+(group.length>1?btn('optimise','Optimise stops'):'')+diagram+html+(ok?note(Math.round(total)+' m · '+Math.ceil(total/78)+' min on foot · select a leg for directions')+btn('stage:0','Open first leg','primary'):'')
  $('#startTrip').onchange=e=>{base=e.target.value;open('trip')}
  schematic($('#scheme'),paths)
  }
  actions.addStop=()=>{let n=+$('#stopTrip').value;if(n===(group.at(-1)??+base))throw Error('Select a different stop');if(group.length>=12)throw Error('Up to 12 stops');group.push(n);open('trip')}
+ actions.optimise=async()=>{
+  const ids=[+base,...group],cost=[]
+  for(const a of ids){
+   if(!$('#startTrip'))return
+   notice('Optimising… '+(cost.length+1)+' / '+ids.length)
+   cost.push(ids.map(b=>{if(a===b)return 0;const path=api.runTrip(at(a),at(b)).paths[0];return path?length(path):Infinity}))
+   await new Promise(resolve=>setTimeout(resolve,0))
+  }
+  if(ids.join()!==[+base,...group].join()||!$('#startTrip'))return
+  group=orderStops(group,cost);$('#legBar')?.remove();open('trip');notice('Shortest stop order')
+ }
  actions.drop=i=>{$('#legBar')?.remove();group.splice(+i,1);open('trip')}
  actions.resetTrip=()=>{$('#legBar')?.remove();group=[];open('trip')}
  actions.stage=i=>{tripIndex=+i;close();api.manual(at(group[tripIndex-1]??base),at(group[i]));tripBar()}
@@ -263,22 +278,22 @@ export function campusTools(api){
  pages.student=c=>{
  let now=new Date()
  const agenda=user.schedule.map((x,i)=>{
- let d=new Date(x.date)
- if(x.repeat){d=new Date(now);d.setHours(+x.time.slice(0,2),+x.time.slice(3),0,0);d.setDate(d.getDate()+(x.day-d.getDay()+7)%7);if(d<now)d.setDate(d.getDate()+7)}
+ let d=nextEntry(x,now)
  return {...x,d,i}
  }).sort((a,b)=>a.d-b.d)
+ const conflicts=clashes(user.schedule)
  let next=agenda.find(x=>x.d>=now&&x.type==='Class')
  c.innerHTML=field('nickname','Display name',user.profile)+btn('profile','Save profile')+btn('guest',guest?'Leave guest mode':'Use as guest')+note(guest?'Temporary session. Leaving discards guest entries.':'Saved on this device. Guest mode hides your personal lists.')+
  (next?btn('go:'+next.place,'Next class · '+next.title+' → '+name(at(next.place)),'primary'):'')+
- agenda.map(x=>'<div class="card">'+esc(x.type+' · '+x.title)+'<br>'+esc((x.repeat?day[x.day]+' · ':'')+x.d.toLocaleString())+'<br>'+btn('go:'+x.place,name(at(x.place)))+btn('removeEvent:'+x.i,'Remove')+'</div>').join('')+
- '<h3>Add to schedule</h3>'+sel('kind',['Class','Exam','Event'].map(x=>[x,x]),'Class')+field('subject','Title')+field('when','Local date and time','','datetime-local')+picker('venue',target().id,'Venue')+'<label><input id="repeat" type="checkbox"> Repeat weekly</label>'+btn('addEvent','Save to timetable','primary')
+ agenda.map(x=>'<div class="card">'+(conflicts.has(x.i)?'<strong class="warn">Schedule conflict</strong><br>':'')+esc(x.type+' · '+x.title)+'<br>'+esc((x.repeat?day[x.day]+' · ':'')+x.d.toLocaleString())+'<br>'+btn('go:'+x.place,name(at(x.place)))+btn('removeEvent:'+x.i,'Remove')+'</div>').join('')+
+ '<h3>Add to schedule</h3>'+sel('kind',['Class','Exam','Event'].map(x=>[x,x]),'Class')+field('subject','Title')+field('when','Local date and time','','datetime-local')+picker('venue',target().id,'Venue')+field('duration','Duration in minutes',60,'number')+'<label><input id="repeat" type="checkbox"> Repeat weekly</label>'+btn('addEvent','Save to timetable','primary')
  }
  actions.profile=()=>{user.profile=$('#nickname').value.trim();save();open('student')}
- actions.guest=()=>{if(share)throw Error('Stop location sharing first');guest=!guest;user=guest?fresh():read();group=[];$('#legBar')?.remove();api.guest();apply();open('student')}
+ actions.guest=()=>{if(share)throw Error('Stop location sharing first');connection=null;guest=!guest;user=guest?fresh():read();group=[];$('#legBar')?.remove();api.guest();apply();open('student')}
  actions.addEvent=()=>{
  let date=$('#when').value,title=$('#subject').value.trim(),d=new Date(date)
  if(!title||!Number.isFinite(+d))throw Error('Enter a title and valid time')
- user.schedule.push({date,title,day:d.getDay(),time:date.slice(11),type:$('#kind').value,place:+$('#venue').value,repeat:$('#repeat').checked})
+ user.schedule.push({duration:Math.max(1,Math.min(1440,Math.round(+$("#duration").value)||60)),date,title,day:d.getDay(),time:date.slice(11),type:$('#kind').value,place:+$('#venue').value,repeat:$('#repeat').checked})
  save();open('student')
  }
  actions.removeEvent=i=>{user.schedule.splice(+i,1);save();open('student')}
@@ -326,7 +341,7 @@ export function campusTools(api){
  actions.revoke=async()=>{let old=share;clearShare();open('location');if(old)await call('beacon',{...old,action:'stop'})}
  actions.beacon=async()=>{
  if(!freshPoint())throw Error('Enable GPS and wait for a fresh campus fix.')
- if(!isSecureContext)throw Error('Open the campus server over HTTPS.');if(!confirm('Share your approximate campus location with anyone who has the link for up to 15 minutes?'))return
+ if(!isSecureContext)throw Error('Open the campus server over HTTPS.');if(!confirm(api.t('Share your approximate campus location with anyone who has the link for up to 15 minutes?')))return
  if(share)return
  share=await call('beacon',{action:'start'})
  const update=async()=>{
@@ -340,6 +355,7 @@ export function campusTools(api){
  actions.sendURL=()=>shareText(location.origin+'/#live='+share.code)
  addEventListener('pagehide',()=>{if(share){fetch('/api/beacon',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({...share,action:'stop'})}).catch(()=>{});clearShare()}cleanupNow()})
  function decode(raw){
+ if(extras.routeHash(String(raw).split('#').at(-1)))return
  let match=String(raw).trim().match(/^(?:SIET:|(?:https?:\/\/[^\s#]+)?#place=)?(\d+)$/i)
  let p=match&&at(match[1]);if(!p)throw Error('Unknown campus code')
  selected=p;cleanupNow()
@@ -382,12 +398,18 @@ export function campusTools(api){
  update();timer=setInterval(update,500)
  let stop=cleanup;cleanup=()=>{stop();clearInterval(timer);for(let k of ['deviceorientationabsolute','deviceorientation'])removeEventListener(k,on)}
  }
- pages.floors=c=>floorEditor(c,{buildings:places.filter(p=>p.kind==='building'),place:(selected||s.dest)?.id,name,esc,options,notice,hosted,call,download,guest,key,route:p=>{close();choose(p)}})
+ let connection
+ pages.floors=c=>floorEditor(c,{buildings:places.filter(p=>p.kind==='building'),place:connection?.id||(selected||s.dest)?.id,name,esc,options,notice,hosted,call,download,guest,key,connection,reduced:s.reduced,t:api.t,route:(b,door)=>{
+  close();connection=door
+  if(door)b.gateIndex=door.gate
+  choose(b)
+ }})
  function landmark(pt){
  let p=places.slice().sort((a,b)=>dist(center(a),pt)-dist(center(b),pt))[0]
  return dist(center(p),pt)<46?' · '+name(p):''
  }
  async function hash(){
+ if(extras.routeHash(location.hash.slice(1)))return
  let q=new URLSearchParams(location.hash.slice(1))
  if(q.has('place')&&at(q.get('place')))choose(at(q.get('place')))
  if(q.has('live')&&hosted){
@@ -420,5 +442,6 @@ export function campusTools(api){
  }catch{}
  },20000)
  }
- return {open,launch,landmark,receipt,recent:p=>{selected=p;user.history=[p.id,...user.history.filter(i=>i!==p.id)].slice(0,10);save()}}
+ const extras=extendTools({api,pages,actions,at,btn,field,sel,picker,list,note,notice,download,open,close,qr,shareText,apply,freshPoint,point,schematic,diagram,user:()=>user,guest:()=>guest,save,clean:fn=>{cleanup=fn}})
+ return {open,launch,landmark,receipt,door:()=>connection,clearDoor:()=>connection=null,stats:extras.stats,persist:save,recent:p=>{selected=p;const counts=extras.stats().picks;counts[p.id]=(counts[p.id]||0)+1;user.history=[p.id,...user.history.filter(i=>i!==p.id)].slice(0,10);save()}}
 }

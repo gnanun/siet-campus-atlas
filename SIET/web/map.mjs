@@ -86,6 +86,9 @@ export function createMap(canvas,d,s,select){
  if(!s.hidden.has('entrances')){dot(project(path.at(-1)),7,'#0b1b2e');dot(project(path.at(-1)),5,color)}
  }
  if(s.path?.length){
+ for(const alt of s.alternatives||[]){
+  c.setLineDash([10,6]);shape(alt.map(pt=>project(pt)),null,'#ffb63c',5,false);c.setLineDash([])
+ }
  let pts=s.path.map(q=>project(q))
  shape(pts,null,'white',9,false);shape(pts,null,'#0669ff',6,false);if(s.drive)shape(s.drive.map(q=>project(q)),null,'#923cff',6,false)
  c.setLineDash([4,18]);c.lineDashOffset=s.reduced?0:-performance.now()/45;shape(pts,null,'#9aeaff',2,false);c.setLineDash([]);c.lineDashOffset=0
@@ -146,6 +149,10 @@ export function createMap(canvas,d,s,select){
  pointers.delete(e.pointerId)
  if(moved||pointers.size)return
  let rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top
+ if(s.dropPin){
+  const u=(x-ox)/z,v=(y-oy)/z/tilt
+  return s.dropPin([cx+u*Math.cos(angle)+v*Math.sin(angle),cy-u*Math.sin(angle)+v*Math.cos(angle)])
+ }
  let p=labels.find(([a,b,l])=>x>=a&&x<=a+l&&Math.abs(y-b)<13)?.[3]||[...hits].reverse().find(([pts])=>inside([x,y],pts))?.[1]
  if(p)select(p)
  }

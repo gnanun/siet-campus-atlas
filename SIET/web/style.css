@@ -147,3 +147,25 @@ body.needsUpdate :is(#query,#clear,#tools,#gps,#lang,#opts){pointer-events:none;
 body.needsUpdate #revision{font-weight:bold}
 #hub .tiles i{font-family:Arial,sans-serif}
 #hub .tiles button:focus-visible{outline-offset:-3px}
+
+/* Atlas 11 */
+.journeyControls,.tracking,.filterGrid{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+.journeyControls:empty{display:none}
+.journeyControls button,.tracking button{padding:7px 10px;font-size:.89em}
+.tracking{border:1px solid #729dbb60;padding:10px;border-radius:13px}
+.tracking progress{width:100%;accent-color:#f3b859}
+.tracking b{font-variant-numeric:tabular-nums}
+#completion{color:#54dbbc;font-size:1.25em}
+#countdown{font-variant-numeric:tabular-nums}
+.filterGrid>label{min-width:105px;flex:1}
+#hub #level3d,#hub #floorMap{touch-action:none;cursor:crosshair}
+#hub button[aria-pressed=true]{background:#08786b;color:white}
+#hub #level3d{cursor:grab}
+#hub #level3d:active{cursor:grabbing}
+#hub .tiles button{overflow-wrap:anywhere}
+#depart{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(90vw,460px);background:#112c42;color:white;z-index:20;padding:8px;border-radius:15px;box-shadow:0 6px 24px #001c}
+#depart button:first-child{max-width:80%;overflow-wrap:anywhere}
+#hub a{overflow-wrap:anywhere}
+#hub #signalReadout strong{font-size:1.22em}
+#revision[hidden],#depart[hidden]{display:none}
+@media(max-width:440px){#hub .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#hub .tiles button{min-height:68px}}

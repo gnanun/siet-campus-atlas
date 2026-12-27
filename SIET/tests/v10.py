@@ -7,7 +7,7 @@ with sync_playwright() as pw:
  p=b.new_page(viewport={'width':390,'height':844},reduced_motion='reduce',is_mobile=True,has_touch=True)
  p.set_default_timeout(15000)
  errors=[]
- p.on('pageerror',lambda e:(errors.append(str(e)),print('ERROR',str(e))))
+ p.on('pageerror',lambda e:(errors.append(str(e)),print('ERROR',e.stack)))
  p.on('dialog',lambda d:d.accept())
  p.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok,no){window.fix=ok;return 1},clearWatch(){}}})
  window.locate=(x,y,accuracy=4,speed=null)=>fix({coords:{latitude:13.378-y/110635,longitude:77.092+x/108320,accuracy,speed},timestamp:Date.now()})

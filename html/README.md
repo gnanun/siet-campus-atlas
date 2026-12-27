@@ -6,6 +6,7 @@ The highest numbered base file matches [index.html](../index.html). Older versio
 
 | Edition | Standalone page |
 | --- | --- |
+| V11 | [SIET-V11.html](SIET-V11.html) |
 | V10 | [SIET-V10.html](SIET-V10.html) |
 | V9 audit fixes | [SIET-V9-Audit-Fix.html](SIET-V9-Audit-Fix.html) |
 | V9 exit routes | [SIET-V9-Exit-Routes.html](SIET-V9-Exit-Routes.html) |
