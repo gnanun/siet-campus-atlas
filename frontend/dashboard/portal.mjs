@@ -3,10 +3,9 @@ import {toolbar} from '../../explore-campus/components/toolbar.mjs'
 export {campusGroups}
 
 export function portal({api,open}){
- const {s,map,photoURL}=api
+ const {s,map}=api
  const $=id=>document.getElementById(id)
  const home=$('campusHome')
- $('heroPhoto').src=photoURL(14)
  $('schools').innerHTML=campusGroups.map(([title,hint,,path],i)=>
   '<button class="school" type="button" data-school="'+i+'" aria-haspopup="dialog" aria-controls="guideSoon"><i><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="'+path+'"/></svg></i><span><b>'+title+'</b><small>'+hint+'</small></span><span class="soon">Coming soon</span></button>'
  ).join('')

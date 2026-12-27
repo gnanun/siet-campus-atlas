@@ -11,6 +11,7 @@ with sync_playwright() as pw:
  p.on('pageerror',lambda e:errors.append(str(e)))
  p.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok,bad){window.loc=ok;window.reject=bad;return 1},clearWatch(){}}})""")
  p.goto(url)
+ p.wait_for_function("document.getElementById('heroPhoto').naturalWidth===1120")
  p.click('#exploreCampus')
  p.go_back();p.wait_for_selector('#campusHome')
  p.go_forward();p.wait_for_selector('#routeBar')

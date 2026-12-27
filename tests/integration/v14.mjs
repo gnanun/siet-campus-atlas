@@ -23,6 +23,10 @@ for(const n of [192,512]){
  assert.equal(icon.readUInt32BE(16),n);assert.equal(icon.readUInt32BE(20),n)
 }
 const html=read('index.html')
+const hero=readFileSync('frontend/dashboard/siet-entrance.webp')
+for(const page of [html,read('assets/generated/index.html')]){
+ assert(page.includes('id="heroPhoto" src="data:image/webp;base64,'+hero.toString('base64')+'"'))
+}
 for(const p of ['assets/icons/192.png','assets/branding/emblem.png','assets/branding/shridevi.png']){
  assert(html.includes('data:image/png;base64,'+readFileSync(p).toString('base64')))
 }
