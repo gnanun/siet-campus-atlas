@@ -6225,6 +6225,13 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         c.textBaseline = "middle";
         for (let p of [...visible].filter((p2) => !p2.restricted && !["boundary", "road"].includes(p2.kind)).sort((a, b) => priority(b) - priority(a))) {
           let [x, y] = project2(center(p)), name = s.name(p), width = c.measureText(name).width + 18, left = x - width / 2;
+          if (small() && x >= 0 && x < w && y >= 0 && y < h && (p === s.dest || p.kind === "gate")) {
+            const right = w - (y < 360 ? 65 : 10);
+            if (width < right - 7) {
+              left = Math.max(6, Math.min(left, right - width));
+              x = left + width / 2;
+            }
+          }
           if (p.kind === "gate" && s.hidden.has("entrances") || small() && left + width > w - 62 && y < 360 || left < 4 || y < 16 || x + width / 2 > w - 8 || y > h - 12 || labels.some(([a, b, l]) => Math.abs(b - y) < (small() ? 34 : 27) && a < left + width + 4 && a + l + 4 > left)) continue;
           labels.push([left, y, width, p]);
           c.fillStyle = s.dest === p ? "#0264dc" : s.matches.has(p) ? "#915100" : "#09202de8";
@@ -7061,7 +7068,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         track(true);
       });
       if ($("#preview")) btn("preview", tour);
-      if (manual && s.path) manualDeck(main, t, mode === "chair" ? t(phase) : leg ? t(phase) + (leg.walk.length ? " · " + t("Park and walk") + " " + measure(length(leg.walk)) : "") : null);
+      if (manual && s.path) manualDeck(main, t, mode === "chair" ? t("Unverified wheelchair route. Ramps, steps, slopes and kerbs have not been surveyed.") : leg ? t(phase) + (leg.walk.length ? " · " + t("Park and walk") + " " + measure(length(leg.walk)) : "") : null);
       if (exitStart && s.path) steps();
       if ($("#go")) {
         btn("go", () => {

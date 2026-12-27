@@ -437,7 +437,7 @@ function render(){
  main.querySelectorAll('[data-path]').forEach(b=>b.onclick=()=>{index=+b.dataset.path;plan();fitRoute()})
  if($('#locate'))btn('locate',()=>{requested=true;track(true)})
  if($('#preview'))btn('preview',tour)
- if(manual&&s.path)manualDeck(main,t,mode==='chair'?t(phase):leg? t(phase)+(leg.walk.length?' · '+t('Park and walk')+' '+measure(length(leg.walk)):''):null)
+ if(manual&&s.path)manualDeck(main,t,mode==='chair'?t('Unverified wheelchair route. Ramps, steps, slopes and kerbs have not been surveyed.'):leg? t(phase)+(leg.walk.length?' · '+t('Park and walk')+' '+measure(length(leg.walk)):''):null)
  if(exitStart&&s.path)steps()
  if($('#go')){btn('go',()=>{if(active){stop();setStatus(from==='gps'?(s.loc?'GPS':'GPS pending'):'Manual preview');if(from==='gps'&&!s.loc)plan();else render();map.draw();return}begin()})
  if(pendingWalk||length(s.path)<=1){

@@ -129,4 +129,8 @@ body.compactTrip:has(.previewDeck){--dock:66px}
 @media(max-width:365px) and (min-height:500px){
  body.routing:has(.previewDeck):not(.compactTrip){--dock:273px}
 }
-
+body .previewDeck .estimateNote.important{font-size:12px;line-height:1.3;color:var(--ink);font-weight:600}
+@media(max-width:600px){
+ body.routing:has(.estimateNote.important):not(.compactTrip){--dock:clamp(280px,51dvh,350px)}
+ #tripContent .previewDeck .placeCard:has(.important){padding-block:5px}
+}

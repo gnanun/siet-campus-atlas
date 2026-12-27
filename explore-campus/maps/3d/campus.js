@@ -1040,7 +1040,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  for(let {p,tag,point} of tags.slice().sort((a,b)=>priority(b.p)-priority(a.p))){
  let v=point.clone().project(cam),x=(v.x+1)*canvas.clientWidth/2,y=(1-v.y)*canvas.clientHeight/2
  if(state.v12?.isolate&&p.id!==state.v12.soloId||state.hidden.has('labels')||!group(p.kind).visible||ground||v.z>=1||v.z<0||x<16||x>canvas.clientWidth-16||y<12||y>canvas.clientHeight-25){tag.hidden=true;continue}
- let text=state.name(p),width=text.length*(state.kn?6:4.2)+15
+ let text=state.name(p),width=text.length*(state.kn?6:innerWidth<600?3.85:4.2)+(innerWidth<600?12:15)
  if(p.kind==='gate'||(p===state.dest&&state.path))x=Math.max(width+2,Math.min(x,canvas.clientWidth-width-68))
  tag.hidden=(x+width>canvas.clientWidth-57&&y<(innerWidth<760?374:385))||x<width||x+width>canvas.clientWidth||boxes.some(([a,b,w])=>Math.abs(y-b)<(innerWidth<760?36:29)&&Math.abs(x-a)<w+width)
  if(tag.hidden)continue

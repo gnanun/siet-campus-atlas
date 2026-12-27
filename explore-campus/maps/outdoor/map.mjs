@@ -111,6 +111,10 @@ export function createMap(canvas,d,s,select){
  c.font='600 '+(s.large?16:small()?13:12)+'px system-ui';c.textBaseline='middle'
  for(let p of [...visible].filter(p=>!p.restricted&&!['boundary','road'].includes(p.kind)).sort((a,b)=>priority(b)-priority(a))){
  let [x,y]=project(center(p)),name=s.name(p),width=c.measureText(name).width+18,left=x-width/2
+ if(small()&&x>=0&&x<w&&y>=0&&y<h&&(p===s.dest||p.kind==='gate')){
+  const right=w-(y<360?65:10)
+  if(width<right-7){left=Math.max(6,Math.min(left,right-width));x=left+width/2}
+ }
  if(p.kind==='gate'&&s.hidden.has('entrances')||small()&&left+width>w-62&&y<360||left<4||y<16||x+width/2>w-8||y>h-12||labels.some(([a,b,l])=>Math.abs(b-y)<(small()?34:27)&&a<left+width+4&&a+l+4>left))continue
  labels.push([left,y,width,p]);c.fillStyle=s.dest===p?'#0264dc':s.matches.has(p)?'#915100':'#09202de8'
  c.beginPath();c.roundRect(left,y-(small()?15:11),width,small()?30:23,8);c.fill();c.fillStyle='white';c.fillText(name,left+9,y+1)

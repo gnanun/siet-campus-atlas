@@ -19,7 +19,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 })()))
 self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET')return
- const path=e.request.url.split('?')[0]
+ const path=e.request.url.split(/[?#]/,1)[0]
  const wanted=path===root||path===url('index.html')?url('index.html'):assets.includes(path)?path:null
  if(!wanted)return
  e.respondWith((async()=>{
