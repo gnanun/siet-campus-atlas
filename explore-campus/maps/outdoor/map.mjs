@@ -98,7 +98,7 @@ export function createMap(canvas,d,s,select){
   c.setLineDash([10,6]);shape(alt.map(pt=>project(pt)),null,s.v12?.vision==='orange'?'#eb5d16':'#ffb63c',5,false);c.setLineDash([])
  }
  let pts=s.path.map(q=>project(q))
- shape(pts,null,'white',9,false);shape(pts,null,s.v12?.vision==='purple'?'#732ace':s.v12?.vision==='orange'?'#006dac':'#0669ff',6,false);if(s.drive)shape(s.drive.map(q=>project(q)),null,'#923cff',6,false)
+ shape(pts,null,'white',9,false);shape(pts,null,s.colors16==='mono'?'#111111':s.colors16==='blue'?'#005dbf':s.colors16==='purple'?'#7529af':s.v12?.vision==='purple'?'#732ace':s.v12?.vision==='orange'?'#006dac':'#0669ff',6,false);if(s.drive)shape(s.drive.map(q=>project(q)),null,({blue:'#be4700',purple:'#b78400',mono:'#333333'})[s.colors16]||'#923cff',6,false)
  c.setLineDash([4,18]);c.lineDashOffset=s.reduced?0:-performance.now()/45;shape(pts,null,'#9aeaff',2,false);c.setLineDash([]);c.lineDashOffset=0
  if(s.completed)shape(s.completed.map(q=>project(q)),null,'#637a8d',6,false)
  dot(pts[0],7,'white');dot(pts[0],4,'#115ccc')

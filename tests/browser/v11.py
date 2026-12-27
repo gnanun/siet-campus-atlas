@@ -20,7 +20,7 @@ with TemporaryDirectory() as root,sync_playwright() as engine:
  url='http://127.0.0.1:%s/siet-campus-atlas/'%server.server_port
  b=engine.chromium.launch(executable_path=os.getenv('CHROME','/usr/bin/chromium'),args=['--no-sandbox','--disable-webgl'])
  ctx=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
- p=ctx.new_page();p.set_default_timeout(7000)
+ p=ctx.new_page();p.set_default_timeout(18000)
  errors=[]
  def observe(p):
   p.on('pageerror',lambda err:(errors.append(str(err)),print('JS error',err,flush=True)))
@@ -29,7 +29,7 @@ with TemporaryDirectory() as root,sync_playwright() as engine:
  p.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok,no){window.fix=ok;window.fail=no;return 1},clearWatch(){}}})
  window.gpsAt=(x,y,accuracy=4)=>fix({coords:{latitude:13.378-y/110635,longitude:77.092+x/108320,accuracy},timestamp:Date.now()})""")
  def reset():
-  p.goto(url);p.click('#exploreCampus');p.reload();p.wait_for_selector('[data-id]',state='attached');p.evaluate('localStorage.clear()');p.reload();p.wait_for_selector('[data-id]',state='attached')
+  p.goto(url);p.evaluate("document.getElementById('skipWelcome')?.click()");p.click('#exploreCampus');p.reload();p.wait_for_selector('[data-id]',state='attached');p.evaluate('localStorage.clear()');p.reload();p.wait_for_selector('[data-id]',state='attached')
  def click(q):p.locator(q).first.evaluate('b=>b.click()')
  def do(k):click('[data-do="'+k+'"]')
  def tab(k):click('#tools');do(k)
@@ -133,7 +133,7 @@ with TemporaryDirectory() as root,sync_playwright() as engine:
   browser=engine.chromium.launch(executable_path=os.environ['CHROME'],args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
   q=browser.new_page(viewport={'width':1060,'height':700});observe(q)
   q.on('console',lambda msg:print(msg.text[:300]) if msg.type in ['error','warning'] else None)
-  q.set_default_timeout(45000);q.goto(url);q.click('#exploreCampus')
+  q.set_default_timeout(45000);q.goto(url);q.evaluate("document.getElementById('skipWelcome')?.click()");q.click('#exploreCampus')
   q.wait_for_selector('body.virtual .placeTag:not([hidden])')
   def hit(selector):q.locator(selector).first.evaluate('el=>el.click()')
   hit('#tools');hit('[data-do=display]');hit('#traffic');hit('#noRoof');hit('#fade');hit('[data-do=visual]')

@@ -13,7 +13,7 @@ with sync_playwright() as w:
  p.on('dialog',lambda e:e.accept())
  p.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok,no){window.fix=ok;window.badFix=no;return 22},clearWatch(){window.cleared=true}}})""")
  p.context.set_offline(True)
- p.goto(Path(sys.argv[1]).resolve().as_uri());p.click('#exploreCampus');p.wait_for_selector('[data-id]',state='attached')
+ p.goto(Path(sys.argv[1]).resolve().as_uri());p.evaluate("document.getElementById('skipWelcome')?.click()");p.click('#exploreCampus');p.wait_for_selector('[data-id]',state='attached')
  p.click('#findPlace')
  for cat in sorted(set(x['kind'] for x in places)):
   p.select_option('#category',cat)

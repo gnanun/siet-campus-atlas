@@ -1,3 +1,4 @@
+import {optimisePhoto} from '../../scripts/photos.mjs'
 import sharp from 'sharp'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
@@ -9,6 +10,7 @@ import release from '../../config/release.json' with {type:'json'}
 const read=p=>readFileSync(p,'utf8')
 const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex')
 const current=hash('index.html')
+assert.equal(hash('html/SIET-V15.html'),'c820c718dd1de0b67b3fa9534a3505256d19f8ac49b44b2c8e75549844aac952')
 assert.equal((await sharp('site-dist/campus-preview.jpg').metadata()).width,1200)
 assert.equal(hash('html/SIET-V14.html'),'5a754829158d83e20030fe6e278d046f7a9d3609ca3102ba5208ac484ce57e92')
 assert.equal(JSON.parse(read('node_modules/maplibre-gl/package.json')).version,'5.24.2')
@@ -45,9 +47,9 @@ assert.equal(((read('frontend/dashboard/index.html')+read('frontend/dashboard/fo
 const payload=JSON.parse(html.split('window.ATLAS=')[1].split(';\n')[0])
 assert.deepEqual(payload.data,JSON.parse(read(release.outdoor)))
 for(const [name,data] of Object.entries(payload.photos)){
- const original=sharp(staticFile('/photos/'+name))
- assert.equal((await original.resize({width:580,withoutEnlargement:true}).webp({quality:72,effort:4}).toBuffer()).toString('base64'),data.split(',')[1])
+ const original=staticFile('/photos/'+name)
+ assert.equal((await optimisePhoto(original)).toString('base64'),data.split(',')[1])
 }
 for(const name of ['/app.mjs','/style.css','/shridevi.png','/emblem.png','/streets.js','/admin.mjs'])assert(existsSync(staticFile(name)))
 for(const path of ['/backend/server.mjs','/schema.sql','/photos/../backend/ops.mjs','/database/schema.sql','/store/atlas.db'])assert.equal(staticFile(path),undefined)
-console.log('PASS V15 and V14 archive, standalone, site, dashboard, records, logo, photo integration and server boundaries')
+console.log('PASS V16, V15 and V14 archive, standalone, site, dashboard, records, logo, photo integration and server boundaries')

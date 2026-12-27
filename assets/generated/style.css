@@ -648,3 +648,150 @@ body .previewDeck .estimateNote.important{font-size:12px;line-height:1.3;color:v
  body.routing:has(.estimateNote.important):not(.compactTrip){--dock:clamp(280px,51dvh,350px)}
  #tripContent .previewDeck .placeCard:has(.important){padding-block:5px}
 }
+
+/* V16 dashboard and map workspace */
+#splash13 div:before{animation-duration:10s;animation-timing-function:linear}
+body #splash13 #skipWelcome{margin-top:18px;border-radius:28px;background:transparent;color:#00645a;border:1px solid #70aba6;padding:10px 22px}
+.brandRow #homeControls{display:flex;align-items:center;gap:5px;margin:0 0 0 auto}
+body #campusHome #homeControls :is(button,select){border-radius:13px;background:#ffffffc9;color:#154557;border:1px solid #cde0df;font-weight:600;font-size:14px;padding:8px 11px;min-height:40px;width:auto}
+body #campusHome #homeControls .search16{padding-right:28px}
+.slide16{display:flex;position:absolute;right:18px;bottom:18px;gap:1px;padding:2px;background:#082a35ce;color:white;border-radius:24px;backdrop-filter:blur(16px)}
+body #campusHome .slide16 button{background:none;box-shadow:none;color:#fff;border:0;padding:4px 12px;font-size:23px;line-height:30px;border-radius:22px;backdrop-filter:none}
+body #campusHome .slide16 button:hover{background:#ffffff2b}
+body #campusHome #slideNum{font-size:13px;letter-spacing:.04em}
+#homeDiscover{margin:16px 0 22px}
+.quick16{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0}
+body #campusHome .quick16 button{font-size:14px;padding:10px 14px;border-radius:22px;border-color:#cfe5e3}
+body #campusHome .quick16 .primary16{background:#dbf4ed;color:#076056}
+#campusHome[data-mode=night]{--deep:#f5fffd;--teal:#8be4cf;background:#102332;color:#edfaf9;color-scheme:dark}
+body #campusHome[data-mode=night] :is(#schools button,#homeControls button,#homeControls select,.quick16 button){background:#203c4d;color:#efffff;border-color:#355465}
+#campusHome[data-mode=night] :is(.brandRow small,.school small,.directoryRow span,.directoryRow h2,.school b){color:#c2e8ed}
+#campusHome[data-mode=night] .hero13 h1{color:#142f38}
+@keyframes rise16{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ #campusHome .school,.hero13,#view16{animation:rise16 .35s ease-out}
+ #campusHome .school i{transition:transform .3s ease}
+ #campusHome .school:hover i{transform:rotate(-8deg) scale(1.13)}
+ #toast16.celebrate{animation:rise16 .4s ease-out}
+}
+body #atlas16{--ink16:#113244;--mint16:#006b61;position:fixed;inset:0;margin:auto;padding:0;width:min(870px,95vw);height:fit-content;max-height:90dvh;max-width:96vw;background:#f5fafb;color:var(--ink16);border:1px solid #eaf4f8;border-radius:24px;box-shadow:0 30px 90px #122e4852;overflow:auto;line-height:1.48;color-scheme:light;font-size:15px;overscroll-behavior:contain}
+#atlas16::backdrop{background:#08212f73;backdrop-filter:blur(6px)}
+#atlas16 .cap16{position:sticky;top:0;display:flex;gap:10px;align-items:center;padding:12px 19px;background:#fff;border-bottom:1px solid #deeaec;z-index:3}
+#atlas16 h2{font-size:21px;margin:0 auto 0 0;color:var(--ink16);letter-spacing:-.025em}
+#atlas16 h3{font-size:17px;letter-spacing:-.015em;margin:18px 0 9px;color:#084c51}
+#atlas16 #view16{padding:20px}
+#atlas16 :is(small,p,label,output){color:#466272;line-height:1.5}
+#atlas16 label{display:block;margin:7px 0;font-size:14px}
+body #atlas16 :is(button,select,input,.link16),body #show16{background:white;color:var(--ink16);border:1px solid #cadde1;box-shadow:none;border-radius:12px;padding:10px 14px;font-size:15px;min-height:42px;max-width:100%;line-height:1.3;white-space:normal;overflow-wrap:anywhere;cursor:pointer;text-decoration:none}
+body #atlas16 :is(button,.link16){width:auto;margin:3px}
+body #atlas16 .link16{display:inline-block}
+body #atlas16 :is(button,.link16):hover,body #atlas16 button[aria-pressed=true]{color:#005e55;border-color:#77b7ad;background:#daf6ed}
+body #atlas16 .solid16,body #show16{background:#00685e;color:white;border-color:#00685e}
+body #atlas16 :is(input:not([type=checkbox]),select){width:100%;margin:4px 0;display:block;cursor:auto;font-size:16px}
+body #atlas16 input[type=checkbox]{min-height:0;width:18px;height:18px;vertical-align:middle;margin-right:6px}
+#atlas16 input{accent-color:#00786b}
+body #atlas16 .quick16 select{width:auto}
+body #atlas16 :is(.close16,.back16){font-size:22px;line-height:1;padding:6px 13px}
+#atlas16 canvas{display:block;position:static;max-width:100%;width:100%;height:auto;border-radius:14px;margin:10px auto;touch-action:pan-y}
+#atlas16 #drag16{touch-action:none;cursor:crosshair}
+#atlas16 :is(.tiles16,.metrics16,.grid16,.steps16){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+#atlas16 .grid16{gap:20px}
+#atlas16 :is(.tiles16,.metrics16,.grid16,.steps16)>*{min-width:0;margin:0}
+body #atlas16 .tiles16 button{text-align:left;min-height:60px;font-weight:650}
+#atlas16 .metrics16{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+#atlas16 .metrics16>*{background:#e6f4f2;padding:14px;border-radius:16px}
+#atlas16 .metrics16 b{display:block;font-size:22px;color:#006257}
+#atlas16 progress{width:100%;accent-color:teal}
+#atlas16 .result16{display:grid;grid-template-columns:minmax(0,1fr) 58px}
+body #atlas16 .result16 button:first-child{display:flex;align-items:center;gap:14px;text-align:left;padding:6px;font-weight:600}
+#atlas16 .result16 :is(img,span:first-child){width:56px;height:44px;border-radius:9px;object-fit:cover;background:#def2ec;display:grid;place-items:center}
+#atlas16 .wide16,#atlas16 .pair16,#atlas16 .grid16 img{display:block;width:100%;height:auto;max-height:280px;object-fit:cover;border-radius:13px;margin:6px 0}
+#atlas16 .lightbox16{display:block;width:100%;height:58dvh;object-fit:contain;background:#0b2231;border-radius:15px}
+#atlas16 #view16:fullscreen,#atlas16 #view16.expanded16{position:fixed;inset:0;background:#102535;color:white;z-index:10;overflow:auto}
+#atlas16 #view16:is(:fullscreen,.expanded16) .lightbox16{height:77dvh}
+#atlas16 .cluster16{position:relative;aspect-ratio:1.68;background:#daefec;border-radius:16px;margin:22px 8px}
+.cluster16 svg{width:100%;height:100%}
+body #atlas16 .cluster16 button{position:absolute;transform:translate(-50%,-50%);min-width:34px;min-height:34px;padding:6px;background:#075d57;color:white;border-radius:24px}
+#atlas16 .junction16{display:flex;align-items:center;gap:16px;padding:12px;background:#e0f2ee;border-radius:18px}
+#atlas16 .junction16 canvas{width:36%;margin:0}
+#toast16,body #show16{position:fixed;z-index:61;left:50%;top:calc(var(--bar) + 12px);transform:translateX(-50%);background:#064940;color:white;box-shadow:0 8px 32px #0002;padding:12px 20px;border-radius:26px;max-width:85vw}
+#toast16{pointer-events:none}
+body.atHome #toast16{top:20px}
+#map16,body:not(.routing) #routeDesk,body.atHome #show16{display:none}
+#tripHead{touch-action:none;cursor:ns-resize}
+body #turn{font-size:var(--cue16,16px);border-radius:16px}
+body #otherMenu{max-height:calc(95dvh - var(--bar));overflow:auto;overscroll-behavior:contain}
+body:not(.focusNav,.thumb) nav button{min-height:var(--size16,44px);min-width:var(--size16,44px)}
+body.left16:not(.thumb,.focusNav) nav{left:12px;right:auto}
+body.senior16 #routeBar :is(button,select),body.senior16 #tripContent,body.senior16 #atlas16 button{font-size:18px}
+body.senior16 nav button:not(#gps,#plus,#minus,#recenter,#compass,#signal16){display:none}
+body #signal16{font-size:11px;padding:3px}
+#work16{margin:14px 0;padding:12px;border-radius:14px;background:var(--soft)}
+#work16 summary{font-weight:700;cursor:pointer}
+#work16 button{margin:4px}
+@media(max-width:759px){
+ #homeControls .search16 span,#routeDesk{display:none}
+ body #campusHome #homeControls :is(button,select){padding:6px;min-width:32px;min-height:36px;font-size:14px}
+ #homeControls #hl16{max-width:56px}
+ .slide16{bottom:auto;top:10px;right:9px}
+ #atlas16 .grid16{grid-template-columns:1fr;gap:10px}
+ #atlas16 #view16{padding:12px}
+ body #atlas16 .quick16 button{margin:0}
+ body #atlas16 .cap16{padding:8px}
+ #atlas16 h2{font-size:18px}
+}
+@media(max-width:759px) and (min-height:510px){
+ body:not(.navOff16,.atHome,.photo13,.focusNav,.thumb,.split13) #map16{position:fixed;bottom:0;left:0;right:0;z-index:16;display:flex;gap:3px;padding:4px 5px max(4px,env(safe-area-inset-bottom));background:var(--panel,#f5fbfd);border-top:1px solid var(--rule)}
+ body #map16 button{flex:1;min-height:41px;font-size:14px;border-radius:12px}
+ body:not(.navOff16,.atHome,.photo13,.focusNav,.thumb,.split13) #campusPanel{bottom:calc(51px + max(4px,env(safe-area-inset-bottom)))}
+ body:not(.navOff16,.atHome,.photo13,.focusNav,.thumb,.split13) #plan{height:calc(100dvh - var(--bar) - var(--dock) - 47px - max(4px,env(safe-area-inset-bottom)))}
+ body:not(.navOff16,.atHome,.photo13,.focusNav,.thumb,.split13) #viewport{bottom:calc(var(--dock) + 47px + max(4px,env(safe-area-inset-bottom)))}
+ body:not(.navOff16,.atHome,.photo13,.focusNav,.thumb,.split13) nav{max-height:calc(100dvh - var(--bar) - var(--dock) - 72px);overflow:auto}
+}
+@media(max-width:385px){
+ #campusHome .brandRow small{display:none}
+ body #campusHome #homeControls :is(button,select){padding:4px;min-width:28px}
+ #campusHome .brandRow b{font-size:17px}
+ #campusHome .brandRow .crest{width:32px}
+}
+@media(orientation:landscape) and (max-height:510px){
+ body #atlas16{width:97vw;max-height:96dvh}
+ #atlas16 .grid16{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #atlas16 .cap16{padding:4px 12px}
+ body #atlas16 #view16{padding:10px}
+ body #atlas16 .lightbox16{height:48dvh}
+ body:not(.thumb,.focusNav) nav{max-height:calc(100dvh - var(--bar) - var(--dock) - 25px);overflow:auto}
+}
+
+/* Retain map space when the phone is turned sideways. */
+@media(orientation:landscape) and (min-width:660px) and (max-height:480px){
+ body.routing:not(.focusNav,.split13,.photo13,.thumb,.compactTrip){--side16:clamp(300px,39vw,390px);--dock:6px}
+ body.routing:not(.focusNav,.split13,.photo13,.thumb,.compactTrip) #campusPanel{left:auto;right:6px;bottom:6px;top:var(--bar);width:var(--side16);max-height:none;height:auto;transform:none}
+ body.routing:not(.focusNav,.split13,.photo13,.thumb,.compactTrip) #plan{width:calc(100vw - var(--side16) - 14px);height:calc(100dvh - var(--bar) - 6px)}
+ body.routing:not(.focusNav,.split13,.photo13,.thumb,.compactTrip) #viewport{right:calc(var(--side16) + 12px);bottom:6px}
+ body.routing:not(.focusNav,.split13,.photo13,.thumb,.compactTrip) nav{right:calc(var(--side16) + 17px);display:grid;grid-template-columns:repeat(2,auto);max-width:none;width:max-content;max-height:calc(100dvh - var(--bar) - 60px);overflow:auto}
+ body.routing:not(.focusNav,.split13,.photo13,.thumb,.compactTrip) footer{bottom:7px;left:6px;font-size:9px;max-width:calc(100vw - var(--side16) - 19px)}
+ body.routing:not(.focusNav,.split13,.photo13,.thumb,.compactTrip) #turn{left:7px;transform:none;max-width:calc(100vw - var(--side16) - 143px)}
+ body.routing.left16:not(.focusNav,.split13,.photo13,.thumb,.compactTrip) nav{right:auto;left:8px}
+ body.routing.left16:not(.focusNav,.split13,.photo13,.thumb,.compactTrip) #turn{left:130px}
+ #tripHead{cursor:auto;touch-action:auto}
+ #tripHead #routeDesk{display:none}
+}
+body:not(.contrast) #turn:not([hidden]){background:#006352;color:#fff;box-shadow:0 8px 24px #082d3540;padding:10px 15px;font-weight:650;line-height:1.3}
+body #turn[data-cue16]:not([hidden]):before{content:attr(data-cue16);font-size:1.3em;font-weight:800;vertical-align:middle;margin-right:9px}
+body #turn[data-remaining]:not([hidden]):after{content:attr(data-remaining);display:block;font-size:.81em;margin-top:4px;font-weight:500}
+body #atlas16 .letters16 button{padding:4px;min-height:34px;min-width:32px;border-radius:9px}
+#atlas16 .result16{scroll-margin:82px}
+body #atlas16 .signal16{display:inline-block;height:10px;width:10px;margin:0 8px 0 0;border-radius:50%;background:#d57e17}
+body #atlas16 .signal16.good{background:#107961}
+@media(max-width:759px){
+ body #campusHome .hero13 .slide16 button{padding:3px 9px;color:#fff;background:none;border:0}
+ body #campusHome .slide16{background:#062f3ed9}
+ body #campusHome .quick16{gap:6px}
+ body #campusHome .quick16 button{font-size:13px;padding:9px 11px}
+}
+@media(max-width:759px) and (min-height:510px){
+ body:not(.navOff16,.atHome,.photo13,.focusNav,.thumb,.split13) footer{bottom:calc(var(--dock) + 54px)}
+}
+@media(prefers-reduced-motion:reduce){body #toast16.celebrate{animation:none}}
+

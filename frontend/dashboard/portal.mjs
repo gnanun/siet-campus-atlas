@@ -18,6 +18,7 @@ export function portal({api,open}){
   for(const e of controls)e.inert=visible
   if(visible){home.scrollTop=0;home.focus({preventScroll:true})}
   else{
+   api.loadScene()
    $('routeBar').focus({preventScroll:true})
    api.twin()?.resize();map.draw()
   }
@@ -73,6 +74,20 @@ export function portal({api,open}){
   mark('home',false,base.href);mark('map',true,original)
  }else if(!history.state?.atlas)mark('home')
  change(!(deep||resume||history.state?.atlas==='map'))
- const finish=()=>{$('splash13').hidden=true}
- if(deep||resume)finish();else setTimeout(finish,s.reduced?150:950)
+ const splash=$('splash13')
+ let timer,tick,seen=false
+ try{seen=sessionStorage.getItem('intro16')==='seen'}catch{}
+ const finish=()=>{
+  clearTimeout(timer);clearInterval(tick);splash.hidden=true;home.inert=false
+  try{sessionStorage.setItem('intro16','seen')}catch{}
+ }
+ if(deep||resume||seen)finish()
+ else{
+  home.inert=true
+  const start=performance.now()
+  const draw=()=>{$('wait16').textContent='Opening campus in '+Math.max(1,10-Math.floor((performance.now()-start)/1000))+' s'}
+  draw();tick=setInterval(draw,250);timer=setTimeout(finish,10000)
+  $('skipWelcome').onclick=finish
+  $('skipWelcome').focus({preventScroll:true})
+ }
 }

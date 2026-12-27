@@ -4,13 +4,18 @@ const prefix='siet-pages:'+root+':',key=prefix+version
 const url=path=>new URL(path,root).href
 const assets=['app.webmanifest','192.png','512.png'].map(url)
 self.addEventListener('install',e=>e.waitUntil((async()=>{
+ const progress=async n=>{for(const client of await self.clients.matchAll({includeUncontrolled:true}))if(client.url.startsWith(root))client.postMessage({atlasProgress:n})}
  const cache=await caches.open(key)
+ await progress(5)
  const r=await fetch(url('index.html')+'?v='+version,{cache:'reload'})
  if(!r.ok)throw Error('Cannot cache map')
  const digest=await crypto.subtle.digest('SHA-256',await r.clone().arrayBuffer())
  if(Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')!==version)throw Error('Waiting for matching site')
+ await progress(70)
  await cache.addAll(assets)
+ await progress(90)
  await cache.put(url('index.html'),r)
+ await progress(100)
 })()))
 self.addEventListener('message',e=>{if(e.data==='activate')e.waitUntil(self.skipWaiting())})
 self.addEventListener('activate',e=>e.waitUntil((async()=>{

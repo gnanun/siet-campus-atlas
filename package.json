@@ -1,7 +1,7 @@
 {
   "name": "siet-campus-atlas",
   "private": true,
-  "version": "0.15.0",
+  "version": "0.16.0",
   "engines": {
     "node": ">=24"
   },
@@ -16,6 +16,7 @@
   "type": "module",
   "devDependencies": {
     "esbuild": "0.25.12",
+    "gifenc": "1.0.3",
     "jose": "6.3.1",
     "maplibre-gl": "5.24.2",
     "sharp": "0.34.5",

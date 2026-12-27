@@ -10,7 +10,7 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
   p=b.new_page(viewport=dict(width=1024,height=768))
   p.set_default_timeout(30000)
   err=[];p.on('pageerror',lambda e:err.append(str(e)))
-  p.goto('http://127.0.0.1:18784/');p.click('#exploreCampus');p.wait_for_selector('[data-id]',state='attached')
+  p.goto('http://127.0.0.1:18784/');p.evaluate("document.getElementById('skipWelcome')?.click()");p.click('#exploreCampus');p.wait_for_selector('[data-id]',state='attached')
   assert p.evaluate('Promise.race([navigator.serviceWorker.ready.then(()=>true),new Promise(r=>setTimeout(()=>r(false),18000))])')
   p.context.set_offline(True)
   p.reload();p.wait_for_selector('[data-id]',state='attached')

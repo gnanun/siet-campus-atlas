@@ -10,7 +10,7 @@ with sync_playwright() as w:
   ctx=b.new_context(viewport=dict(width=size[0],height=size[1]),reduced_motion='reduce',permissions=['geolocation'],geolocation=geo(760))
   p=ctx.new_page()
   errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
-  p.goto(Path(sys.argv[1]).resolve().as_uri());p.click('#exploreCampus');(p.is_visible('#query') or p.click('#findPlace'));p.click('[data-id="8"]')
+  p.goto(Path(sys.argv[1]).resolve().as_uri());p.evaluate("document.getElementById('skipWelcome')?.click()");p.click('#exploreCampus');(p.is_visible('#query') or p.click('#findPlace'));p.click('[data-id="8"]')
   p.wait_for_selector('#go')
   for n in range(10):
    p.select_option('#from','32')
