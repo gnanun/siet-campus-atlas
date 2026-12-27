@@ -374,7 +374,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
   let {point:[x,z],e:[a,b]}=snap(q,network.base)
   let r=-Math.atan2(b[1]-a[1],b[0]-a[0])
   crossings.push([x,z,r])
-  for(let i=-14;i<=14;i++){ 
+  for(let i=-14;i<=14;i++){
    let u=x+Math.sin(r)*i*.82,v=z+Math.cos(r)*i*.82
    if([-1.6,0,1.6].every(t=>paved([u+t*Math.cos(r),v-t*Math.sin(r)])))box('road',0xebe7d7,u,.109,v,3.15,.018,.44,r)
   }

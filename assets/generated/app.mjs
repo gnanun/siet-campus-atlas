@@ -3277,6 +3277,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         let html = "";
         if (mode === "az") {
           if (!q) html += section("Recent", mini(user().history.map(at2)));
+          if (!q) html += '<div class="letters16">' + [...new Set(list.map((p) => name(p)[0].toUpperCase()))].map((l) => '<button data-letter16="' + list.findIndex((p) => name(p)[0].toUpperCase() === l) + '">' + esc(l) + "</button>").join("") + "</div>";
           html += section("A–Z · " + list.length, list.map(row).join(""));
           if (q) html += section("Tools", toolList) + section("Official websites", web);
         } else if (mode === "groups") html = groups.map((g) => section(g.title, g.items.filter((p) => list.includes(p) || g.title.toLowerCase().includes(q)).map(row).join(""))).join("");
@@ -3293,6 +3294,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         for (const el of c.querySelectorAll("[data-group]")) el.setAttribute("aria-pressed", el.dataset.group === mode);
       }
       c.onclick = (e) => {
+        if (e.target.dataset.letter16) c.querySelectorAll(".result16")[+e.target.dataset.letter16]?.scrollIntoView({ block: "start" });
         if (e.target.dataset.group) {
           mode = e.target.dataset.group;
           grouped = mode === "groups";
@@ -3791,7 +3793,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         view.dot(last.pt, "#185ab8", 7);
         if (hit.point) view.dot(hit.point, "#007952", 4);
         plot.fillText("±" + Math.round(m) + " m", 10, 24);
-        $2("sample16").textContent = new Date(last.time).toLocaleTimeString() + " · ±" + Math.ceil(last.a) + " m · filtering shift " + dist(last.pt, last.raw).toFixed(1) + " m · " + (hit.point ? Math.round(hit.d) + " m to path" : "no mapped path");
+        $2("sample16").innerHTML = '<i class="signal16 ' + (last.a <= 10 ? "good" : "") + '"></i>';
+        $2("sample16").append((last.a <= 10 ? "Strong" : last.a <= 25 ? "Fair" : "Weak") + " · " + new Date(last.time).toLocaleTimeString() + " · ±" + Math.ceil(last.a) + " m · filtering shift " + dist(last.pt, last.raw).toFixed(1) + " m · " + (hit.point ? Math.round(hit.d) + " m to path" : "no mapped path"));
       };
       refresh();
       return () => {
@@ -4110,7 +4113,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       if (location.protocol === "file:") return cacheState(100, "Portable copy · all 23 campus photos and maps are embedded.");
       if (!("caches" in window)) return cacheState(0, "Offline storage unavailable.");
       try {
-        if (s.cache16?.[0] > 0 && s.cache16[0] < 100) return cacheState(...s.cache16);
+        if (s.cache16?.[0] > 0 && s.cache16[0] < 100 && performance.now() - (s.cacheAt16 || 0) < 2e4) return cacheState(...s.cache16);
         const urls = api.pack ? ["index.html", "app.webmanifest", "192.png", "512.png"] : ["./", "api/data", "scene.js", "app.mjs", "style.css"];
         let n = 0;
         for (const url of urls) if (await caches.match(new URL(url, location.href))) n++;
@@ -4122,7 +4125,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
     };
     navigator.serviceWorker?.addEventListener("message", (e) => {
-      if (e.data?.atlasProgress) cacheState(e.data.atlasProgress, e.data.atlasProgress + "% · Saving campus files");
+      if (e.data?.atlasProgress) {
+        s.cacheAt16 = performance.now();
+        cacheState(e.data.atlasProgress, e.data.atlasProgress === 100 ? "100% · Campus files saved" : e.data.atlasProgress + "% · Saving campus files");
+      }
     });
     function extras() {
       const nav2 = document.createElement("div");
@@ -4132,6 +4138,13 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       nav2.innerHTML = [["find", "Search"], ["route", "Trip"], ["gps", "GPS"], ["desk", "Tools"]].map(([k, v]) => button(k, v)).join("");
       document.body.append(nav2);
       $2("otherMenu").insertAdjacentHTML("afterbegin", button("desk", "Campus workspace") + button("route", "Route studio") + button("cinema", "3D showcase") + button("gps", "GPS assistant") + button("view", "Display & access"));
+      const turn = $2("turn");
+      new MutationObserver(() => {
+        if (turn.textContent !== s.cue16) {
+          delete turn.dataset.cue16;
+          delete turn.dataset.remaining;
+        }
+      }).observe(turn, { childList: true });
       $2("tripHead").insertAdjacentHTML("beforeend", '<button id="routeDesk" data-a16="route">Trip ↗</button>');
       $2("gps").insertAdjacentHTML("afterend", '<button id="signal16" hidden data-a16="gps" aria-label="GPS accuracy"></button>');
     }
@@ -4177,7 +4190,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }
     const head = $2("tripHead");
     head.onpointerdown = (e) => {
-      if (e.target.closest("button") || !s.dest) return;
+      if (e.target.closest("button") || !s.dest || matchMedia("(orientation:landscape) and (min-width:660px) and (max-height:480px)").matches) return;
       const y = e.clientY, old = nav.getBoundingClientRect().height;
       head.setPointerCapture(e.pointerId);
       head.onpointermove = (move) => {
@@ -9551,8 +9564,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         }
       }
       if (!active && !preview || !up.length) return;
-      $2("#turn").hidden = false;
-      $2("#turn").textContent = msg(up[0]);
+      const cue = $2("#turn");
+      cue.hidden = false;
+      cue.textContent = s.cue16 = msg(up[0]);
+      cue.dataset.cue16 = { "Left": "↰", "Right": "↱", "Road stop": "◎", "Park and walk": "P" }[up[0][1]] || "↑";
+      cue.dataset.remaining = measure(rem) + " · " + duration(minutes(s.path, index, done));
       if (preview || silent) return;
       let key2 = up[0].join("/") + (up[0][0] - done < (s.v13?.adaptive ? leg ? 43 : 13 : 20));
       if (s.buzz && key2 !== hapticKey && from === "gps") {

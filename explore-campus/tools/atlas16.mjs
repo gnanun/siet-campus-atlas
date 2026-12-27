@@ -93,7 +93,7 @@ export function atlas16(ctx){
   if(location.protocol==='file:')return cacheState(100,'Portable copy · all 23 campus photos and maps are embedded.')
   if(!('caches' in window))return cacheState(0,'Offline storage unavailable.')
   try{
-   if(s.cache16?.[0]>0&&s.cache16[0]<100)return cacheState(...s.cache16)
+   if(s.cache16?.[0]>0&&s.cache16[0]<100&&performance.now()-(s.cacheAt16||0)<20000)return cacheState(...s.cache16)
    const urls=api.pack?['index.html','app.webmanifest','192.png','512.png']:['./','api/data','scene.js','app.mjs','style.css']
    let n=0
    for(const url of urls)if(await caches.match(new URL(url,location.href)))n++
@@ -101,12 +101,16 @@ export function atlas16(ctx){
    if(!n)s.checkUpdate?.().catch(()=>{})
   }catch{cacheState(0,'Storage unavailable in this browser.')}
  }
- navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.atlasProgress)cacheState(e.data.atlasProgress,e.data.atlasProgress+'% · Saving campus files')})
+ navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.atlasProgress){s.cacheAt16=performance.now();cacheState(e.data.atlasProgress,e.data.atlasProgress===100?'100% · Campus files saved':e.data.atlasProgress+'% · Saving campus files')}})
  function extras(){
   const nav=document.createElement('div');nav.id='map16';nav.role='navigation';nav.setAttribute('aria-label','Campus shortcuts')
   nav.innerHTML=[['find','Search'],['route','Trip'],['gps','GPS'],['desk','Tools']].map(([k,v])=>button(k,v)).join('')
   document.body.append(nav)
   $('otherMenu').insertAdjacentHTML('afterbegin',button('desk','Campus workspace')+button('route','Route studio')+button('cinema','3D showcase')+button('gps','GPS assistant')+button('view','Display & access'))
+  const turn=$('turn')
+  new MutationObserver(()=>{
+   if(turn.textContent!==s.cue16){delete turn.dataset.cue16;delete turn.dataset.remaining}
+  }).observe(turn,{childList:true})
   $('tripHead').insertAdjacentHTML('beforeend','<button id="routeDesk" data-a16="route">Trip ↗</button>')
   $('gps').insertAdjacentHTML('afterend','<button id="signal16" hidden data-a16="gps" aria-label="GPS accuracy"></button>')
  }
@@ -140,7 +144,7 @@ export function atlas16(ctx){
  }
  const head=$('tripHead')
  head.onpointerdown=e=>{
-  if(e.target.closest('button')||!s.dest)return
+  if(e.target.closest('button')||!s.dest||matchMedia('(orientation:landscape) and (min-width:660px) and (max-height:480px)').matches)return
   const y=e.clientY,old=nav.getBoundingClientRect().height
   head.setPointerCapture(e.pointerId)
   head.onpointermove=move=>{

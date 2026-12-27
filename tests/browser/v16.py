@@ -32,6 +32,10 @@ with sync_playwright() as engine:
  assert p.locator('#results16 mark').count()>0
  p.click('[data-fav="8"]');p.fill('#search16','')
  assert p.locator('.result16').count()==28
+ p.locator('[data-letter16]').last.click()
+ p.click('[data-group=sites]');p.fill('#search16','admission')
+ assert p.locator('#results16 a[href^="https://www.google.com/search"]').count()==7
+ p.fill('#search16','')
  for k in ['groups','sites','tools','map']:p.click('[data-group='+k+']')
  p.locator('[data-bin]').first.click()
  assert p.locator('#bin16 .result16').count()
@@ -40,6 +44,10 @@ with sync_playwright() as engine:
  p.click('#exploreCampus');assert p.is_visible('#map16')
  print('PASS V16 ten-second welcome, lazy 3D, carousel, dashboard, favourites, directory, clusters')
  p.click('#map16 [data-a16=route]');p.click('#plan16')
+ assert p.locator('#approach16 button').count()==2
+ p.locator('#approach16 button').last.click()
+ assert p.input_value('#gate')=='1'
+ p.locator('#approach16 button').first.click()
  p.select_option('#speed16','4');p.click('#playBtn16')
  p.wait_for_function("Number(document.getElementById('slider16').value)>1")
  p.click('#checkpoint16')
@@ -51,7 +59,12 @@ with sync_playwright() as engine:
  assert gif[:3]==b'GIF' and gif.count(b'\x21\xf9\x04')>=32
  p.fill('#collection16','Visits');p.click('#saveTrip16')
  assert 'Visits' in p.inner_text('#view16')
- close();menu('desk');do('range')
+ close()
+ p.set_viewport_size(dict(width=820,height=380))
+ assert p.evaluate("""()=>{let r=id=>document.querySelector(id).getBoundingClientRect()
+ return r('#plan').right<=r('#campusPanel').left && r('#plan').height>250 && r('nav').right<r('#campusPanel').left}""")
+ p.set_viewport_size(dict(width=390,height=844))
+ menu('desk');do('range')
  assert p.locator('#near16 button').count()>0
  close();menu('view');p.select_option('#colors16','blue')
  p.check('[data-switch=left]');p.check('[data-switch=dual]');close()
@@ -83,3 +96,34 @@ with sync_playwright() as engine:
  assert not errors,errors
  print('PASS V16 floor templates, dimensions, stairs, graph checks and snapshot restore')
  b.close()
+
+ # Exercise the static Pages build with an isolated localhost origin.
+ if Path('site-dist/offline.js').exists():
+  from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+  from threading import Thread
+  class Handler(SimpleHTTPRequestHandler):
+   def __init__(self,*args,**kwargs):super().__init__(*args,directory='site-dist',**kwargs)
+   def log_message(self,*args):pass
+  with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
+   Thread(target=server.serve_forever,daemon=True).start()
+   try:
+    b=engine.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/chromium'),args=['--no-sandbox','--disable-webgl'])
+    p=b.new_page(viewport=dict(width=390,height=844))
+    p.on('pageerror',lambda e:errors.append(e.stack))
+    p.add_init_script("""window.progress16=[];navigator.serviceWorker.addEventListener('message',e=>progress16.push(e.data.atlasProgress))""")
+    p.goto('http://127.0.0.1:'+str(server.server_port)+'/')
+    p.wait_for_function('progress16.includes(100)',timeout=18000)
+    assert p.evaluate('progress16.includes(5) && progress16.includes(70)')
+    p.wait_for_function('!!navigator.serviceWorker.controller')
+    if p.is_visible('#skipWelcome'):p.click('#skipWelcome')
+    p.context.set_offline(True)
+    p.reload()
+    p.click('#exploreCampus')
+    p.click('#map16 [data-a16=desk]');do('health')
+    expect(p.locator('#cacheText16')).to_contain_text('4 of 4')
+    close();p.select_option('#from','32');p.select_option('#to','8')
+    assert p.is_visible('#go') and not errors,errors
+    print('PASS V16 static deployment download progress, offline reload and route')
+    b.close()
+   finally:server.shutdown()
+

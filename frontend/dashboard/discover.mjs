@@ -107,6 +107,7 @@ export function discover({api,at,user,links,button:b,actions,pages,show,close,pr
    let html=''
    if(mode==='az'){
     if(!q)html+=section('Recent',mini(user().history.map(at)))
+    if(!q)html+='<div class="letters16">'+[...new Set(list.map(p=>name(p)[0].toUpperCase()))].map(l=>'<button data-letter16="'+list.findIndex(p=>name(p)[0].toUpperCase()===l)+'">'+esc(l)+'</button>').join('')+'</div>'
     html+=section('A–Z · '+list.length,list.map(row).join(''))
     if(q)html+=section('Tools',toolList)+section('Official websites',web)
    }else if(mode==='groups')html=groups.map(g=>section(g.title,g.items.filter(p=>list.includes(p)||g.title.toLowerCase().includes(q)).map(row).join(''))).join('')
@@ -121,6 +122,7 @@ export function discover({api,at,user,links,button:b,actions,pages,show,close,pr
    for(const el of c.querySelectorAll('[data-group]'))el.setAttribute('aria-pressed',el.dataset.group===mode)
   }
   c.onclick=e=>{
+   if(e.target.dataset.letter16)c.querySelectorAll('.result16')[+e.target.dataset.letter16]?.scrollIntoView({block:'start'})
    if(e.target.dataset.group){mode=e.target.dataset.group;grouped=mode==='groups';refresh()}
    if(e.target.dataset.fav){favourite(e.target.dataset.fav);refresh()}
   }

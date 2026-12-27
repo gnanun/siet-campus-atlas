@@ -57,7 +57,8 @@ export function positionDesk({api,$,pref,pages,actions,button,close,show,save,to
    view.dot(last.pt,'#185ab8',7)
    if(hit.point)view.dot(hit.point,'#007952',4)
    plot.fillText('±'+Math.round(m)+' m',10,24)
-   $('sample16').textContent=new Date(last.time).toLocaleTimeString()+' · ±'+Math.ceil(last.a)+' m · filtering shift '+dist(last.pt,last.raw).toFixed(1)+' m · '+(hit.point?Math.round(hit.d)+' m to path':'no mapped path')
+   $('sample16').innerHTML='<i class="signal16 '+(last.a<=10?'good':'')+'"></i>'
+   $('sample16').append((last.a<=10?'Strong':last.a<=25?'Fair':'Weak')+' · '+new Date(last.time).toLocaleTimeString()+' · ±'+Math.ceil(last.a)+' m · filtering shift '+dist(last.pt,last.raw).toFixed(1)+' m · '+(hit.point?Math.round(hit.d)+' m to path':'no mapped path'))
   }
   refresh();return ()=>{refresh=null}
  }]

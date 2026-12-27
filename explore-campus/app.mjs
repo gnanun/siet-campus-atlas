@@ -543,7 +543,10 @@ function steps(done=progress,preview=false,silent=false){
   }
  }
  if((!active&&!preview)||!up.length)return
- $('#turn').hidden=false;$('#turn').textContent=msg(up[0])
+ const cue=$('#turn')
+ cue.hidden=false;cue.textContent=s.cue16=msg(up[0])
+ cue.dataset.cue16=({'Left':'↰','Right':'↱','Road stop':'◎','Park and walk':'P'})[up[0][1]]||'↑'
+ cue.dataset.remaining=measure(rem)+' · '+duration(minutes(s.path,index,done))
  if(preview||silent)return
  let key=up[0].join('/')+(up[0][0]-done<(s.v13?.adaptive?(leg?43:13):20))
  if(s.buzz&&key!==hapticKey&&from==='gps'){navigator.vibrate?.([60,45,60]);hapticKey=key}
