@@ -19,7 +19,7 @@ const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 let parked=false,leg=null,kn=false,from='gps',mode='walk',strict=false,voice=false,heading=false,active=false,route,index=0,watch,progress=0,bad=0,last='',status='Select a destination',category='',statusReached=false,requested=false,tourFrame=0
 let hi=false,tools,priorFix,hapticKey=''
 places.forEach(p=>Object.defineProperty(p,'hindi',{value:hindiPlaces[p.id]||p.name}))
-const t=x=>hi?hindi[x]||x:kn?dict[x]||String(x).replace(/^GPS ±(\d+) m$/,'ಜಿಪಿಎಸ್ ±$1 ಮೀ'):x,name=p=>hi?p.hindi||p.name:kn?p.kn:p.name
+const t=x=>hi?(Object.hasOwn(hindi,x)?hindi[x]:x):kn?(Object.hasOwn(dict,x)?dict[x]:null)||String(x).replace(/^GPS ±(\d+) m$/,'ಜಿಪಿಎಸ್ ±$1 ಮೀ'):x,name=p=>hi?p.hindi||p.name:kn?p.kn:p.name
 const s={kn,hidden:new Set(),matches:new Set(),reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,name}
 for(let b of document.querySelectorAll('[data-move]'))b.setAttribute('aria-label',({w:'Forward',s:'Back',a:'Left',d:'Right'})[b.dataset.move])
 
@@ -282,11 +282,13 @@ function exitPanel(){
 function choose(p){
  if(document.body.classList.contains('needsUpdate'))return
  if(!p||p.restricted||['road','boundary'].includes(p.kind))return
- if(p.id>0)tools?.recent(p);s.dropPin=null;parked=false;requested=false;stop();s.matches.clear();s.dest=p;q.value='';q.blur();index=0
+ if(tools?.door()&&tools.door().id!==p.id)tools.clearDoor()
+ if(p.id>0)tools?.recent(p)
+ s.dropPin=null;parked=false;requested=false;stop();s.matches.clear();s.dest=p;q.value='';q.blur();index=0
  plan();map.fit([...p.pts,route.b.point]);$('aside').scrollTop=0
  if(from!=='gps')setStatus('Manual preview')
  else if((s.loc||exitStart)&&s.path)fitRoute()
- if(from==='gps'&&watch==null&&status==='Select a destination')track()
+ if(from==='gps'&&watch==null&&(status==='Select a destination'||p.id===-1))track()
 }
 function place(id){return id==-1?custom:places.find(p=>p.id==id)}
 function setPin(pt){
@@ -343,11 +345,11 @@ function render(){
  '<button id="use">'+t('Use as start')+'</button><button id="morePlace">'+t('Tools')+' ↗</button>'+report()+
  '<details><summary>'+t('Details')+'</summary><p>'+esc(description)+' '+esc(kn?'':p.description)+'</p><a target="_blank" rel="noreferrer" href="https://www.google.com/maps/@?api=1&amp;map_action=map&amp;center='+loc.join(',')+'&amp;zoom=20&amp;basemap=satellite">'+t('Review satellite view')+' ↗</a><br>'+contextButton(loc)+'</details><div class="gallery">'+p.photos.map(photo).join('')+'</div>'
  const controls=document.createElement('section');controls.className='journeyControls'
+ const ctl=(id,label,fn)=>{let b=document.createElement('button');b.id=id;b.textContent=t(label);b.onclick=fn;controls.append(b)}
  const named=place(from)
  if(tools?.door()?.id===p.id&&tools.door().gate===(p.gateIndex||0)){
-  ctl('indoorStep','At door · open indoor route',()=>{tools.open('floors');tools.clearDoor()})
+  ctl('indoorStep','At door · open indoor route',()=>{tools.open('floors')})
  }
- const ctl=(id,label,fn)=>{let b=document.createElement('button');b.id=id;b.textContent=t(label);b.onclick=fn;controls.append(b)}
  if(named&&named!==p)ctl('reverse','Reverse route',()=>openRoute(p,named,mode))
  if(returnPoint)ctl('returnStart','Return to start',()=>{
   if(from!=='gps'){stopTracking();from='gps'}
@@ -358,14 +360,14 @@ function render(){
  $('#use').before(controls)
  if(active&&s.path){
   let panel=document.createElement('section');panel.className='tracking'
-  panel.innerHTML='<b id="completion"></b> · '+t('Remaining')+' <output id="countdown"></output><progress aria-label="'+t('Distance remaining')+'" id="remain"></progress>'
+  panel.innerHTML='<b id="completion"></b> · '+t(live?'Remaining':'Manual preview')+' <output id="countdown"></output><progress aria-label="'+t('Distance remaining')+'" id="remain"></progress>'
   const parent=$('#liveActions')||$('#go');parent.after(panel)
   if(live){
    const pause=document.createElement('button');pause.id='pauseNav';pause.textContent=t(s.paused?'Resume':'Pause')
    pause.onclick=()=>{
     s.paused=!s.paused;window.speechSynthesis?.cancel()
     monitor.lock(!s.paused&&s.stayAwake)
-    if(s.paused){$('#turn').hidden=true;render();setStatus('Paused')}
+    if(s.paused){monitor.hold();$('#turn').hidden=true;render();setStatus('Paused')}
     else{recover=true;render();setStatus('GPS pending');if(watch==null)track()}
    }
    panel.append(pause)
@@ -458,8 +460,8 @@ function steps(done=progress,preview=false,silent=false){
  if(s.landmarks){const original=msg;msg=item=>original(item)+esc(tools.landmark(along(s.path,item[0])))}
  $('#steps').innerHTML='<progress max="1" value="'+done/length(s.path)+'"></progress><b>'+measure(rem)+' · '+duration(minutes(s.path,index,done))+(exitStart?'':' · '+t('Arrival')+' '+new Date(Date.now()+minutes(s.path,index,done)*60000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))+'</b><p>'+t('Upcoming turns')+'<br>'+up.map(msg).join('<br>')+'</p>'
  if(active&&!preview){
-  monitor.update(rem,length(s.path),minutes(s.path,index,done),!s.paused)
-  if(s.paused){$('#turn').hidden=true;return}
+  monitor.update(rem,length(s.path),minutes(s.path,index,done),!s.paused&&from==='gps')
+  if(s.paused){monitor.hold();$('#turn').hidden=true;return}
   if(from==='gps'&&s.autoZoom&&up.length&&up[0][0]-done<24&&zoomTurn!==String(up[0][0])&&!s.reduced&&s.loc){
    zoomTurn=String(up[0][0]);map.fit([s.loc,along(s.path,Math.min(length(s.path),done+34))])
   }
@@ -526,7 +528,7 @@ function lost(reason,code='stale',keepPin=false){
  forgetPosition()
  if(keep)setExit(keep,true)
  }
- s.loc=null
+ s.loc=null;monitor.hold()
  if(keepPin&&code!=='last')setExit(matchExit(),chosenExit)
  const changed=problem!==code||oldExit!==exitStart?.choice||hadPosition!==!!s.position
  showHelp(code);setStatus(from==='gps'?reason:'Manual preview');map.draw()
@@ -693,7 +695,7 @@ tools=campusTools({data,places,s,esc,name,options,post,pack,map,choose,photoURL,
   $('#reloadNow').onclick=()=>location.reload()
   document.body.classList.add('needsUpdate')
  },
- guest:()=>{stopTracking();from='gps';list()}
+ guest:()=>{returnPoint=null;custom=null;tools.clearDoor();stopTracking();from='gps';list()}
 })
 if(saved.hi===true){hi=true;refreshLanguage(false)}else if(saved.kn===true)$('#lang').click()
 monitor.attach(tools)

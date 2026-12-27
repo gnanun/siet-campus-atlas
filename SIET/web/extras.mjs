@@ -1,4 +1,4 @@
-import {length} from './route.mjs'
+import {length,dist} from './route.mjs'
 import {nextEntry,readCalendar,calendarText} from './planner.mjs'
 
 export function extendTools(ctx){
@@ -82,7 +82,7 @@ export function extendTools(ctx){
   c.innerHTML=sel('around',[['gps','My GPS'],...places.map(p=>[p.id,name(p)])],freshPoint()?'gps':target(),'Walking from')+
    '<div class="filterGrid">'+sel('walkingLimit',[[0,'Any time'],...[2,5,10,15].map(x=>[x,x+' min'])],0,'Walking time')+
    sel('kindFilter',[['','All places'],...[...new Set(places.map(p=>p.kind))].map(x=>[x,x])],'','Category')+'</div>'+
-   check('photoOnly','With photos',false)+check('favOnly','Favourites only',false)+
+   sel('distanceType',[['walk','Walking distance'],['direct','Straight-line distance']],'walk')+check('photoOnly','With photos',false)+check('favOnly','Favourites only',false)+
    '<div id="nearList" aria-live="polite"></div>'
   let serial=0
   async function show(){
@@ -91,20 +91,21 @@ export function extendTools(ctx){
    if(!from){dest.innerHTML=note('Select a start or wait for GPS')+btn('gpsOn','Enable GPS');return}
    dest.textContent='Calculating…'
    const found=[]
+   $('walkingLimit').disabled=$('distanceType').value==='direct'
    for(const p of places){
     if(!dest.isConnected||token!==serial)return
     if(p.id===from.id||$('kindFilter').value&&p.kind!==$('kindFilter').value||$('photoOnly').checked&&!p.photos.length||$('favOnly').checked&&!user().favs.includes(p.id))continue
-    const m=walk(from,p),minutes=Math.ceil(m/monitor.pace())
-    if(isFinite(m)&&(!limit||minutes<=limit))found.push({p,m,minutes})
+    const m=$('distanceType').value==='direct'?dist(Array.isArray(from)?from:ctx.point(from),ctx.point(p)):walk(from,p),minutes=Math.ceil(m/monitor.pace())
+    if(isFinite(m)&&($('distanceType').value==='direct'||!limit||minutes<=limit))found.push({p,m,minutes})
     if(found.length%3===0)await new Promise(r=>setTimeout(r,0))
    }
-   dest.innerHTML=found.sort((a,b)=>a.m-b.m).map(({p,m,minutes})=>btn('nearGo:'+p.id,name(p)+' · '+Math.round(m)+' m · '+minutes+' min','item')).join('')||note('No results')
+   dest.innerHTML=found.sort((a,b)=>a.m-b.m).map(({p,m,minutes})=>btn('nearGo:'+p.id,name(p)+' · '+Math.round(m)+' m'+($('distanceType').value==='direct'?'':' · '+minutes+' min'),'item')).join('')||note('No results')
   }
   c.onchange=show;show()
  }
  actions.nearGo=id=>{
   const a=$('around').value;close()
-  if(a==='gps'){api.locate();api.choose(at(id))}else api.manual(at(a),at(id))
+  if(a==='gps'){api.liveRoute(at(id),'walk')}else api.manual(at(a),at(id))
  }
  enhance('ask',c=>{
   const suggestions=[...new Set([...user().schedule.map(x=>at(x.place)),...user().favs.map(at),...rank('visits'),...rank('picks')])].filter(Boolean).slice(0,5)

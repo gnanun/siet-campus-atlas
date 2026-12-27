@@ -4449,6 +4449,7 @@ function tripMonitor(s,data){
   timer()
  }
  return {attach:x=>api=x,observe,visit,deviation,update,lock,pace:()=>get()?.pace||78,
+ hold(){last=null;until=0;if(el('countdown'))el('countdown').textContent='—'},
  reset(){last=null;until=0;record=null;lock(false)},
  remember(p){if(p)record=[...p]},origin:()=>record,
  get awake(){return !!wake}}
@@ -4458,6 +4459,98 @@ function tripMonitor(s,data){
 
 
 const interfaceRows=`
+Browser storage blocked. Changes last until reload.|ಸಂಗ್ರಹ ನಿಷ್ಕ್ರಿಯ. ಮರುಲೋಡ್ ತನಕ ಮಾತ್ರ ಆಯ್ಕೆಗಳು ಉಳಿಯುತ್ತವೆ.|संग्रह बंद है। बदलाव दोबारा खोलने तक रहेंगे।
+This copy runs locally. Connect to the full campus server to share updates with other visitors.|ಇದು ಸ್ಥಳೀಯ ಪ್ರತಿ. ಹಂಚಲು ಕ್ಯಾಂಪಸ್ ಸರ್ವರ್‌ಗೆ ಸಂಪರ್ಕಿಸಿ.|यह स्थानीय प्रति है। साझा करने के लिए परिसर सर्वर से जुड़ें।
+Open the server edition to use this tool.|ಈ ಸೌಲಭ್ಯಕ್ಕೆ ಸರ್ವರ್ ಆವೃತ್ತಿ ತೆರೆಯಿರಿ.|इस सुविधा के लिए सर्वर संस्करण खोलें।
+Try again later|ನಂತರ ಪ್ರಯತ್ನಿಸಿ|बाद में प्रयास करें
+Guest|ಅತಿಥಿ|अतिथि
+Campus server|ಕ್ಯಾಂಪಸ್ ಸರ್ವರ್|परिसर सर्वर
+Standalone|ಸ್ಥಳೀಯ ಪ್ರತಿ|स्वतंत्र प्रति
+Unavailable. Try again.|ಲಭ್ಯವಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.|उपलब्ध नहीं। दोबारा प्रयास करें।
+Imagery unavailable · using plan|ಚಿತ್ರ ಸಿಗಲಿಲ್ಲ · ನಕ್ಷೆ ಬಳಕೆ|चित्र उपलब्ध नहीं · नक्शा दिखा रहे हैं
+Visitors need access to this server.|ಭೇಟಿದಾರರಿಗೆ ಈ ಸರ್ವರ್ ಪ್ರವೇಶ ಅಗತ್ಯ.|आगंतुकों को इस सर्वर की पहुँच चाहिए।
+The code works in Tools › Scan QR. The shared map link opens the estimated outdoor approach.|ಸಾಧನಗಳಲ್ಲಿ ಕ್ಯೂಆರ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ. ಕೊಂಡಿ ಹೊರಗಿನ ಅಂದಾಜು ಪ್ರವೇಶ ತೋರಿಸುತ್ತದೆ.|साधन में QR स्कैन करें। लिंक अनुमानित बाहरी प्रवेश दिखाता है।
+Straight-line distance to mapped approaches|ಪ್ರವೇಶಕ್ಕೆ ನೇರ ದೂರ|प्रवेश की सीधी दूरी
+Straight-line distance|ನೇರ ದೂರ|सीधी दूरी
+Walking distance|ನಡಿಗೆ ದೂರ|पैदल दूरी
+Voice search unavailable in this browser. Type a place instead.|ಧ್ವನಿ ಹುಡುಕಾಟ ಸಿಗಲಿಲ್ಲ. ಸ್ಥಳದ ಹೆಸರು ಬರೆಯಿರಿ.|आवाज़ से खोज उपलब्ध नहीं। स्थान टाइप करें।
+Leg|ಹಂತ|चरण
+Parked|ನಿಲುಗಡೆ|पार्क किया
+Sunday|ಭಾನುವಾರ|रविवार
+Monday|ಸೋಮವಾರ|सोमवार
+Tuesday|ಮಂಗಳವಾರ|मंगलवार
+Wednesday|ಬುಧವಾರ|बुधवार
+Thursday|ಗುರುವಾರ|गुरुवार
+Friday|ಶುಕ್ರವಾರ|शुक्रवार
+Saturday|ಶನಿವಾರ|शनिवार
+Next class|ಮುಂದಿನ ತರಗತಿ|अगली कक्षा
+Stop location sharing first|ಮೊದಲು ಸ್ಥಳ ಹಂಚಿಕೆ ನಿಲ್ಲಿಸಿ|पहले स्थान साझा करना रोकें
+Post|ಪ್ರಕಟಣೆ|पोस्ट
+Hospital|ಆಸ್ಪತ್ರೆ|अस्पताल
+Check issue|ಸಮಸ್ಯೆ ಪರಿಶೀಲಿಸಿ|समस्या जाँचें
+GPS unavailable.|ಜಿಪಿಎಸ್ ಲಭ್ಯವಿಲ್ಲ.|GPS उपलब्ध नहीं।
+Hazard|ಅಪಾಯ|खतरा
+Report|ವರದಿ|रिपोर्ट
+A shared location can be forwarded. Live updates require a recent campus GPS fix, this tab open and the same campus server.|ಹಂಚಿದ ಸ್ಥಳವನ್ನು ಇತರರಿಗೆ ಕಳುಹಿಸಬಹುದು. ನೇರ ಮಾಹಿತಿಗೆ ಹೊಸ ಜಿಪಿಎಸ್, ತೆರೆದ ಪುಟ ಮತ್ತು ಒಂದೇ ಸರ್ವರ್ ಬೇಕು.|स्थान आगे भेजा जा सकता है। लाइव अपडेट के लिए ताज़ा GPS, खुला टैब और वही परिसर सर्वर चाहिए।
+Expires|ಅವಧಿ ಮುಗಿಯುವುದು|समाप्ति
+Enable GPS and wait for a fresh campus fix.|ಜಿಪಿಎಸ್ ಸಕ್ರಿಯಗೊಳಿಸಿ ಹೊಸ ಸ್ಥಾನಕ್ಕೆ ಕಾಯಿರಿ.|GPS चालू कर नए स्थान की प्रतीक्षा करें।
+Open the campus server over HTTPS.|HTTPS ಮೂಲಕ ಕ್ಯಾಂಪಸ್ ಸರ್ವರ್ ತೆರೆಯಿರಿ.|HTTPS से परिसर सर्वर खोलें।
+Share your approximate campus location with anyone who has the link for up to 15 minutes?|ಕೊಂಡಿ ಹೊಂದಿರುವವರಿಗೆ 15 ನಿಮಿಷದವರೆಗೆ ಅಂದಾಜು ಸ್ಥಾನ ಹಂಚಬೇಕೇ?|लिंक वाले किसी भी व्यक्ति के साथ 15 मिनट तक अनुमानित स्थान साझा करें?
+Sharing GPS · Manage|ಜಿಪಿಎಸ್ ಹಂಚಿಕೆ · ನಿರ್ವಹಿಸಿ|GPS साझा · प्रबंधित करें
+Offline · sharing paused|ಆಫ್‌ಲೈನ್ · ಹಂಚಿಕೆ ಸ್ಥಗಿತ|ऑफ़लाइन · साझाकरण रुका
+Camera decoding unavailable. Use your phone scanner and paste the code.|ಫೋನ್ ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ ಕೋಡ್ ಅಂಟಿಸಿ.|फ़ोन स्कैनर का उपयोग कर कोड पेस्ट करें।
+Camera access requires a supported secure browser.|ಕ್ಯಾಮೆರಾಗೆ ಸುರಕ್ಷಿತ ಬ್ರೌಸರ್ ಬೇಕು.|कैमरे के लिए समर्थित सुरक्षित ब्राउज़र चाहिए।
+Wait for a recent GPS fix before opening the camera.|ಕ್ಯಾಮೆರಾ ತೆರೆಯುವ ಮುನ್ನ ಹೊಸ ಜಿಪಿಎಸ್ ಸ್ಥಾನಕ್ಕೆ ಕಾಯಿರಿ.|कैमरा खोलने से पहले ताज़ा GPS की प्रतीक्षा करें।
+Ahead|ಮುಂದೆ|आगे
+Shared location expired or waiting for a fresh position.|ಹಂಚಿದ ಸ್ಥಳದ ಅವಧಿ ಮುಗಿದಿದೆ ಅಥವಾ ಹೊಸ ಸ್ಥಾನಕ್ಕೆ ಕಾಯಲಾಗುತ್ತಿದೆ.|अवधि समाप्त या नए स्थान की प्रतीक्षा है।
+Map changed · reload|ನಕ್ಷೆ ಬದಲಾಗಿದೆ · ಮರುಲೋಡ್ ಮಾಡಿ|नक्शा बदला · फिर खोलें
+Unverified schematic|ಪರಿಶೀಲಿಸದ ಮಾದರಿ|असत्यापित नक्शा
+Choose a populated floor with an empty level above.|ಮೇಲೆ ಖಾಲಿ ಮಹಡಿ ಇರುವ ನಕ್ಷೆ ಆರಿಸಿ.|ऐसी मंज़िल चुनें जिसके ऊपर खाली मंज़िल हो।
+Disconnected groups|ಬೇರ್ಪಟ್ಟ ಗುಂಪುಗಳು|अलग समूह
+Select an indoor entrance and a different destination.|ಒಳ ಪ್ರವೇಶ ಮತ್ತು ಬೇರೆ ಗಮ್ಯ ಆರಿಸಿ.|अंदर का प्रवेश और अलग गंतव्य चुनें।
+Confirm the matching door. Indoor tracking is manual.|ಬಾಗಿಲು ದೃಢಪಡಿಸಿ. ಒಳಗೆ ಹಸ್ತಚಾಲಿತ ಮಾರ್ಗದರ್ಶನ.|दरवाज़ा मिलाएँ। अंदर के चरण खुद चुनें।
+Use PNG, JPEG or WebP under 8 MB.|8 MB ಗಿಂತ ಕಡಿಮೆ PNG, JPEG ಅಥವಾ WebP ಬಳಸಿ.|8 MB से कम का PNG, JPEG या WebP चुनें।
+Select a step to change floors.|ಮಹಡಿ ಬದಲಿಸಲು ಹಂತ ಆರಿಸಿ.|मंज़िल बदलने के लिए चरण चुनें।
+Plan limit reached|ನಕ್ಷೆ ಮಿತಿ ತಲುಪಿದೆ|नक्शे की सीमा पूरी
+Remove this point and its links?|ಈ ಬಿಂದು ಮತ್ತು ಕೊಂಡಿ ಅಳಿಸಬೇಕೇ?|बिंदु और उसके कनेक्शन हटाएँ?
+Replace the local draft?|ಸ್ಥಳೀಯ ಕರಡು ಬದಲಿಸಬೇಕೇ?|स्थानीय ड्राफ़्ट बदलें?
+No campus plan published yet.|ನಕ್ಷೆ ಇನ್ನೂ ಪ್ರಕಟವಾಗಿಲ್ಲ.|नक्शा अभी प्रकाशित नहीं है।
+Publish this unverified plan to visitors?|ಪರಿಶೀಲಿಸದ ನಕ್ಷೆ ಪ್ರಕಟಿಸಬೇಕೇ?|यह असत्यापित नक्शा प्रकाशित करें?
+Campus draft published|ಕರಡು ಪ್ರಕಟಿಸಲಾಗಿದೆ|ड्राफ़्ट प्रकाशित
+Add points to view floors|ಮಹಡಿಗಳನ್ನು ನೋಡಲು ಬಿಂದು ಸೇರಿಸಿ|मंज़िलें देखने के लिए बिंदु जोड़ें
+Enter a unique name|ವಿಶಿಷ್ಟ ಹೆಸರು ನಮೂದಿಸಿ|अलग नाम लिखें
+Delete folder?|ಕಡತ ಅಳಿಸಬೇಕೇ?|फ़ोल्डर हटाएँ?
+Clear local activity and learned pace?|ಚಟುವಟಿಕೆ ಮತ್ತು ಕಲಿತ ವೇಗ ಅಳಿಸಬೇಕೇ?|गतिविधि और सीखी चाल मिटाएँ?
+Time to leave|ಹೊರಡುವ ಸಮಯ|निकलने का समय
+Invalid backup|ತಪ್ಪಾದ ನಕಲು|अमान्य बैकअप
+Restore preferences and reload?|ಆಯ್ಕೆಗಳನ್ನು ಮರುಸ್ಥಾಪಿಸಿ ಪುಟ ತೆರೆಯಬೇಕೇ?|सेटिंग वापस लाकर फिर खोलें?
+Installation requested|ಸ್ಥಾಪನೆ ಕೇಳಲಾಗಿದೆ|इंस्टॉल अनुरोध भेजा
+Installation cancelled|ಸ್ಥಾಪನೆ ರದ್ದಾಗಿದೆ|इंस्टॉल रद्द
+Update ready|ನವೀಕರಣ ಸಿದ್ಧ|अपडेट तैयार
+Reload and end the current trip?|ಪ್ರಯಾಣ ಮುಗಿಸಿ ಮರುಲೋಡ್ ಮಾಡುವುದೇ?|यात्रा समाप्त कर फिर खोलें?
+Reload map|ನಕ್ಷೆ ಮರುಲೋಡ್ ಮಾಡಿ|नक्शा फिर खोलें
+3D requires WebGL|3D ಗೆ WebGL ಅಗತ್ಯ|3D के लिए WebGL चाहिए
+Map pin|ನಕ್ಷೆ ಗುರುತು|मानचित्र पिन
+pin|ಗುರುತು|पिन
+Snapped to a mapped walking path.|ನಡಿಗೆ ದಾರಿಗೆ ಹೊಂದಿಸಲಾಗಿದೆ.|पैदल मार्ग से जोड़ा गया।
+Tools|ಸಾಧನ|साधन
+Campus tools|ಪರಿಸರ ಸಾಧನಗಳು|परिसर साधन
+Route QR|ಮಾರ್ಗ ಕ್ಯೂಆರ್|मार्ग QR
+Destination QR|ಗಮ್ಯ ಕ್ಯೂಆರ್|गंतव्य QR
+Indoor draft|ಒಳಾಂಗಣ ಕರಡು|अंदर का ड्राफ़्ट
+Search places|ಸ್ಥಳ ಹುಡುಕಿ|स्थान खोजें
+Campus route diagram|ಪರಿಸರ ಮಾರ್ಗ ನಕ್ಷೆ|परिसर मार्ग नक्शा
+Destinations reached|ತಲುಪಿದ ಸ್ಥಳಗಳು|पहुँचे हुए स्थान
+Estimated from GPS during active walking trips only.|ನಡಿಗೆ ಮಾರ್ಗದರ್ಶನದ ಜಿಪಿಎಸ್ ಆಧಾರಿತ ಅಂದಾಜು.|सिर्फ़ पैदल मार्गदर्शन के GPS से अनुमान।
+Choose your building and exit|ಕಟ್ಟಡ ಮತ್ತು ನಿರ್ಗಮನ ಆರಿಸಿ|अपना भवन और निकास चुनें
+Preview from an exit|ನಿರ್ಗಮನದಿಂದ ಮಾರ್ಗ ನೋಟ|निकास से मार्ग देखें
+Locations|ಸ್ಥಳಗಳು|स्थान
+places|ಸ್ಥಳಗಳು|स्थान
+road closures|ಮುಚ್ಚಿದ ರಸ್ತೆಗಳು|बंद सड़कें
+points. No indoor GPS. Check corridors before use.|ಬಿಂದುಗಳು. ಒಳಾಂಗಣ ಜಿಪಿಎಸ್ ಇಲ್ಲ. ಹಜಾರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.|बिंदु। अंदर GPS नहीं है। गलियारे जाँचें।
+Open V11 over HTTPS or localhost on this device. A plain HTTP link to another computer cannot request location.|ಈ ಸಾಧನದಲ್ಲಿ HTTPS ಅಥವಾ localhost ಮೂಲಕ V11 ತೆರೆಯಿರಿ. ಇತರ ಸಾಧನದ HTTP ಕೊಂಡಿಗೆ ಸ್ಥಳ ಅನುಮತಿ ಇಲ್ಲ.|इस डिवाइस पर V11 को HTTPS या localhost से खोलें। दूसरे कंप्यूटर का HTTP लिंक स्थान नहीं माँग सकता।
+Route preview · illustrative buildings|ಮಾರ್ಗ ನೋಟ · ಮಾದರಿ ಕಟ್ಟಡಗಳು|मार्ग पूर्वावलोकन · अनुमानित भवन
+Blue line shows the planned route. Paths, facades and entrance positions are approximate. Confirm access on site.|ನೀಲಿ ಗೆರೆ ಯೋಜಿತ ಮಾರ್ಗ. ದಾರಿ, ಕಟ್ಟಡ ಮತ್ತು ಪ್ರವೇಶ ಅಂದಾಜು. ಸ್ಥಳದಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.|नीली रेखा नियोजित मार्ग है। रास्ते, भवन और प्रवेश अनुमानित हैं। स्थल पर जाँचें।
 Language|ಭಾಷೆ|भाषा
 Interface|ಪರದೆ ವಿನ್ಯಾಸ|इंटरफ़ेस
 Map colours|ನಕ್ಷೆಯ ಬಣ್ಣಗಳು|नक्शे के रंग
@@ -4738,6 +4831,85 @@ Navigate to door, then room|ಬಾಗಿಲಿನಿಂದ ಕೊಠಡಿಗೆ
 No plan recorded for this level|ಈ ಮಹಡಿಗೆ ನಕ್ಷೆ ಇಲ್ಲ|इस मंज़िल का नक्शा नहीं है
 `
 function extendLanguage(){
+ Object.assign(hindi,Object.fromEntries(`Confidence|विश्वास
+very low|बहुत कम
+low|कम
+moderate|मध्यम
+Junction gaps|चौराहे के अंतर
+Wheelchair|व्हीलचेयर
+East road end|पूर्वी सड़क का अंत
+West road end|पश्चिमी सड़क का अंत
+No verified route for this mode|इस साधन के लिए सत्यापित रास्ता नहीं
+Avoid estimated junctions|अनुमानित चौराहे छोड़ें
+Road stop reached|सड़क के पड़ाव पर पहुँचे
+GPS unavailable · Choose a start|GPS उपलब्ध नहीं · शुरुआत चुनें
+Too far from road|सड़क से बहुत दूर
+No surveyed entrance|सर्वेक्षित प्रवेश नहीं
+Unmapped gap|अनचिह्नित अंतर
+Photos|तस्वीरें
+Same road stop|वही सड़क पड़ाव
+Road only|केवल सड़क
+Turn guidance|मोड़ के निर्देश
+East portico|पूर्वी बरामदा
+Shared entrance|साझा प्रवेश
+Fountain lobby|फव्वारा लॉबी
+Fountain court|फव्वारा आँगन
+North courtyard|उत्तरी आँगन
+Central door|मध्य द्वार
+West door|पश्चिमी द्वार
+East door|पूर्वी द्वार
+KML gate|KML द्वार
+Gate footprint supplied in KML. Arch details inferred from photos.|द्वार की जगह KML से है। मेहराब का अनुमान तस्वीरों से है।
+Rotate|घुमाएँ
+Face north|उत्तर ऊपर
+Campus map|परिसर का नक्शा
+Virtual campus|आभासी परिसर
+Distance along route|मार्ग पर दूरी
+Turn left|बाएँ मुड़ें
+Turn right|दाएँ मुड़ें
+Raise camera|कैमरा ऊपर करें
+Lower camera|कैमरा नीचे करें
+Reset camera|कैमरा रीसेट करें
+Location denied · select a start|स्थान अनुमति नहीं · शुरुआत चुनें
+Admin|व्यवस्थापक
+Aerial|हवाई
+Drag to orbit · Scroll to zoom|घुमाने के लिए खींचें · ज़ूम के लिए स्क्रॉल करें
+North lobby|उत्तरी लॉबी
+South frontage|दक्षिणी मुख
+South touchline|दक्षिणी सीमा रेखा
+South forecourt|दक्षिणी प्रांगण
+North parking access|उत्तरी पार्किंग प्रवेश
+West frontage|पश्चिमी मुख
+North sideline|उत्तरी किनारा
+North frontage|उत्तरी मुख
+West courtyard|पश्चिमी आँगन
+East side|पूर्वी ओर
+Southeast frontage|दक्षिण पूर्वी मुख
+North end|उत्तरी छोर
+North forecourt|उत्तरी प्रांगण
+West path|पश्चिमी रास्ता
+North touchline|उत्तरी सीमा रेखा
+Check ramps, gradients and kerbs before travelling.|यात्रा से पहले रैंप, ढलान और किनारे जाँचें।
+Photo unavailable|तस्वीर उपलब्ध नहीं
+Issue|समस्या
+Sent for review|समीक्षा के लिए भेजा
+Please enter a message|कृपया संदेश लिखें
+Could not send · retry|नहीं भेज सके · फिर कोशिश करें
+Estimated gate based on the road end and photos 7–8.|सड़क के अंत और तस्वीरों 7–8 के आधार पर अनुमानित प्रवेश।
+Building position from KML. Access is inferred.|भवन की जगह KML से है। प्रवेश अनुमानित है।
+Route preview|मार्ग पूर्वावलोकन
+No movement data|गति डेटा नहीं
+Report saved|रिपोर्ट सहेजी
+Location lost · retry GPS|स्थान खो गया · GPS फिर आज़माएँ
+Approach only|केवल पहुँच मार्ग
+Choose a start|शुरुआत चुनें
+Review access|प्रवेश जाँचें
+Street map unavailable|सड़क नक्शा उपलब्ध नहीं
+Forward|आगे
+Back|पीछे
+Location blocked by page policy|पेज नीति से स्थान अवरुद्ध है
+Use a valid HTTPS server address.|सही HTTPS सर्वर पता डालें।
+`.trim().split('\n').map(row=>row.split('|'))))
  for(const row of interfaceRows.trim().split('\n')){
   const [en,kn,hi]=row.split('|')
   dict[en]=kn;hindi[en]=hi
@@ -4753,10 +4925,23 @@ function translateInterface(language,t){
    if(!token)return
    const prior=originals.get(node)
    const key=prior?.last===token?prior.key:token
-   const result=t(key)
+   let result=t(key)
+   if(result===key&&language()!=='en'){
+    const dynamic=key.match(/^(Level|Leg|Time to leave|Disconnected groups|Next class|Unverified schematic|Parked|Optimising…|Imported|Screen lock active|Closed|Hazard|Report|Post|Check issue)([ ·#].*)$/)
+    if(dynamic)result=t(dynamic[1])+dynamic[2]
+    result=result.split(' · ').map(part=>t(part)).join(' · ')
+    for(const label of ['places','road closures','points. No indoor GPS. Check corridors before use.']){
+     result=result.replace(' '+label,' '+t(label))
+    }
+    result=result.replace(/\b(\d+) min\b/g,language()==='kn'?'$1 ನಿಮಿ':'$1 मिनट')
+   }
    originals.set(node,{key,last:result})
    if(token!==result)node.nodeValue=raw.replace(token,result)
   }else if(node.nodeType===1){
+   if(node.hasAttribute('aria-label')&&!node.hasAttribute('data-label')&&node.id!=='hub'){
+    node.dataset.uiLabel??=node.getAttribute('aria-label')
+    node.setAttribute('aria-label',t(node.dataset.uiLabel))
+   }
    if(node.hasAttribute('placeholder')&&node.id!=='query'){
     node.dataset.originalPlaceholder??=node.placeholder
     node.placeholder=t(node.dataset.originalPlaceholder)
@@ -4895,7 +5080,7 @@ function extendTools(ctx){
   c.innerHTML=sel('around',[['gps','My GPS'],...places.map(p=>[p.id,name(p)])],freshPoint()?'gps':target(),'Walking from')+
    '<div class="filterGrid">'+sel('walkingLimit',[[0,'Any time'],...[2,5,10,15].map(x=>[x,x+' min'])],0,'Walking time')+
    sel('kindFilter',[['','All places'],...[...new Set(places.map(p=>p.kind))].map(x=>[x,x])],'','Category')+'</div>'+
-   check('photoOnly','With photos',false)+check('favOnly','Favourites only',false)+
+   sel('distanceType',[['walk','Walking distance'],['direct','Straight-line distance']],'walk')+check('photoOnly','With photos',false)+check('favOnly','Favourites only',false)+
    '<div id="nearList" aria-live="polite"></div>'
   let serial=0
   async function show(){
@@ -4904,20 +5089,21 @@ function extendTools(ctx){
    if(!from){dest.innerHTML=note('Select a start or wait for GPS')+btn('gpsOn','Enable GPS');return}
    dest.textContent='Calculating…'
    const found=[]
+   $('walkingLimit').disabled=$('distanceType').value==='direct'
    for(const p of places){
     if(!dest.isConnected||token!==serial)return
     if(p.id===from.id||$('kindFilter').value&&p.kind!==$('kindFilter').value||$('photoOnly').checked&&!p.photos.length||$('favOnly').checked&&!user().favs.includes(p.id))continue
-    const m=walk(from,p),minutes=Math.ceil(m/monitor.pace())
-    if(isFinite(m)&&(!limit||minutes<=limit))found.push({p,m,minutes})
+    const m=$('distanceType').value==='direct'?dist(Array.isArray(from)?from:ctx.point(from),ctx.point(p)):walk(from,p),minutes=Math.ceil(m/monitor.pace())
+    if(isFinite(m)&&($('distanceType').value==='direct'||!limit||minutes<=limit))found.push({p,m,minutes})
     if(found.length%3===0)await new Promise(r=>setTimeout(r,0))
    }
-   dest.innerHTML=found.sort((a,b)=>a.m-b.m).map(({p,m,minutes})=>btn('nearGo:'+p.id,name(p)+' · '+Math.round(m)+' m · '+minutes+' min','item')).join('')||note('No results')
+   dest.innerHTML=found.sort((a,b)=>a.m-b.m).map(({p,m,minutes})=>btn('nearGo:'+p.id,name(p)+' · '+Math.round(m)+' m'+($('distanceType').value==='direct'?'':' · '+minutes+' min'),'item')).join('')||note('No results')
   }
   c.onchange=show;show()
  }
  actions.nearGo=id=>{
   const a=$('around').value;close()
-  if(a==='gps'){api.locate();api.choose(at(id))}else api.manual(at(a),at(id))
+  if(a==='gps'){api.liveRoute(at(id),'walk')}else api.manual(at(a),at(id))
  }
  enhance('ask',c=>{
   const suggestions=[...new Set([...user().schedule.map(x=>at(x.place)),...user().favs.map(at),...rank('visits'),...rank('picks')])].filter(Boolean).slice(0,5)
@@ -5240,7 +5426,7 @@ function components(plan){
 }
 
 // Orthographic projection. The schematic has no surveyed scale.
-function levelView(canvas,plan,current,path,reduced){
+function levelView(canvas,plan,current,path,reduced,t){
  const levels=[...new Set(plan.nodes.map(n=>n.floor))].sort((a,b)=>a-b)
  let yaw=-.42,pitch=.64,spread=1,anchor
  const ctx=canvas.getContext('2d')
@@ -5255,7 +5441,7 @@ function levelView(canvas,plan,current,path,reduced){
   const line=(a,b,color,w)=>{ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke()}
   ctx.clearRect(0,0,800,460)
   ctx.font='600 16px system-ui'
-  if(!count){ctx.fillStyle='white';ctx.fillText('Add points to view floors',245,230);return}
+  if(!count){ctx.fillStyle='white';ctx.fillText(t('Add points to view floors'),245,230);return}
   for(const f of levels){
    const corners=[[-400,-230],[400,-230],[400,230],[-400,230]].map(pt=>project(...pt,f))
    ctx.beginPath();corners.forEach(p=>ctx.lineTo(...p));ctx.closePath()
@@ -5307,7 +5493,7 @@ function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,call,down
  function load(){
  past.length=future.length=0;linkStart=null;playToken++
  plan={nodes:[],links:[]};path=[];drawing=false;floor=start=end=0;stamp=''
- try{if(connection?.id===building.id&&connection.plan)plan=check(connection.plan);else if(!guest&&localStorage.getItem(store()))plan=check(JSON.parse(localStorage.getItem(store())))}catch{}
+ try{if(connection?.id===building.id&&guest&&connection.plan)plan=check(connection.plan);else if(!guest&&localStorage.getItem(store()))plan=check(JSON.parse(localStorage.getItem(store())))}catch{}
  checkpoint=JSON.stringify(plan)
  if(connection?.id===building.id&&plan.nodes[connection.start]&&plan.nodes[connection.end]){
   avoidStairs=!!connection.avoidStairs;start=connection.start;end=connection.end;floor=plan.nodes[start].floor;path=floorPath(plan,start,end)
@@ -5329,6 +5515,7 @@ function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,call,down
  const value=JSON.stringify(plan)
  if(!restore&&value!==checkpoint){past.push(checkpoint);if(past.length>40)past.shift();future.length=0}
  checkpoint=value
+ if(connection?.id===building.id)connection.plan=plan
  if(!guest)try{localStorage.setItem(store(),JSON.stringify(plan))}catch{notice('Storage full. Export your draft.')}
  render()
  }
@@ -5394,7 +5581,7 @@ function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,call,down
  const xy=n=>[n.x*800,n.y*460]
  function draw(){
  if(sceneMode){
-  const spread=levelView($('level3d'),plan,floor,path,reduced)
+  const spread=levelView($('level3d'),plan,floor,path,reduced,t)
   spread(spacing);$('spacing').oninput=e=>{spacing=+e.target.value;spread(spacing)}
  }
  ctx.clearRect(0,0,800,460)
@@ -5513,7 +5700,7 @@ function campusTools(api){
  const picker=(id,value,label='',items=places)=>sel(id,items.map(p=>[p.id,name(p)]),value,label)
  const field=(id,ph,value='',type='text')=>'<label>'+esc(ph)+'<input type="'+type+'" id="'+id+'" maxlength="120" value="'+esc(value)+'"></label>'
  const note=t=>'<p>'+esc(t)+'</p>'
- const target=()=>s.dest||at(8)||places[0],point=p=>approach(p,edges(data.lines)).point
+ const target=()=>s.dest?.id>0?s.dest:at(8)||places[0],point=p=>approach(p,edges(data.lines)).point
  const freshPoint=()=>s.position&&Date.now()-state().lastFix<25000&&s.accuracy<=25?s.position:null
  const hosted=!pack
  const off=()=>note('This copy runs locally. Connect to the full campus server to share updates with other visitors.')
@@ -5646,14 +5833,6 @@ function campusTools(api){
  pages.saved=c=>c.innerHTML='<h3>Favourites</h3>'+list(user.favs.map(at).filter(Boolean))+'<h3>Recent</h3>'+list(user.history.map(at).filter(Boolean))+btn('clearHistory','Clear history')
  actions.clearHistory=()=>{user.history=[];save();open('saved')}
  pages.hostel=c=>c.innerHTML=note('Check entry restrictions before visiting.')+list(places.filter(p=>/hostel|mess|quarters|^obh|^nbh/i.test(p.name)))
- pages.near=c=>{
- let render=()=>{
- let pt=$('#around').value==='gps'?freshPoint():point(at($('#around').value))
- $('#nearList').innerHTML=pt?note('Straight-line distance to mapped approaches')+list(places.slice().sort((a,b)=>dist(pt,point(a))-dist(pt,point(b))),p=>' · '+Math.round(dist(pt,point(p)))+' m'):note('Waiting for an accurate GPS position. You can also pick a landmark.')+btn('gpsOn','Enable GPS')
- }
- c.innerHTML=sel('around',[['gps','My GPS'],...places.map(p=>[p.id,name(p)])],freshPoint()?'gps':target().id,'Near')+'<div id="nearList"></div>'
- $('#around').onchange=render;render()
- }
  actions.gpsOn=()=>{close();api.locate()}
  function suggest(text){
  const words=text.toLowerCase().replace(/[?.,!]/g,' ').split(/\s+/).filter(x=>x.length>1&&!['how','do','i','the','where','is','can','find','near','take','me','to','please','show','go','from','get','कहाँ','है','ಎಲ್ಲಿ'].includes(x))
@@ -6284,7 +6463,7 @@ const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 let parked=false,leg=null,kn=false,from='gps',mode='walk',strict=false,voice=false,heading=false,active=false,route,index=0,watch,progress=0,bad=0,last='',status='Select a destination',category='',statusReached=false,requested=false,tourFrame=0
 let hi=false,tools,priorFix,hapticKey=''
 places.forEach(p=>Object.defineProperty(p,'hindi',{value:hindiPlaces[p.id]||p.name}))
-const t=x=>hi?hindi[x]||x:kn?dict[x]||String(x).replace(/^GPS ±(\d+) m$/,'ಜಿಪಿಎಸ್ ±$1 ಮೀ'):x,name=p=>hi?p.hindi||p.name:kn?p.kn:p.name
+const t=x=>hi?(Object.hasOwn(hindi,x)?hindi[x]:x):kn?(Object.hasOwn(dict,x)?dict[x]:null)||String(x).replace(/^GPS ±(\d+) m$/,'ಜಿಪಿಎಸ್ ±$1 ಮೀ'):x,name=p=>hi?p.hindi||p.name:kn?p.kn:p.name
 const s={kn,hidden:new Set(),matches:new Set(),reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,name}
 for(let b of document.querySelectorAll('[data-move]'))b.setAttribute('aria-label',({w:'Forward',s:'Back',a:'Left',d:'Right'})[b.dataset.move])
 
@@ -6547,11 +6726,13 @@ function exitPanel(){
 function choose(p){
  if(document.body.classList.contains('needsUpdate'))return
  if(!p||p.restricted||['road','boundary'].includes(p.kind))return
- if(p.id>0)tools?.recent(p);s.dropPin=null;parked=false;requested=false;stop();s.matches.clear();s.dest=p;q.value='';q.blur();index=0
+ if(tools?.door()&&tools.door().id!==p.id)tools.clearDoor()
+ if(p.id>0)tools?.recent(p)
+ s.dropPin=null;parked=false;requested=false;stop();s.matches.clear();s.dest=p;q.value='';q.blur();index=0
  plan();map.fit([...p.pts,route.b.point]);$('aside').scrollTop=0
  if(from!=='gps')setStatus('Manual preview')
  else if((s.loc||exitStart)&&s.path)fitRoute()
- if(from==='gps'&&watch==null&&status==='Select a destination')track()
+ if(from==='gps'&&watch==null&&(status==='Select a destination'||p.id===-1))track()
 }
 function place(id){return id==-1?custom:places.find(p=>p.id==id)}
 function setPin(pt){
@@ -6608,11 +6789,11 @@ function render(){
  '<button id="use">'+t('Use as start')+'</button><button id="morePlace">'+t('Tools')+' ↗</button>'+report()+
  '<details><summary>'+t('Details')+'</summary><p>'+esc(description)+' '+esc(kn?'':p.description)+'</p><a target="_blank" rel="noreferrer" href="https://www.google.com/maps/@?api=1&amp;map_action=map&amp;center='+loc.join(',')+'&amp;zoom=20&amp;basemap=satellite">'+t('Review satellite view')+' ↗</a><br>'+contextButton(loc)+'</details><div class="gallery">'+p.photos.map(photo).join('')+'</div>'
  const controls=document.createElement('section');controls.className='journeyControls'
+ const ctl=(id,label,fn)=>{let b=document.createElement('button');b.id=id;b.textContent=t(label);b.onclick=fn;controls.append(b)}
  const named=place(from)
  if(tools?.door()?.id===p.id&&tools.door().gate===(p.gateIndex||0)){
-  ctl('indoorStep','At door · open indoor route',()=>{tools.open('floors');tools.clearDoor()})
+  ctl('indoorStep','At door · open indoor route',()=>{tools.open('floors')})
  }
- const ctl=(id,label,fn)=>{let b=document.createElement('button');b.id=id;b.textContent=t(label);b.onclick=fn;controls.append(b)}
  if(named&&named!==p)ctl('reverse','Reverse route',()=>openRoute(p,named,mode))
  if(returnPoint)ctl('returnStart','Return to start',()=>{
   if(from!=='gps'){stopTracking();from='gps'}
@@ -6623,14 +6804,14 @@ function render(){
  $('#use').before(controls)
  if(active&&s.path){
   let panel=document.createElement('section');panel.className='tracking'
-  panel.innerHTML='<b id="completion"></b> · '+t('Remaining')+' <output id="countdown"></output><progress aria-label="'+t('Distance remaining')+'" id="remain"></progress>'
+  panel.innerHTML='<b id="completion"></b> · '+t(live?'Remaining':'Manual preview')+' <output id="countdown"></output><progress aria-label="'+t('Distance remaining')+'" id="remain"></progress>'
   const parent=$('#liveActions')||$('#go');parent.after(panel)
   if(live){
    const pause=document.createElement('button');pause.id='pauseNav';pause.textContent=t(s.paused?'Resume':'Pause')
    pause.onclick=()=>{
     s.paused=!s.paused;window.speechSynthesis?.cancel()
     monitor.lock(!s.paused&&s.stayAwake)
-    if(s.paused){$('#turn').hidden=true;render();setStatus('Paused')}
+    if(s.paused){monitor.hold();$('#turn').hidden=true;render();setStatus('Paused')}
     else{recover=true;render();setStatus('GPS pending');if(watch==null)track()}
    }
    panel.append(pause)
@@ -6723,8 +6904,8 @@ function steps(done=progress,preview=false,silent=false){
  if(s.landmarks){const original=msg;msg=item=>original(item)+esc(tools.landmark(along(s.path,item[0])))}
  $('#steps').innerHTML='<progress max="1" value="'+done/length(s.path)+'"></progress><b>'+measure(rem)+' · '+duration(minutes(s.path,index,done))+(exitStart?'':' · '+t('Arrival')+' '+new Date(Date.now()+minutes(s.path,index,done)*60000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))+'</b><p>'+t('Upcoming turns')+'<br>'+up.map(msg).join('<br>')+'</p>'
  if(active&&!preview){
-  monitor.update(rem,length(s.path),minutes(s.path,index,done),!s.paused)
-  if(s.paused){$('#turn').hidden=true;return}
+  monitor.update(rem,length(s.path),minutes(s.path,index,done),!s.paused&&from==='gps')
+  if(s.paused){monitor.hold();$('#turn').hidden=true;return}
   if(from==='gps'&&s.autoZoom&&up.length&&up[0][0]-done<24&&zoomTurn!==String(up[0][0])&&!s.reduced&&s.loc){
    zoomTurn=String(up[0][0]);map.fit([s.loc,along(s.path,Math.min(length(s.path),done+34))])
   }
@@ -6791,7 +6972,7 @@ function lost(reason,code='stale',keepPin=false){
  forgetPosition()
  if(keep)setExit(keep,true)
  }
- s.loc=null
+ s.loc=null;monitor.hold()
  if(keepPin&&code!=='last')setExit(matchExit(),chosenExit)
  const changed=problem!==code||oldExit!==exitStart?.choice||hadPosition!==!!s.position
  showHelp(code);setStatus(from==='gps'?reason:'Manual preview');map.draw()
@@ -6958,7 +7139,7 @@ tools=campusTools({data,places,s,esc,name,options,post,pack,map,choose,photoURL,
   $('#reloadNow').onclick=()=>location.reload()
   document.body.classList.add('needsUpdate')
  },
- guest:()=>{stopTracking();from='gps';list()}
+ guest:()=>{returnPoint=null;custom=null;tools.clearDoor();stopTracking();from='gps';list()}
 })
 if(saved.hi===true){hi=true;refreshLanguage(false)}else if(saved.kn===true)$('#lang').click()
 monitor.attach(tools)

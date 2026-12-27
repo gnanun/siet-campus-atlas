@@ -22,7 +22,7 @@ export function campusTools(api){
  const picker=(id,value,label='',items=places)=>sel(id,items.map(p=>[p.id,name(p)]),value,label)
  const field=(id,ph,value='',type='text')=>'<label>'+esc(ph)+'<input type="'+type+'" id="'+id+'" maxlength="120" value="'+esc(value)+'"></label>'
  const note=t=>'<p>'+esc(t)+'</p>'
- const target=()=>s.dest||at(8)||places[0],point=p=>approach(p,edges(data.lines)).point
+ const target=()=>s.dest?.id>0?s.dest:at(8)||places[0],point=p=>approach(p,edges(data.lines)).point
  const freshPoint=()=>s.position&&Date.now()-state().lastFix<25000&&s.accuracy<=25?s.position:null
  const hosted=!pack
  const off=()=>note('This copy runs locally. Connect to the full campus server to share updates with other visitors.')
@@ -155,14 +155,6 @@ export function campusTools(api){
  pages.saved=c=>c.innerHTML='<h3>Favourites</h3>'+list(user.favs.map(at).filter(Boolean))+'<h3>Recent</h3>'+list(user.history.map(at).filter(Boolean))+btn('clearHistory','Clear history')
  actions.clearHistory=()=>{user.history=[];save();open('saved')}
  pages.hostel=c=>c.innerHTML=note('Check entry restrictions before visiting.')+list(places.filter(p=>/hostel|mess|quarters|^obh|^nbh/i.test(p.name)))
- pages.near=c=>{
- let render=()=>{
- let pt=$('#around').value==='gps'?freshPoint():point(at($('#around').value))
- $('#nearList').innerHTML=pt?note('Straight-line distance to mapped approaches')+list(places.slice().sort((a,b)=>dist(pt,point(a))-dist(pt,point(b))),p=>' · '+Math.round(dist(pt,point(p)))+' m'):note('Waiting for an accurate GPS position. You can also pick a landmark.')+btn('gpsOn','Enable GPS')
- }
- c.innerHTML=sel('around',[['gps','My GPS'],...places.map(p=>[p.id,name(p)])],freshPoint()?'gps':target().id,'Near')+'<div id="nearList"></div>'
- $('#around').onchange=render;render()
- }
  actions.gpsOn=()=>{close();api.locate()}
  function suggest(text){
  const words=text.toLowerCase().replace(/[?.,!]/g,' ').split(/\s+/).filter(x=>x.length>1&&!['how','do','i','the','where','is','can','find','near','take','me','to','please','show','go','from','get','कहाँ','है','ಎಲ್ಲಿ'].includes(x))

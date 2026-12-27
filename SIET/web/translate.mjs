@@ -2,6 +2,98 @@ import {dict} from './strings.mjs'
 import {hindi} from './locale.mjs'
 
 const interfaceRows=`
+Browser storage blocked. Changes last until reload.|ಸಂಗ್ರಹ ನಿಷ್ಕ್ರಿಯ. ಮರುಲೋಡ್ ತನಕ ಮಾತ್ರ ಆಯ್ಕೆಗಳು ಉಳಿಯುತ್ತವೆ.|संग्रह बंद है। बदलाव दोबारा खोलने तक रहेंगे।
+This copy runs locally. Connect to the full campus server to share updates with other visitors.|ಇದು ಸ್ಥಳೀಯ ಪ್ರತಿ. ಹಂಚಲು ಕ್ಯಾಂಪಸ್ ಸರ್ವರ್‌ಗೆ ಸಂಪರ್ಕಿಸಿ.|यह स्थानीय प्रति है। साझा करने के लिए परिसर सर्वर से जुड़ें।
+Open the server edition to use this tool.|ಈ ಸೌಲಭ್ಯಕ್ಕೆ ಸರ್ವರ್ ಆವೃತ್ತಿ ತೆರೆಯಿರಿ.|इस सुविधा के लिए सर्वर संस्करण खोलें।
+Try again later|ನಂತರ ಪ್ರಯತ್ನಿಸಿ|बाद में प्रयास करें
+Guest|ಅತಿಥಿ|अतिथि
+Campus server|ಕ್ಯಾಂಪಸ್ ಸರ್ವರ್|परिसर सर्वर
+Standalone|ಸ್ಥಳೀಯ ಪ್ರತಿ|स्वतंत्र प्रति
+Unavailable. Try again.|ಲಭ್ಯವಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.|उपलब्ध नहीं। दोबारा प्रयास करें।
+Imagery unavailable · using plan|ಚಿತ್ರ ಸಿಗಲಿಲ್ಲ · ನಕ್ಷೆ ಬಳಕೆ|चित्र उपलब्ध नहीं · नक्शा दिखा रहे हैं
+Visitors need access to this server.|ಭೇಟಿದಾರರಿಗೆ ಈ ಸರ್ವರ್ ಪ್ರವೇಶ ಅಗತ್ಯ.|आगंतुकों को इस सर्वर की पहुँच चाहिए।
+The code works in Tools › Scan QR. The shared map link opens the estimated outdoor approach.|ಸಾಧನಗಳಲ್ಲಿ ಕ್ಯೂಆರ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ. ಕೊಂಡಿ ಹೊರಗಿನ ಅಂದಾಜು ಪ್ರವೇಶ ತೋರಿಸುತ್ತದೆ.|साधन में QR स्कैन करें। लिंक अनुमानित बाहरी प्रवेश दिखाता है।
+Straight-line distance to mapped approaches|ಪ್ರವೇಶಕ್ಕೆ ನೇರ ದೂರ|प्रवेश की सीधी दूरी
+Straight-line distance|ನೇರ ದೂರ|सीधी दूरी
+Walking distance|ನಡಿಗೆ ದೂರ|पैदल दूरी
+Voice search unavailable in this browser. Type a place instead.|ಧ್ವನಿ ಹುಡುಕಾಟ ಸಿಗಲಿಲ್ಲ. ಸ್ಥಳದ ಹೆಸರು ಬರೆಯಿರಿ.|आवाज़ से खोज उपलब्ध नहीं। स्थान टाइप करें।
+Leg|ಹಂತ|चरण
+Parked|ನಿಲುಗಡೆ|पार्क किया
+Sunday|ಭಾನುವಾರ|रविवार
+Monday|ಸೋಮವಾರ|सोमवार
+Tuesday|ಮಂಗಳವಾರ|मंगलवार
+Wednesday|ಬುಧವಾರ|बुधवार
+Thursday|ಗುರುವಾರ|गुरुवार
+Friday|ಶುಕ್ರವಾರ|शुक्रवार
+Saturday|ಶನಿವಾರ|शनिवार
+Next class|ಮುಂದಿನ ತರಗತಿ|अगली कक्षा
+Stop location sharing first|ಮೊದಲು ಸ್ಥಳ ಹಂಚಿಕೆ ನಿಲ್ಲಿಸಿ|पहले स्थान साझा करना रोकें
+Post|ಪ್ರಕಟಣೆ|पोस्ट
+Hospital|ಆಸ್ಪತ್ರೆ|अस्पताल
+Check issue|ಸಮಸ್ಯೆ ಪರಿಶೀಲಿಸಿ|समस्या जाँचें
+GPS unavailable.|ಜಿಪಿಎಸ್ ಲಭ್ಯವಿಲ್ಲ.|GPS उपलब्ध नहीं।
+Hazard|ಅಪಾಯ|खतरा
+Report|ವರದಿ|रिपोर्ट
+A shared location can be forwarded. Live updates require a recent campus GPS fix, this tab open and the same campus server.|ಹಂಚಿದ ಸ್ಥಳವನ್ನು ಇತರರಿಗೆ ಕಳುಹಿಸಬಹುದು. ನೇರ ಮಾಹಿತಿಗೆ ಹೊಸ ಜಿಪಿಎಸ್, ತೆರೆದ ಪುಟ ಮತ್ತು ಒಂದೇ ಸರ್ವರ್ ಬೇಕು.|स्थान आगे भेजा जा सकता है। लाइव अपडेट के लिए ताज़ा GPS, खुला टैब और वही परिसर सर्वर चाहिए।
+Expires|ಅವಧಿ ಮುಗಿಯುವುದು|समाप्ति
+Enable GPS and wait for a fresh campus fix.|ಜಿಪಿಎಸ್ ಸಕ್ರಿಯಗೊಳಿಸಿ ಹೊಸ ಸ್ಥಾನಕ್ಕೆ ಕಾಯಿರಿ.|GPS चालू कर नए स्थान की प्रतीक्षा करें।
+Open the campus server over HTTPS.|HTTPS ಮೂಲಕ ಕ್ಯಾಂಪಸ್ ಸರ್ವರ್ ತೆರೆಯಿರಿ.|HTTPS से परिसर सर्वर खोलें।
+Share your approximate campus location with anyone who has the link for up to 15 minutes?|ಕೊಂಡಿ ಹೊಂದಿರುವವರಿಗೆ 15 ನಿಮಿಷದವರೆಗೆ ಅಂದಾಜು ಸ್ಥಾನ ಹಂಚಬೇಕೇ?|लिंक वाले किसी भी व्यक्ति के साथ 15 मिनट तक अनुमानित स्थान साझा करें?
+Sharing GPS · Manage|ಜಿಪಿಎಸ್ ಹಂಚಿಕೆ · ನಿರ್ವಹಿಸಿ|GPS साझा · प्रबंधित करें
+Offline · sharing paused|ಆಫ್‌ಲೈನ್ · ಹಂಚಿಕೆ ಸ್ಥಗಿತ|ऑफ़लाइन · साझाकरण रुका
+Camera decoding unavailable. Use your phone scanner and paste the code.|ಫೋನ್ ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ ಕೋಡ್ ಅಂಟಿಸಿ.|फ़ोन स्कैनर का उपयोग कर कोड पेस्ट करें।
+Camera access requires a supported secure browser.|ಕ್ಯಾಮೆರಾಗೆ ಸುರಕ್ಷಿತ ಬ್ರೌಸರ್ ಬೇಕು.|कैमरे के लिए समर्थित सुरक्षित ब्राउज़र चाहिए।
+Wait for a recent GPS fix before opening the camera.|ಕ್ಯಾಮೆರಾ ತೆರೆಯುವ ಮುನ್ನ ಹೊಸ ಜಿಪಿಎಸ್ ಸ್ಥಾನಕ್ಕೆ ಕಾಯಿರಿ.|कैमरा खोलने से पहले ताज़ा GPS की प्रतीक्षा करें।
+Ahead|ಮುಂದೆ|आगे
+Shared location expired or waiting for a fresh position.|ಹಂಚಿದ ಸ್ಥಳದ ಅವಧಿ ಮುಗಿದಿದೆ ಅಥವಾ ಹೊಸ ಸ್ಥಾನಕ್ಕೆ ಕಾಯಲಾಗುತ್ತಿದೆ.|अवधि समाप्त या नए स्थान की प्रतीक्षा है।
+Map changed · reload|ನಕ್ಷೆ ಬದಲಾಗಿದೆ · ಮರುಲೋಡ್ ಮಾಡಿ|नक्शा बदला · फिर खोलें
+Unverified schematic|ಪರಿಶೀಲಿಸದ ಮಾದರಿ|असत्यापित नक्शा
+Choose a populated floor with an empty level above.|ಮೇಲೆ ಖಾಲಿ ಮಹಡಿ ಇರುವ ನಕ್ಷೆ ಆರಿಸಿ.|ऐसी मंज़िल चुनें जिसके ऊपर खाली मंज़िल हो।
+Disconnected groups|ಬೇರ್ಪಟ್ಟ ಗುಂಪುಗಳು|अलग समूह
+Select an indoor entrance and a different destination.|ಒಳ ಪ್ರವೇಶ ಮತ್ತು ಬೇರೆ ಗಮ್ಯ ಆರಿಸಿ.|अंदर का प्रवेश और अलग गंतव्य चुनें।
+Confirm the matching door. Indoor tracking is manual.|ಬಾಗಿಲು ದೃಢಪಡಿಸಿ. ಒಳಗೆ ಹಸ್ತಚಾಲಿತ ಮಾರ್ಗದರ್ಶನ.|दरवाज़ा मिलाएँ। अंदर के चरण खुद चुनें।
+Use PNG, JPEG or WebP under 8 MB.|8 MB ಗಿಂತ ಕಡಿಮೆ PNG, JPEG ಅಥವಾ WebP ಬಳಸಿ.|8 MB से कम का PNG, JPEG या WebP चुनें।
+Select a step to change floors.|ಮಹಡಿ ಬದಲಿಸಲು ಹಂತ ಆರಿಸಿ.|मंज़िल बदलने के लिए चरण चुनें।
+Plan limit reached|ನಕ್ಷೆ ಮಿತಿ ತಲುಪಿದೆ|नक्शे की सीमा पूरी
+Remove this point and its links?|ಈ ಬಿಂದು ಮತ್ತು ಕೊಂಡಿ ಅಳಿಸಬೇಕೇ?|बिंदु और उसके कनेक्शन हटाएँ?
+Replace the local draft?|ಸ್ಥಳೀಯ ಕರಡು ಬದಲಿಸಬೇಕೇ?|स्थानीय ड्राफ़्ट बदलें?
+No campus plan published yet.|ನಕ್ಷೆ ಇನ್ನೂ ಪ್ರಕಟವಾಗಿಲ್ಲ.|नक्शा अभी प्रकाशित नहीं है।
+Publish this unverified plan to visitors?|ಪರಿಶೀಲಿಸದ ನಕ್ಷೆ ಪ್ರಕಟಿಸಬೇಕೇ?|यह असत्यापित नक्शा प्रकाशित करें?
+Campus draft published|ಕರಡು ಪ್ರಕಟಿಸಲಾಗಿದೆ|ड्राफ़्ट प्रकाशित
+Add points to view floors|ಮಹಡಿಗಳನ್ನು ನೋಡಲು ಬಿಂದು ಸೇರಿಸಿ|मंज़िलें देखने के लिए बिंदु जोड़ें
+Enter a unique name|ವಿಶಿಷ್ಟ ಹೆಸರು ನಮೂದಿಸಿ|अलग नाम लिखें
+Delete folder?|ಕಡತ ಅಳಿಸಬೇಕೇ?|फ़ोल्डर हटाएँ?
+Clear local activity and learned pace?|ಚಟುವಟಿಕೆ ಮತ್ತು ಕಲಿತ ವೇಗ ಅಳಿಸಬೇಕೇ?|गतिविधि और सीखी चाल मिटाएँ?
+Time to leave|ಹೊರಡುವ ಸಮಯ|निकलने का समय
+Invalid backup|ತಪ್ಪಾದ ನಕಲು|अमान्य बैकअप
+Restore preferences and reload?|ಆಯ್ಕೆಗಳನ್ನು ಮರುಸ್ಥಾಪಿಸಿ ಪುಟ ತೆರೆಯಬೇಕೇ?|सेटिंग वापस लाकर फिर खोलें?
+Installation requested|ಸ್ಥಾಪನೆ ಕೇಳಲಾಗಿದೆ|इंस्टॉल अनुरोध भेजा
+Installation cancelled|ಸ್ಥಾಪನೆ ರದ್ದಾಗಿದೆ|इंस्टॉल रद्द
+Update ready|ನವೀಕರಣ ಸಿದ್ಧ|अपडेट तैयार
+Reload and end the current trip?|ಪ್ರಯಾಣ ಮುಗಿಸಿ ಮರುಲೋಡ್ ಮಾಡುವುದೇ?|यात्रा समाप्त कर फिर खोलें?
+Reload map|ನಕ್ಷೆ ಮರುಲೋಡ್ ಮಾಡಿ|नक्शा फिर खोलें
+3D requires WebGL|3D ಗೆ WebGL ಅಗತ್ಯ|3D के लिए WebGL चाहिए
+Map pin|ನಕ್ಷೆ ಗುರುತು|मानचित्र पिन
+pin|ಗುರುತು|पिन
+Snapped to a mapped walking path.|ನಡಿಗೆ ದಾರಿಗೆ ಹೊಂದಿಸಲಾಗಿದೆ.|पैदल मार्ग से जोड़ा गया।
+Tools|ಸಾಧನ|साधन
+Campus tools|ಪರಿಸರ ಸಾಧನಗಳು|परिसर साधन
+Route QR|ಮಾರ್ಗ ಕ್ಯೂಆರ್|मार्ग QR
+Destination QR|ಗಮ್ಯ ಕ್ಯೂಆರ್|गंतव्य QR
+Indoor draft|ಒಳಾಂಗಣ ಕರಡು|अंदर का ड्राफ़्ट
+Search places|ಸ್ಥಳ ಹುಡುಕಿ|स्थान खोजें
+Campus route diagram|ಪರಿಸರ ಮಾರ್ಗ ನಕ್ಷೆ|परिसर मार्ग नक्शा
+Destinations reached|ತಲುಪಿದ ಸ್ಥಳಗಳು|पहुँचे हुए स्थान
+Estimated from GPS during active walking trips only.|ನಡಿಗೆ ಮಾರ್ಗದರ್ಶನದ ಜಿಪಿಎಸ್ ಆಧಾರಿತ ಅಂದಾಜು.|सिर्फ़ पैदल मार्गदर्शन के GPS से अनुमान।
+Choose your building and exit|ಕಟ್ಟಡ ಮತ್ತು ನಿರ್ಗಮನ ಆರಿಸಿ|अपना भवन और निकास चुनें
+Preview from an exit|ನಿರ್ಗಮನದಿಂದ ಮಾರ್ಗ ನೋಟ|निकास से मार्ग देखें
+Locations|ಸ್ಥಳಗಳು|स्थान
+places|ಸ್ಥಳಗಳು|स्थान
+road closures|ಮುಚ್ಚಿದ ರಸ್ತೆಗಳು|बंद सड़कें
+points. No indoor GPS. Check corridors before use.|ಬಿಂದುಗಳು. ಒಳಾಂಗಣ ಜಿಪಿಎಸ್ ಇಲ್ಲ. ಹಜಾರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.|बिंदु। अंदर GPS नहीं है। गलियारे जाँचें।
+Open V11 over HTTPS or localhost on this device. A plain HTTP link to another computer cannot request location.|ಈ ಸಾಧನದಲ್ಲಿ HTTPS ಅಥವಾ localhost ಮೂಲಕ V11 ತೆರೆಯಿರಿ. ಇತರ ಸಾಧನದ HTTP ಕೊಂಡಿಗೆ ಸ್ಥಳ ಅನುಮತಿ ಇಲ್ಲ.|इस डिवाइस पर V11 को HTTPS या localhost से खोलें। दूसरे कंप्यूटर का HTTP लिंक स्थान नहीं माँग सकता।
+Route preview · illustrative buildings|ಮಾರ್ಗ ನೋಟ · ಮಾದರಿ ಕಟ್ಟಡಗಳು|मार्ग पूर्वावलोकन · अनुमानित भवन
+Blue line shows the planned route. Paths, facades and entrance positions are approximate. Confirm access on site.|ನೀಲಿ ಗೆರೆ ಯೋಜಿತ ಮಾರ್ಗ. ದಾರಿ, ಕಟ್ಟಡ ಮತ್ತು ಪ್ರವೇಶ ಅಂದಾಜು. ಸ್ಥಳದಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.|नीली रेखा नियोजित मार्ग है। रास्ते, भवन और प्रवेश अनुमानित हैं। स्थल पर जाँचें।
 Language|ಭಾಷೆ|भाषा
 Interface|ಪರದೆ ವಿನ್ಯಾಸ|इंटरफ़ेस
 Map colours|ನಕ್ಷೆಯ ಬಣ್ಣಗಳು|नक्शे के रंग
@@ -282,6 +374,85 @@ Navigate to door, then room|ಬಾಗಿಲಿನಿಂದ ಕೊಠಡಿಗೆ
 No plan recorded for this level|ಈ ಮಹಡಿಗೆ ನಕ್ಷೆ ಇಲ್ಲ|इस मंज़िल का नक्शा नहीं है
 `
 export function extendLanguage(){
+ Object.assign(hindi,Object.fromEntries(`Confidence|विश्वास
+very low|बहुत कम
+low|कम
+moderate|मध्यम
+Junction gaps|चौराहे के अंतर
+Wheelchair|व्हीलचेयर
+East road end|पूर्वी सड़क का अंत
+West road end|पश्चिमी सड़क का अंत
+No verified route for this mode|इस साधन के लिए सत्यापित रास्ता नहीं
+Avoid estimated junctions|अनुमानित चौराहे छोड़ें
+Road stop reached|सड़क के पड़ाव पर पहुँचे
+GPS unavailable · Choose a start|GPS उपलब्ध नहीं · शुरुआत चुनें
+Too far from road|सड़क से बहुत दूर
+No surveyed entrance|सर्वेक्षित प्रवेश नहीं
+Unmapped gap|अनचिह्नित अंतर
+Photos|तस्वीरें
+Same road stop|वही सड़क पड़ाव
+Road only|केवल सड़क
+Turn guidance|मोड़ के निर्देश
+East portico|पूर्वी बरामदा
+Shared entrance|साझा प्रवेश
+Fountain lobby|फव्वारा लॉबी
+Fountain court|फव्वारा आँगन
+North courtyard|उत्तरी आँगन
+Central door|मध्य द्वार
+West door|पश्चिमी द्वार
+East door|पूर्वी द्वार
+KML gate|KML द्वार
+Gate footprint supplied in KML. Arch details inferred from photos.|द्वार की जगह KML से है। मेहराब का अनुमान तस्वीरों से है।
+Rotate|घुमाएँ
+Face north|उत्तर ऊपर
+Campus map|परिसर का नक्शा
+Virtual campus|आभासी परिसर
+Distance along route|मार्ग पर दूरी
+Turn left|बाएँ मुड़ें
+Turn right|दाएँ मुड़ें
+Raise camera|कैमरा ऊपर करें
+Lower camera|कैमरा नीचे करें
+Reset camera|कैमरा रीसेट करें
+Location denied · select a start|स्थान अनुमति नहीं · शुरुआत चुनें
+Admin|व्यवस्थापक
+Aerial|हवाई
+Drag to orbit · Scroll to zoom|घुमाने के लिए खींचें · ज़ूम के लिए स्क्रॉल करें
+North lobby|उत्तरी लॉबी
+South frontage|दक्षिणी मुख
+South touchline|दक्षिणी सीमा रेखा
+South forecourt|दक्षिणी प्रांगण
+North parking access|उत्तरी पार्किंग प्रवेश
+West frontage|पश्चिमी मुख
+North sideline|उत्तरी किनारा
+North frontage|उत्तरी मुख
+West courtyard|पश्चिमी आँगन
+East side|पूर्वी ओर
+Southeast frontage|दक्षिण पूर्वी मुख
+North end|उत्तरी छोर
+North forecourt|उत्तरी प्रांगण
+West path|पश्चिमी रास्ता
+North touchline|उत्तरी सीमा रेखा
+Check ramps, gradients and kerbs before travelling.|यात्रा से पहले रैंप, ढलान और किनारे जाँचें।
+Photo unavailable|तस्वीर उपलब्ध नहीं
+Issue|समस्या
+Sent for review|समीक्षा के लिए भेजा
+Please enter a message|कृपया संदेश लिखें
+Could not send · retry|नहीं भेज सके · फिर कोशिश करें
+Estimated gate based on the road end and photos 7–8.|सड़क के अंत और तस्वीरों 7–8 के आधार पर अनुमानित प्रवेश।
+Building position from KML. Access is inferred.|भवन की जगह KML से है। प्रवेश अनुमानित है।
+Route preview|मार्ग पूर्वावलोकन
+No movement data|गति डेटा नहीं
+Report saved|रिपोर्ट सहेजी
+Location lost · retry GPS|स्थान खो गया · GPS फिर आज़माएँ
+Approach only|केवल पहुँच मार्ग
+Choose a start|शुरुआत चुनें
+Review access|प्रवेश जाँचें
+Street map unavailable|सड़क नक्शा उपलब्ध नहीं
+Forward|आगे
+Back|पीछे
+Location blocked by page policy|पेज नीति से स्थान अवरुद्ध है
+Use a valid HTTPS server address.|सही HTTPS सर्वर पता डालें।
+`.trim().split('\n').map(row=>row.split('|'))))
  for(const row of interfaceRows.trim().split('\n')){
   const [en,kn,hi]=row.split('|')
   dict[en]=kn;hindi[en]=hi
@@ -297,10 +468,23 @@ export function translateInterface(language,t){
    if(!token)return
    const prior=originals.get(node)
    const key=prior?.last===token?prior.key:token
-   const result=t(key)
+   let result=t(key)
+   if(result===key&&language()!=='en'){
+    const dynamic=key.match(/^(Level|Leg|Time to leave|Disconnected groups|Next class|Unverified schematic|Parked|Optimising…|Imported|Screen lock active|Closed|Hazard|Report|Post|Check issue)([ ·#].*)$/)
+    if(dynamic)result=t(dynamic[1])+dynamic[2]
+    result=result.split(' · ').map(part=>t(part)).join(' · ')
+    for(const label of ['places','road closures','points. No indoor GPS. Check corridors before use.']){
+     result=result.replace(' '+label,' '+t(label))
+    }
+    result=result.replace(/\b(\d+) min\b/g,language()==='kn'?'$1 ನಿಮಿ':'$1 मिनट')
+   }
    originals.set(node,{key,last:result})
    if(token!==result)node.nodeValue=raw.replace(token,result)
   }else if(node.nodeType===1){
+   if(node.hasAttribute('aria-label')&&!node.hasAttribute('data-label')&&node.id!=='hub'){
+    node.dataset.uiLabel??=node.getAttribute('aria-label')
+    node.setAttribute('aria-label',t(node.dataset.uiLabel))
+   }
    if(node.hasAttribute('placeholder')&&node.id!=='query'){
     node.dataset.originalPlaceholder??=node.placeholder
     node.placeholder=t(node.dataset.originalPlaceholder)

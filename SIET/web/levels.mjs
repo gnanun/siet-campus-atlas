@@ -12,7 +12,7 @@ export function components(plan){
 }
 
 // Orthographic projection. The schematic has no surveyed scale.
-export function levelView(canvas,plan,current,path,reduced){
+export function levelView(canvas,plan,current,path,reduced,t){
  const levels=[...new Set(plan.nodes.map(n=>n.floor))].sort((a,b)=>a-b)
  let yaw=-.42,pitch=.64,spread=1,anchor
  const ctx=canvas.getContext('2d')
@@ -27,7 +27,7 @@ export function levelView(canvas,plan,current,path,reduced){
   const line=(a,b,color,w)=>{ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke()}
   ctx.clearRect(0,0,800,460)
   ctx.font='600 16px system-ui'
-  if(!count){ctx.fillStyle='white';ctx.fillText('Add points to view floors',245,230);return}
+  if(!count){ctx.fillStyle='white';ctx.fillText(t('Add points to view floors'),245,230);return}
   for(const f of levels){
    const corners=[[-400,-230],[400,-230],[400,230],[-400,230]].map(pt=>project(...pt,f))
    ctx.beginPath();corners.forEach(p=>ctx.lineTo(...p));ctx.closePath()

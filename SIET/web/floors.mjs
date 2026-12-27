@@ -21,7 +21,7 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
  function load(){
  past.length=future.length=0;linkStart=null;playToken++
  plan={nodes:[],links:[]};path=[];drawing=false;floor=start=end=0;stamp=''
- try{if(connection?.id===building.id&&connection.plan)plan=check(connection.plan);else if(!guest&&localStorage.getItem(store()))plan=check(JSON.parse(localStorage.getItem(store())))}catch{}
+ try{if(connection?.id===building.id&&guest&&connection.plan)plan=check(connection.plan);else if(!guest&&localStorage.getItem(store()))plan=check(JSON.parse(localStorage.getItem(store())))}catch{}
  checkpoint=JSON.stringify(plan)
  if(connection?.id===building.id&&plan.nodes[connection.start]&&plan.nodes[connection.end]){
   avoidStairs=!!connection.avoidStairs;start=connection.start;end=connection.end;floor=plan.nodes[start].floor;path=floorPath(plan,start,end)
@@ -43,6 +43,7 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
  const value=JSON.stringify(plan)
  if(!restore&&value!==checkpoint){past.push(checkpoint);if(past.length>40)past.shift();future.length=0}
  checkpoint=value
+ if(connection?.id===building.id)connection.plan=plan
  if(!guest)try{localStorage.setItem(store(),JSON.stringify(plan))}catch{notice('Storage full. Export your draft.')}
  render()
  }
@@ -108,7 +109,7 @@ export function floorEditor(c,{buildings,place,name,esc,options,notice,hosted,ca
  const xy=n=>[n.x*800,n.y*460]
  function draw(){
  if(sceneMode){
-  const spread=levelView($('level3d'),plan,floor,path,reduced)
+  const spread=levelView($('level3d'),plan,floor,path,reduced,t)
   spread(spacing);$('spacing').oninput=e=>{spacing=+e.target.value;spread(spacing)}
  }
  ctx.clearRect(0,0,800,460)

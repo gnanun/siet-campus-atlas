@@ -55,6 +55,7 @@ export function tripMonitor(s,data){
   timer()
  }
  return {attach:x=>api=x,observe,visit,deviation,update,lock,pace:()=>get()?.pace||78,
+ hold(){last=null;until=0;if(el('countdown'))el('countdown').textContent='—'},
  reset(){last=null;until=0;record=null;lock(false)},
  remember(p){if(p)record=[...p]},origin:()=>record,
  get awake(){return !!wake}}
