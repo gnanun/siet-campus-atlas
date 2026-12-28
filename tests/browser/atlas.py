@@ -1,4 +1,4 @@
-"""V17 local interaction, responsive visual checks, offline editions and restore."""
+"""local interaction, responsive visual checks, offline editions and restore."""
 from playwright.sync_api import sync_playwright,expect
 from pathlib import Path
 import os,sys,re,io
@@ -28,17 +28,17 @@ with sync_playwright() as w:
   p.evaluate("Promise.all([...document.images].filter(i=>i.complete&&i.naturalWidth).map(i=>i.decode().catch(()=>{})))")
   p.wait_for_timeout(450)
   assert p.evaluate("""()=>{const h=document.querySelector('#campusHome'),q=s=>document.querySelector(s).getBoundingClientRect()
-  return h.scrollWidth<=h.clientWidth+1 && q('#launch17').top>=q('.hero13').bottom && q('#exploreCampus').right<=innerWidth && q('#schools').top>q('#launch17').bottom}"""),width
+  return h.scrollWidth<=h.clientWidth+1 && !h.querySelector('#launch17,#homeDiscover,#widgets17') && h.querySelector('.hero13').nextElementSibling.classList.contains('directoryRow') && q('#exploreCampus').right<=innerWidth && q('#schools').top>q('.hero13').bottom}"""),width
   snap=p.screenshot(animations='disabled')
   if os.getenv('SHOT17'):Path('/tmp/home'+str(width)+'.png').write_bytes(snap)
   return snap
  for width in [320,390,768,1366]:
-  before=compare(width);front('news17');close()
+  before=compare(width);p.click('#homeControls [data-a16=custom]');close()
   if os.getenv('SHOT17'):Path('/tmp/before'+str(width)+'.png').write_bytes(before)
   images=[Image.open(io.BytesIO(shot)).convert('RGB') for shot in [before,compare(width)]]
   diff=ImageChops.difference(*images)
-  assert sum(diff.convert('L').point(lambda x:255 if x>3 else 0).histogram()[1:])<width*0.3,('Visual regression after closing release timeline',width)
- print('PASS V17 dashboard screenshots restored within rendering tolerance at four widths')
+  assert sum(diff.convert('L').point(lambda x:255 if x>3 else 0).histogram()[1:])<width*0.3,('Visual regression after closing homepage settings',width)
+ print('PASS dashboard screenshots restored within rendering tolerance at four widths')
  for lang,script in [('kn','[ಅ-೿]'),('hi','[ऀ-ॿ]')]:
   p.select_option('#hl16',lang)
   p.click('#homeControls [data-a16=find]')
@@ -46,15 +46,20 @@ with sync_playwright() as w:
   assert re.search(script,p.get_attribute('#search16','placeholder'))
   close()
  p.select_option('#hl16','en')
- print('PASS V16 search labels and placeholders in Kannada and Hindi')
+ print('PASS search labels and placeholders in Kannada and Hindi')
+ assert 'Campus Atlas V1 ·' in p.title() and 'Campus Atlas V1' in p.inner_text('#siteFooter')
+ assert not re.search(r'\bV(?:[2-9]|\d{2,})\b',p.inner_text('#campusHome'))
+ p.click('#exploreCampus');p.click('#others')
+ assert not re.search(r'\bV\d+\b',p.inner_text('#otherMenu'))
+ p.click('#otherMenu [data-a16=personal]')
  p.select_option('#role17','student')
  front('custom17');p.select_option('#layout17','tiles');p.select_option('#time17','5');p.select_option('#skin17','dawn')
  p.click('#save17')
- assert p.get_attribute('#campusHome','data-layout')=='tiles'
+ assert p.get_attribute('#launch17','data-layout')=='tiles'
  front('split17');p.select_option('#quickPlace17','8')
  assert p.is_visible('#mapPreview17')
- front('learn17');assert p.is_visible('#coach17');p.keyboard.press('Escape')
- front('studio17');do('compare17')
+ front('learn17');p.wait_for_selector('#coach17');p.keyboard.press('Escape')
+ p.click('#exploreCampus');shortcut(0);do('compare17')
  for mode in ['wide','quiet','landmarks','short']:
   p.select_option('#weight17',mode)
   assert p.is_visible('#take17')
@@ -63,7 +68,7 @@ with sync_playwright() as w:
  assert 'straight' in p.inner_text('#readout17')
  p.click('#record17');expect(p.locator('#replay17')).to_be_enabled(timeout=15000);p.click('#replay17')
  p.click('#take17');assert p.input_value('#to')=='8' and p.is_visible('#go')
- print('PASS V17 dashboard modes, guide, split view, weighted walks, ruler and replay')
+ print('PASS dashboard modes, guide, split view, weighted walks, ruler and replay')
  shortcut(2);p.click('#append17');p.click('#loop17')
  assert p.locator('[data-stop17]').count()==4
  p.locator('[data-stop17]').first.check()
@@ -79,9 +84,13 @@ with sync_playwright() as w:
  with p.expect_download() as summary:p.click('#export17')
  assert 'latitude' not in summary.value.path().read_text()
  p.select_option('#landmark17','32');p.click('#manual17');assert p.input_value('#to')=='8'
- shortcut(6);p.check('#autoResume17');close()
+ shortcut(6)
+ assert len(p.locator('#atlas16 a').all())==4
+ assert all('/SIET-V1' in a.get_attribute('href') and re.search(r'/SIET-V1[.-]',a.get_attribute('href')) for a in p.locator('#atlas16 a').all())
+ assert 'Earlier release' not in p.inner_text('#atlas16')
+ p.check('#autoResume17');close()
  p.reload();expect(p.locator('#to')).to_have_value('8')
- print('PASS V17 loops, shared itinerary, checklists, GPS simulation, start switch and refresh recovery')
+ print('PASS loops, shared itinerary, checklists, GPS simulation, start switch and refresh recovery')
  shortcut(4);p.click('#animate17');assert p.input_value('#explode17')=='15'
  p.check('[data-detail17=wire]');do('sun17')
  p.locator('#sunTime17').evaluate("e=>{e.value=45;e.dispatchEvent(new Event('input',{bubbles:true}))}")
@@ -95,12 +104,12 @@ with sync_playwright() as w:
  p.click('[data-piece17=Desk]')
  with p.expect_download() as image:act('svg')
  assert '<svg' in image.value.path().read_text() and 'A-0-01' in image.value.path().read_text()
- print('PASS V17 exploded model, night shadow, multi-selection, mirroring, matrix, furniture and SVG')
+ print('PASS exploded model, night shadow, multi-selection, mirroring, matrix, furniture and SVG')
  p.goto(url+'#'+link.split('#')[1])
  p.wait_for_selector('#url17')
  assert p.locator('[data-stop17]').count()==4
  for edition in ['lite','gallery','model']:
-  p.goto(Path('site-dist/SIET-V17-'+edition+'.html').resolve().as_uri())
+  p.goto(Path('site-dist/SIET-V1-'+edition+'.html').resolve().as_uri())
   p.evaluate("document.getElementById('skipWelcome').click()")
   p.click('#exploreCampus')
   p.select_option('#from','32');p.select_option('#to','8')
@@ -108,5 +117,5 @@ with sync_playwright() as w:
   if edition!='model':assert not p.evaluate('!!window.startCampus')
   if edition!='gallery':assert p.evaluate('Object.keys(window.ATLAS.photos).length')==0
  assert not errors,errors
- print('PASS V17 shared stop links, three standalone editions and manual routing')
+ print('PASS shared stop links, three standalone editions and manual routing')
  b.close()

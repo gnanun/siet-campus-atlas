@@ -5,7 +5,7 @@ raw=json.load(open('explore-campus/maps/outdoor/sources/base.json'))
 assert len(raw)==55 and raw[33]['name']=='engg entrance' and raw[45]['name']=='iti'
 def record(i,app):
  q=deepcopy(raw[i]);q.update(id=app,sourceId=i);return q
-# Preserve V4 IDs in links, analytics and issue reports despite changed KML order.
+# Preserve stable IDs in links, analytics and issue reports despite changed KML order.
 p=[record(i,k) for k,i in enumerate([*range(14),45,*range(14,31)])]
 names="Campus|Durgamba Temple|Hockey Ground|Hospital|Parking|Canteen|Basketball Court|Polytechnic|Engineering|MBA|OBH|Boys Mess|NBH|Nursing|ITI|AHS|Football Ground|Mess|Quarters North|Quarters West|ABC|Medical College|Quarters East Block|Girls Hostel|West Road|South Road|Park Road|Park|North East Road|North Road|Link Road|Field".split('|')
 kn="ಆವರಣ|ದುರ್ಗಾಂಬ ದೇವಸ್ಥಾನ|ಹಾಕಿ ಮೈದಾನ|ಆಸ್ಪತ್ರೆ|ಪಾರ್ಕಿಂಗ್|ಕ್ಯಾಂಟೀನ್|ಬಾಸ್ಕೆಟ್‌ಬಾಲ್|ಪಾಲಿಟೆಕ್ನಿಕ್|ಇಂಜಿನಿಯರಿಂಗ್|ಎಂಬಿಎ|ಒಬಿಎಚ್|ಬಾಲಕರ ಊಟದ ಮನೆ|ಎನ್‌ಬಿಎಚ್|ನರ್ಸಿಂಗ್|ಐಟಿಐ|ಎಎಚ್‌ಎಸ್|ಫುಟ್ಬಾಲ್ ಮೈದಾನ|ಊಟದ ಮನೆ|ವಸತಿ ಉತ್ತರ|ವಸತಿ ಪಶ್ಚಿಮ|ಎಬಿಸಿ|ವೈದ್ಯಕೀಯ ಕಾಲೇಜು|ವಸತಿ ಪೂರ್ವ|ಬಾಲಕಿಯರ ವಸತಿ|ಪಶ್ಚಿಮ ರಸ್ತೆ|ದಕ್ಷಿಣ ರಸ್ತೆ|ಉದ್ಯಾನ ರಸ್ತೆ|ಉದ್ಯಾನ|ಈಶಾನ್ಯ ರಸ್ತೆ|ಉತ್ತರ ರಸ್ತೆ|ಸಂಪರ್ಕ ರಸ್ತೆ|ಮೈದಾನ".split('|')

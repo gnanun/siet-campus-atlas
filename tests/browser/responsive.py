@@ -1,4 +1,4 @@
-"""V15 navigation, layout, privacy, search, GPS and dashboard regression tests."""
+"""navigation, layout, privacy, search, GPS and dashboard regression tests."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 import os,sys

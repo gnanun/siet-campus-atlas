@@ -1,2 +1,0 @@
-PASS hosted deep link, admin notice, public board and controlled live location
-PASS closure saved, active guidance suspended, new map retrieved with reason

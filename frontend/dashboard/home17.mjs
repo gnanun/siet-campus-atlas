@@ -3,7 +3,14 @@ import {center,dist} from '../../explore-campus/navigation/route.mjs'
 export function home17({api,at,$,actions,pages,options,save,user,guest,button:b,show,close,enter,sel,picker,run,modules,key}){
  const {s,name,places,data,esc,photoURL}=api
  const home=$('campusHome'),hero=$('heroPhoto'),box=document.createElement('section')
- box.id='launch17';$('homeDiscover').before(box)
+ box.id='launch17'
+ pages.personal=['My campus',c=>{
+  c.append(box)
+  box.insertAdjacentHTML('afterend','<div id="homeDiscover"></div>')
+  render();s.refreshShortcuts()
+  return ()=>box.remove()
+ }]
+ $('otherMenu').insertAdjacentHTML('afterbegin',b('personal','My campus'))
  const heroSource=hero.src
  const modes={student:['student','floors17','trip','saved'],visitor:['journeys17','doors17','guide','signals17'],parent:['doors17','hostel','near','site']}
  const shortcuts=new Map([...modules,['student','My day'],['floors17','Floor workshop'],['trip','Plan stops'],['saved','My collections'],['guide','Campus tour'],['near','Nearby'],['hostel','Hostels'],['site','Campus services'],['cinema','3D showcase'],['gps','GPS assistant']])
@@ -16,8 +23,9 @@ export function home17({api,at,$,actions,pages,options,save,user,guest,button:b,
  const rows=a=>a.map(id=>b(action(id),shortcuts.get(id))).join('')
  function render(){
   const o=options(),last=user().history.map(at).find(Boolean)
-  home.dataset.layout=o.layout||'compact'
-  box.innerHTML='<div class="row17">'+b('studio17','V17 workspace','primary16')+b('custom17','Personalise')+b('learn17','Show me around')+b('news17','Updates')+b('storage17','Offline & V16')+'</div><div id="widgets17"></div>'
+  if(!box.isConnected)return
+  box.dataset.layout=o.layout||'compact'
+  box.innerHTML='<div class="row17">'+b('studio17','Map tools','primary16')+b('custom17','Personalise')+b('learn17','Show me around')+b('storage17','Offline & recovery')+'</div><div id="widgets17"></div>'
   const w=$('widgets17')
   for(const id of order()){
    if((o.off||[]).includes(id)||id==='recent'&&!last&&!s.resume17?.())continue
@@ -108,17 +116,23 @@ export function home17({api,at,$,actions,pages,options,save,user,guest,button:b,
    preview.querySelector('button').onclick=end;preview.querySelector('span').textContent='Preview'
    setTimeout(end,duration*1000)
   }
-  $('save17').onclick=()=>{commit();close()}
- }]
- pages.news17=['Release timeline',c=>{
-  c.innerHTML=[['17','Personal dashboard, route lab, 3D studio and floor design'],['16','Photo gallery, GPS assistant and route studio'],['15','Manual preview cards, browser history and site directory'],['14','Institution folders and branding'],['13','Campus dashboard and Floor studio']].map(([n,l])=>'<div class="release17"><b>V'+n+'</b><p>'+l+'</p></div>').join('')+b('whats','V16 overview')+b('storage17','Open previous release')
+  $('save17').onclick=()=>{commit();show('personal')}
  }]
  let guide
  actions.learn17=()=>{
   close()
-  if(home.hidden){$('homeButton').click();return}
+  if(home.hidden){
+   const back=new MutationObserver(()=>{
+    if(home.hidden)return
+    back.disconnect()
+    actions.learn17()
+   })
+   back.observe(home,{attributes:true,attributeFilter:['hidden']})
+   $('homeButton').click()
+   return
+  }
   guide?.()
-  const tips=[['.search16','Search places, tools and institution websites.'],['#hot17','Open the place shown in the photograph.'],['#launch17','Change dashboard roles or open the V17 workspace.'],['#schools','Building guides are in preparation. Use Explore campus for outdoor routes.'],['#exploreCampus','Choose your start and destination here.']]
+  const tips=[['.search16','Search places, tools and institution websites.'],['#hot17','Open the place shown in the photograph.'],['#homeControls','Choose your language or personalise the homepage.'],['#schools','Building guides are in preparation. Use Explore campus for outdoor routes.'],['#exploreCampus','Choose your start and destination here.']]
   let i=0,active
   const card=document.createElement('div');card.id='coach17';home.append(card)
   const escKey=e=>{if(e.key==='Escape')guide()}

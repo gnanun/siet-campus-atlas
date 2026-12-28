@@ -1,8 +1,8 @@
-# SIET Campus Atlas V17
+# SIET Campus Atlas V1
 
-[Open V17](https://gnanun.github.io/siet-campus-atlas/) · [Standalone](../html/SIET-V17.html) · [V16](https://gnanun.github.io/siet-campus-atlas/v16/)
+[Open V1](https://gnanun.github.io/siet-campus-atlas/) · [Standalone](../html/SIET-V1.html)
 
-Choose **V17 workspace** on the dashboard or under **More** on the map. Alt + 0 opens it from the keyboard. Existing tools remain under **Campus workspace**. The first visit keeps the skippable ten-second welcome.
+Choose **Explore campus → More → Map tools**. Alt + 0 opens it from the keyboard. Existing tools remain under **Campus workspace**. The first visit keeps the skippable ten-second welcome.
 
 This index describes the features and their limits. See the [test workflow](../.github/workflows/standalone.yml) for automated coverage. Field checks on phones and a campus accessibility survey remain outstanding.
 
@@ -12,7 +12,9 @@ The main card cycles through all 24 photos with a silent six-second flyover of t
 
 The phone map controls reflow based on the available height. A landscape route preview uses a side panel on screens at least 480 pixels wide. The highlights test covers gallery controls, video playback and toolbar hit targets before and after selecting a destination.
 
-## Home
+## My campus and homepage settings
+
+Open **Explore campus → More → My campus** for personal shortcuts and recent places.
 
 1. Choose a compact, two-column or focused layout.
 2. Switch between student, visitor and parent shortcuts.
@@ -134,10 +136,10 @@ Drafts and generated layouts are for editing and review. Replace sample geometry
 95. Recover from rendering errors in 2D and retry a failed standalone startup once in 2D.
 96. Restore an unfinished named trip in the same tab for up to one hour. GPS requires a fresh fix. Guest sessions are excluded.
 97. Use workspace shortcuts, Tab, F6, canvas arrow keys and Enter. See **Keyboard controls**.
-98. Use Kannada and Hindi for V16 tool labels, search, guidance and status messages. Names, imported content and some generated text may keep their original language.
-99. Check dashboard geometry and compare screenshots before and after opening the timeline at four widths.
-100. Open the preserved V16 app from **Offline & recovery**. This leaves the current release in place.
+98. Use Kannada and Hindi for map tool labels, search, guidance and status messages. Names, imported content and some generated text may keep their original language.
+99. Check dashboard geometry and compare screenshots before and after opening homepage settings at four widths.
+100. Use **Offline & recovery** to open or download the current public release.
 
 ## Verification
 
-Use Node 24, Python with Playwright and Pillow, and Chrome. Run `npm ci`, `node scripts/sync.mjs`, `node scripts/pages.mjs`, `node tests/unit/v17.mjs` and `python tests/browser/v17.py index.html` with CHROME set to the browser executable. The full workflow also tests earlier versions’ features, server integration and WebGL. The deployment job compares live HTML bytes with the build and checks the previous version separately.
+Use Node 24, Python with Playwright and Pillow, and Chrome. Run `npm ci`, `node scripts/sync.mjs`, `node scripts/pages.mjs`, `node tests/unit/atlas.mjs` and `python tests/browser/atlas.py index.html` with CHROME set to the browser executable. The full workflow also tests existing features, server integration and WebGL. The deployment job compares live HTML bytes with the build and verifies the standalone download.

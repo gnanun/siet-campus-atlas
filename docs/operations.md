@@ -1,16 +1,10 @@
-# SIET Campus Atlas V15
-27 December 2026 · Field-test build
+# SIET Campus Atlas V1
+28 December 2026 · Field-test build
 
 Open **index.html** at the top level of the ZIP. Select **Explore campus**. **More → Tools** opens the visitor workspace. The existing map, 28 public places, two perimeter gates, 23 photos, five routing modes, settings and manual starts are available from the original controls.
 
-- [V13 features and testing](V13.md) covers the institutions dashboard, 100 additions and field limitations.
-- [V12 changes and testing](V12.md) covers the 100-item upgrade and field limitations.
-- [V11 features and checks](V11.md) covers navigation, the campus simulation, floor tools, language options and offline access.
-- [V10 feature guide](V10-features.md) lists the 62 requested items, limitations, and Floor studio.
-- [V10 test report](V10-QA.md) links to the test evidence.
 - [Survey worksheet](field-survey.csv) lists all 30 unsurveyed approaches.
 - [Android Studio project](../android/README.md) contains the wrapper source.
-- [V9 development notes](V9-README.md) retain the old instructions. Paths in that historical document were relative to the former SIET folder. Use the latest instructions here.
 
 ## Try the visitor app
 
@@ -18,13 +12,13 @@ Open **index.html** at the top level of the ZIP. Select **Explore campus**. **Mo
 2. Keep Live position as the start for GPS. Check the estimated building exit if the map detects an indoor start. Only when a usable fix reaches a connected path will live guidance take over. On vehicle trips use I’ve parked if the handoff is missed. Manual arrival requires confirmation.
 3. Open Tools → Campus tour and choose a route, or Plan stops to build a walking itinerary. Use Next to move between legs manually. The route simulator works without changing GPS.
 4. Choose Map & language to change language, day/night appearance, GPS smoothing, turn landmarks or haptics. Battery saver affects the next GPS request.
-5. Add floor diagrams with Floor studio. Every building starts empty. Import or export a building JSON file, or load a published plan in the server edition. Room plans are separate from the V9 outdoor geometry.
+5. Add floor diagrams with Floor studio. Every building starts empty. Import or export a building JSON file, or load a published plan in the server edition. Room plans are separate from the outdoor geometry.
 
 Indoor estimates can drift. A route is a planning aid. All 30 approaches are estimates and the strict option stays unavailable until survey evidence exists. Wheelchair mode is provisional. Only recorded stairs can be filtered. Confirm physical access and signs. SOS opens a dialler or sharing interface and does not dispatch help. The app contains no verified evacuation plans.
 
 ## Run the full server
 
-Use Node.js 24 from the repository root. All runtime web bundles are included. A new server starts with the V9 geometry and schema version 9. The application release is V15. Keep a separate STORE for field tests and back up any older database first.
+Use Node.js 24 from the repository root. All runtime web bundles are included. A new server starts with the campus geometry and schema version 9. The application release is V1. Keep a separate STORE for field tests and back up any older database first.
 
 ```sh
 node backend/server.mjs setup
@@ -35,7 +29,7 @@ New installations default to `store/`. In-place upgrades also find `SIET/store/a
 
 Run setup once on new installations. Save its generated password privately. The login is admin. Visit http://127.0.0.1:8080/ on the same machine and /admin.html for staff tools. The two root Start-GPS launchers serve the standalone page only, at port 8765 on the same device. They do not launch staff services.
 
-Use a working HTTPS origin for phone access to a shared server. Set SECURE=1 behind HTTPS, restrict the backend to the reverse proxy, and keep STORE private and persistent. The Dockerfile, Caddyfile, service unit, sample environment and Windows build script are in deploy. No hosting was provisioned. V9's optional Google account linking remains in docs/google.md.
+Use a working HTTPS origin for phone access to a shared server. Set SECURE=1 behind HTTPS, restrict the backend to the reverse proxy, and keep STORE private and persistent. The Dockerfile, Caddyfile, service unit, sample environment and Windows build script are in deploy. No hosting was provisioned. Optional Google account linking remains in docs/google.md.
 
 To provision a separate staff login, run `node backend/server.mjs user LOGIN ROLE`. Roles are student, faculty, hod, principal, coordinator, security and staff. Only admin can edit and publish the routing network. Use the role matrix in the feature guide. Keep duties and personal data to a minimum when publishing notices.
 
@@ -58,7 +52,7 @@ The command checks integrity and preserves the current database in a separate pr
 
 ## Build and test
 
-See [build instructions](../README.md) and the [V14 folder guide](V14.md). Use Node 24 at the repository root. The [Android source](../android/) includes the separate device checklist.
+See [build instructions](../README.md). Use Node 24 at the repository root. The [Android source](../android/) includes the separate device checklist.
 
 ## Printable location cards
 

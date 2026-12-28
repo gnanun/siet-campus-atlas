@@ -170,7 +170,7 @@ export function outdoor(ctx){
    sel('fence',[[0,'Off'],...places.map(p=>[p.id,name(p)])],o.fence||0,'Personal zone')+field('radius','Zone radius · 20–250 m',o.radius||40,'number')+
    check('record','Record location samples in memory',o.record)+sel('interval',[[1,'1 second'],[5,'5 seconds'],[15,'15 seconds']],o.interval||1,'Minimum recording interval')+
    sel('expiry',[[5,'5 min'],[30,'30 min'],[120,'2 hours']],o.expiry||30,'Erase samples after')+
-   note('The browser controls hardware sampling. Recording is separate from the V12 trail. Exported files contain coordinates.')+btn('apply13','Save alerts and privacy','primary')+
+   note('The browser controls hardware sampling. Recording is separate from the location trail. Exported files contain coordinates.')+btn('apply13','Save alerts and privacy','primary')+
    '<h3>GPS history</h3>'+note(samples.length+' fixes · stability '+(g.score==null?'—':g.score+'/100')+' · lower accuracy and higher variation reduce the score.')+
    '<canvas id="quality13" width="620" height="200"></canvas>'+note('Blue · accuracy radius in m. Gold · speed in km/h. Each line uses its own scale.')+
    note('Possible weak areas · at least three fixes worse than 25 m')+g.weak.map(q=>note(format(q.p)+' · '+q.n+' samples')).join('')+

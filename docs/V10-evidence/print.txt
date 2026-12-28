@@ -1,2 +1,0 @@
-Chromium print preview 7 pages
-PASS all 28 visible place IDs match the campus data and print on seven A4 pages. Physical decoding untested.

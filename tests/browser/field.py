@@ -1,4 +1,4 @@
-"""Test fresh dashboard entry, the map, V13 tools and scene options."""
+"""Test fresh dashboard entry, the map, tools and scene options."""
 import os,sys,base64
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -51,7 +51,7 @@ with sync_playwright() as engine:
  p.click('#others');p.click('#tools');p.fill('#toolSearch','floor')
  assert p.is_visible('#toolMatches [data-do="floors"]')
  do('close')
- print('PASS V15 building dialogs, navbar, search, minimised trip and More menu')
+ print('PASS building dialogs, navbar, search, minimised trip and More menu')
  tab('guide13');p.fill('#question13','Engineering to MBA to Hospital');do('answer13')
  assert p.locator('[data-do="multi13:8-9-3"]').count()==1
  p.fill('#question13','nearby');do('answer13');assert p.locator('#results13 button').count()>=3
@@ -72,7 +72,7 @@ with sync_playwright() as engine:
  p.wait_for_function("document.querySelector('#toolStatus').innerText.includes('points loaded')")
  do('rewind13');assert p.locator('#returns button').count()==1
  do('clear13');assert '0 fixes' in p.inner_text('#content')
- print('PASS V13 simulated GPS, GPX export, import, return points and clear')
+ print('PASS simulated GPS, GPX export, import, return points and clear')
  tab('learn13');p.fill('#subject13','Networks');do('goalAdd');do('study13:0')
  assert '25 / 100' in p.inner_text('body')
  do('cycle13');assert 'Focus' in p.inner_text('#pom13');do('stop13')
@@ -81,7 +81,7 @@ with sync_playwright() as engine:
  tab('quest13');do('hunt13');do('askQuiz');assert p.locator('#answers button').count()>=2
  tab('test13');do('run13');p.wait_for_function("document.querySelector('#checks13').innerText.includes('Photos')")
  report=p.inner_text('#checks13');assert report.count('Pass')>=4 and 'Fail' not in report,report
- print('PASS V13 assistant, image, coordinates, study, passport and system checks')
+ print('PASS assistant, image, coordinates, study, passport and system checks')
  p.goto(url);p.evaluate("document.getElementById('skipWelcome')?.click()");p.click('#exploreCampus');p.select_option('#to','3');p.click('#others');p.click('#tools');p.fill('#toolSearch','floor');p.click('#toolMatches [data-do="floors"]')
  assert p.input_value('#block')=='3'
  click('#advanced13 summary');click('[data-edit="bulk"]')
@@ -90,7 +90,7 @@ with sync_playwright() as engine:
  assert len(f.value.path().read_text().splitlines())>=6
  p.goto(url+'?view=map')
  assert p.is_hidden('#campusHome')
- print('PASS V13 hospital floor studio, CSV and direct map link')
+ print('PASS hospital floor studio, CSV and direct map link')
  b.close()
  b,p=start(1280,True)
  p.evaluate("document.getElementById('skipWelcome')?.click()");p.click('#exploreCampus')
@@ -107,7 +107,7 @@ with sync_playwright() as engine:
  p.click('[data-a16="scene16:compare"]')
  p.wait_for_function("document.querySelectorAll('.pair16').length===2 && [...document.querySelectorAll('.pair16')].every(i=>i.naturalWidth>0)")
  p.click('#atlas16 .close16')
- print('PASS V16 WebGL photo comparison')
+ print('PASS WebGL photo comparison')
  p.keyboard.press('Alt+4')
  p.select_option('#build17','8')
  p.click('#blend17')
@@ -121,7 +121,7 @@ with sync_playwright() as engine:
  p.click('#open3d17')
  p.evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(1))))')
  assert p.is_visible('#viewport') and not errors,errors
- print('PASS V17 WebGL model reveal, wireframe and lens rendering')
+ print('PASS WebGL model reveal, wireframe and lens rendering')
  tab('scene13')
  for k in ['fog','wind','wild','puddles','progressive','split']:p.check('#'+k)
  p.select_option('#crowd13','8');do('style13')
@@ -130,4 +130,4 @@ with sync_playwright() as engine:
  assert p.is_visible('#viewport')
  b.close()
  assert not errors,errors
- print('PASS V13 desktop, WebGL effects and split map')
+ print('PASS desktop, WebGL effects and split map')

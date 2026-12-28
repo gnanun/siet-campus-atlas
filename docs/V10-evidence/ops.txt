@@ -1,5 +1,0 @@
-PASS role checks, campus directory, moderation, events, notices and announcements
-PASS maintenance assignment, receipt and resolution
-PASS simulated live-share start, protected update, read and revoke
-PASS floor draft permissions, revision conflict, closure and version feed
-PASS daily snapshot, database recovery and pre-restore safety copy

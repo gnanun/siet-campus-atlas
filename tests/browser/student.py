@@ -1,4 +1,4 @@
-"""V12 production HTML visitor journeys. Only disposable browser storage."""
+"""production HTML visitor journeys. Only disposable browser storage."""
 import json, os, sys, traceback
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -37,10 +37,10 @@ with sync_playwright() as engine:
   assert p.locator('[data-stop]').count()==3
  def study():
   tab('student')
-  p.fill('#subject','V12 exam');p.select_option('#kind','Exam')
+  p.fill('#subject','exam');p.select_option('#kind','Exam')
   tomorrow=p.evaluate("()=>{const d=new Date(Date.now()+86400000);return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}")
   p.fill('#when',tomorrow);do('addEvent');tab('week');p.fill('#weekOf',tomorrow[:10])
-  assert 'V12 exam' in p.inner_text('#weekGrid') and 'V12 exam' in p.inner_text('#exams')
+  assert 'exam' in p.inner_text('#weekGrid') and 'exam' in p.inner_text('#exams')
   tab('records');p.fill('#task12','Project');p.fill('#due12',tomorrow);do('addTask')
   p.fill('#course','Networks');do('mark:1');assert '100%' in p.inner_text('#content')
   tab('calendar');assert p.locator('[data-day]').count()>=28
@@ -107,9 +107,9 @@ with sync_playwright() as engine:
   click('#navExit')
   tab('explore');assert file('shot').startswith(b'\x89PNG')
  def check(fn):
-  try:fn();print('PASS V12',fn.__name__)
+  try:fn();print('PASS student tools',fn.__name__)
   except Exception as e:
-   print('FAIL V12',fn.__name__,str(e)[:320]);traceback.print_exc();errors.append(fn.__name__)
+   print('FAIL student tools',fn.__name__,str(e)[:320]);traceback.print_exc();errors.append(fn.__name__)
  for test in [routes,study,plans,personal,navigation]:check(test)
  b.close();g=browser(True);check(visuals);g.close()
  assert not errors,errors

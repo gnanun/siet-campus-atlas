@@ -27,7 +27,7 @@ export function profileDesk(ctx){
    '<h3>Transfer this profile</h3>'+note('Private JSON includes contact, parking pin, activity, schedule and saved plans. Keep it private. Import adds a separate profile. Temporary reference images and live GPS samples are excluded.')+
    btn('backup12','Export this profile')+'<label>Import a trusted backup<input id="restore12" type="file" accept=".json"></label>'+
    '<h3>Dashboard shortcuts</h3>'+Object.entries(names).map(([k,l])=>check('tile'+k,l[0],!o.tiles||o.tiles.includes(k))).join('')+btn('layout12','Save shortcuts','primary')+
-   '<h3>All V12 tools</h3>'+Object.entries(names).map(([k,l])=>btn(k,l[0])).join('')
+   '<h3>All campus tools</h3>'+Object.entries(names).map(([k,l])=>btn(k,l[0])).join('')
   $('restore12').onchange=async e=>{
    try{
     const f=e.target.files[0]

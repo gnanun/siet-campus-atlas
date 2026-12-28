@@ -6,7 +6,7 @@ for(const name of ['192.png','512.png'])files.set('/'+name,'assets/icons/'+name)
 for(const name of ['emblem.png','shridevi.png'])files.set('/'+name,'assets/branding/'+name)
 for(const name of ['sw.js','app.webmanifest'])files.set('/'+name,'frontend/pwa/'+name)
 files.set('/admin.html','frontend/admin/admin.html')
-// Explicit legacy entry points for V13 clients and their relative imports.
+// Explicit legacy entry points for earlier clients and their relative imports.
 for(const path of [
  'explore-campus/maps/outdoor/walk.mjs','explore-campus/maps/outdoor/map.mjs',
  'explore-campus/navigation/route.mjs','explore-campus/navigation/guidance.mjs',

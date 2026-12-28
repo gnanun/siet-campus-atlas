@@ -1,4 +1,4 @@
-/* V16 dashboard and map workspace */
+/* Campus dashboard and map workspace */
 #splash13 div:before{animation-duration:10s;animation-timing-function:linear}
 body #splash13 #skipWelcome{margin-top:18px;border-radius:28px;background:transparent;color:#00645a;border:1px solid #70aba6;padding:10px 22px}
 .brandRow #homeControls{display:flex;align-items:center;gap:5px;margin:0 0 0 auto}

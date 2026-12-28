@@ -38,4 +38,4 @@ const img=new Uint8Array(32*32*4)
 for(let i=5;i<25;i++)for(let j=5;j<25;j++)img[(i*32+j)*4]=255
 assert.equal(candidates(img,32,32,120).length,1)
 assert.equal(candidates(img.fill(255),32,32,120).length,0)
-console.log('V13 directory, attendance, GPS, ink detection, intersections, access and routing passed')
+console.log('directory, attendance, GPS, ink detection, intersections, access and routing passed')
