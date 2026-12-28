@@ -52,13 +52,14 @@ jobs:
           node scripts/pages.mjs
           node tests/integration/publication.mjs
           node tests/integration/archive.mjs
+          echo "portable=$(sha256sum site-dist/SIET-V1.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "digest=$(sha256sum site-dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Test mobile, desktop, WebGL and offline behaviour
         run: |
           python -m pip install -q playwright pillow
           export CHROME="$(which google-chrome)"
           failed=0
-          for suite in highlights atlas workspace responsive field student visitor local-gps journeys gps-switch recovery field-replay indoor2d indoor3d permissions controls stationary directory cache context layers interruptions soak print-qr location submission workbench desktop-navigation; do
+          for suite in highlights atlas workspace responsive field student visitor local-gps journeys gps-switch recovery field-replay indoor2d indoor3d permissions controls stationary directory cache context layers performance interruptions soak print-qr location submission workbench desktop-navigation; do
             echo "Testing $suite"
             python -u "tests/browser/$suite.py" index.html || failed=1
           done
@@ -75,13 +76,14 @@ jobs:
           git commit -m "Sync standalone map and bundles for ${GITHUB_SHA:0:8}"
           git push origin HEAD:main
 
-      - name: Upload the single-page site
+      - name: Upload optimized site and standalone downloads
         if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v4
         with:
           path: site-dist
     outputs:
       digest: ${{ steps.page.outputs.digest }}
+      portable: ${{ steps.page.outputs.portable }}
 
   deploy:
     if: github.ref == 'refs/heads/main'
@@ -103,19 +105,32 @@ jobs:
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
           DIGEST: ${{ needs.build.outputs.digest }}
+          PORTABLE: ${{ needs.build.outputs.portable }}
         run: |
           for attempt in {1..12}; do
             if curl --proto '=https' --proto-redir '=https' -fsSL --max-time 15 "${PAGE_URL}?build=${GITHUB_SHA}" -o live.html &&
               echo "$DIGEST  live.html" | sha256sum -c - &&
               curl --proto '=https' --proto-redir '=https' -fsSL --max-time 20 "${PAGE_URL}SIET-V1.html?build=${GITHUB_SHA}" -o portable.html &&
-              echo "$DIGEST  portable.html" | sha256sum -c - &&
+              echo "$PORTABLE  portable.html" | sha256sum -c - &&
               curl --proto '=https' --proto-redir '=https' -fsSL --max-time 15 "${PAGE_URL}offline.js?build=${GITHUB_SHA}" -o live.js &&
               grep -Fq "$DIGEST" live.js &&
               curl --proto '=https' --proto-redir '=https' -fsSL --max-time 15 "${PAGE_URL}campus-preview.jpg?build=${GITHUB_SHA}" -o preview.jpg &&
               node -e "if(require('fs').readFileSync('preview.jpg').readUInt16BE(0)!==0xffd8)process.exit(1)" &&
               curl --proto '=https' --proto-redir '=https' -fsSL --max-time 15 "${PAGE_URL}app.webmanifest?build=${GITHUB_SHA}" -o manifest.json &&
               node -e "JSON.parse(require('fs').readFileSync('manifest.json'))"; then
-              exit 0
+              if python - <<'PY'
+          import hashlib, json, os, pathlib, re, urllib.request
+          worker=pathlib.Path("live.js").read_text()
+          files=json.loads(re.search(r"const hashes=(\{[^\n]+\})", worker)[1])
+          assert len(files)==25
+          for path,expected in files.items():
+              assert re.fullmatch(r"media/[a-z0-9-]+\.(js|webp|webm)",path)
+              with urllib.request.urlopen(os.environ["PAGE_URL"]+path,timeout=15) as r:
+                  assert hashlib.sha256(r.read()).hexdigest()==expected,path
+          print("Verified 25 live media assets")
+          PY
+              then exit 0
+              fi
             fi
             sleep 5
           done

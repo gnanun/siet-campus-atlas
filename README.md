@@ -10,6 +10,14 @@ Choose **Explore campus** on the Shridevi Group of Institutions dashboard. Choos
 
 Open the HTTPS site for phone GPS and offline installation. For a portable copy, choose **Download raw file** on GitHub and open the HTML in a browser. The page includes the 2D and 3D campus, 28 destinations and 23 photos. Shared reports and staff administration require the [optional server](docs/operations.md).
 
+## Performance and offline use
+
+The Pages build uses the same campus data and application code as the self-contained HTML. It loads photos, the flyover and the 3D engine separately. On phones and data-saving connections the plan opens in 2D. Tap the **2D** view button to load 3D. The single-file download keeps the map, photos, video and 3D engine embedded.
+
+The 2D map is cached first. For a trip without connectivity, open **Campus workspace → System health → Save 3D and photos offline** and wait for all 25 media files. On ordinary connections the site also starts saving media after 45 seconds if still visible. Lite mode, data saving and 2G skip the automatic media download. Each asset has a content-based URL so unchanged downloads can be reused between releases.
+
+To reproduce the bounded HTTPS burst test after building, run `node scripts/pages.mjs`, then `python tests/performance/burst.py` with Python 3.12, aiohttp, OpenSSL and a file descriptor limit of at least 4096. It runs only on loopback, with a disposable TLS certificate. The first visit measures the initial page and four installation files. Reload measures the HTML and the worker check. Times are in milliseconds from the common start. The latency target is 2 seconds for the main page and 5 seconds for the full sequence at the 95th percentile, with zero failed transfers. Browser execution, the intro, optional media and public network capacity are separate measurements.
+
 ## Where to work
 
 | Folder | Contents |

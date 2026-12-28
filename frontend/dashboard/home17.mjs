@@ -84,7 +84,10 @@ export function home17({api,at,$,actions,pages,options,save,user,guest,button:b,
  for(const card of home.querySelectorAll('[data-school]')){
   const group=card.querySelector('b').textContent
   const p=places.find(p=>p.name===group&&p.photos?.length)
-  if(p)card.style.setProperty('--photo17','url("'+photoURL(p.photos[0])+'")')
+  if(!p)continue
+  const preview=()=>card.style.setProperty('--photo17','url("'+photoURL(p.photos[0])+'")')
+  if(!api.pack?.scene)preview()
+  else for(const type of ['pointerenter','focus'])card.addEventListener(type,preview,{once:true})
  }
  pages.custom17=['Personalise dashboard',c=>{
   const o=options()

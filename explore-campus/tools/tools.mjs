@@ -46,6 +46,7 @@ export function campusTools(api){
  }
  const actions={}
  function open(tab='home'){
+ if(api.pack?.scene&&['display','explore','scene13'].includes(tab))api.loadScene(true)
  s.dismiss?.();hub.classList.toggle('library',tab==='home')
  cleanupNow()
  hub.innerHTML='<div class="hubTop">'+(tab==='home'?'<small>SIET &nbsp; / &nbsp; V1</small>':btn('back','‹ '+L('Tools','ಸಾಧನ','साधन')))+btn('close','×','dismiss')+'</div><h2>'+(tab==='home'?L('Campus tools','ಪರಿಸರ ಸಾಧನಗಳು','परिसर साधन'):title(tab))+'</h2><div id="content"></div><output role="status" id="toolStatus"></output>'
