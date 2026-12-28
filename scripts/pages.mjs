@@ -24,5 +24,5 @@ if(start<15||end<start||tail<end)throw Error('Cannot locate portable components'
 const original=JSON.parse(page.slice(start,end))
 for(const [filename,photos,model] of [['lite',false,false],['gallery',true,false],['model',false,true]]){
  const pack={...original,edition:filename,lite:!model,photos:photos?original.photos:{}}
- writeFileSync(site+'SIET-V17-'+filename+'.html',page.slice(0,start)+JSON.stringify(pack)+(model?page.slice(end):page.slice(tail+3)))
+ writeFileSync(site+'SIET-V17-'+filename+'.html',(photos?page.slice(0,start):page.slice(0,start).replace(/data-clip="[^"]+"/,'data-clip=""'))+JSON.stringify(pack)+(model?page.slice(end):page.slice(tail+3)))
 }

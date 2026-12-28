@@ -20,8 +20,9 @@ with sync_playwright() as engine:
  p.click('#homeMode')
  assert p.get_attribute('#campusHome','data-mode')=='night'
  p.click('[data-a16=next]');p.click('#slideNum')
+ prev=p.get_attribute('.lightbox16','src')
  p.keyboard.press('ArrowRight')
- assert '3 / 24' in p.inner_text('#view16')
+ assert p.get_attribute('.lightbox16','src')!=prev and ' / 24' not in p.inner_text('#view16')
  def close():p.click('.close16')
  def do(k):p.click('#view16 [data-a16="'+k+'"]')
  def menu(k):p.click('#others');p.click('#otherMenu [data-a16="'+k+'"]')

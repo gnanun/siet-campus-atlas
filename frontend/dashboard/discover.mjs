@@ -1,13 +1,14 @@
+import {campusReel} from './reel.mjs'
 import {campusGroups} from './portal.mjs'
 import {center,dist} from '../../explore-campus/navigation/route.mjs'
 
 export function discover({api,at,user,links,button:b,actions,pages,show,close,pref,save,$,search,tools}){
  const {s,places,name,photoURL,esc,languageCode}=api
  const home=$('campusHome'),hero=$('heroPhoto'),original=hero.src
- const pool=[null,...(api.pack?.edition&&!Object.keys(api.pack.photos).length?[]:Array.from({length:25},(_,i)=>i+1).filter(i=>i!==11&&i!==24))]
- const label=n=>n===null?'Engineering entrance':places.filter(p=>p.photos?.includes(n)).map(name).join(' · ')||'Campus photograph '+n
+ const pool=[null,...(api.pack?.edition&&!Object.keys(api.pack.photos).length?[]:[4,6,5,25,14,8,3,2,7,9,17,13,10,22,21,1,12,15,18,19,20,23,16])]
+ const label=n=>n===null?'Engineering entrance':places.filter(p=>p.photos?.includes(n)).map(name).join(' · ')||'Campus photograph'
  const pic=n=>n===null?original:photoURL(n)
- let slide=0,grouped=false
+ let grouped=false
  const byName=(a,b)=>name(a).localeCompare(name(b))
  const groups=campusGroups.map(([title,hint,ids])=>({title,hint,items:ids.map(at).filter(Boolean)}))
  const sites=[...$('siteFooter').querySelectorAll('a[href^="https:"]')].map(a=>[a.innerText.replace(/↗.*/,'').trim(),a.href])
@@ -37,19 +38,13 @@ export function discover({api,at,user,links,button:b,actions,pages,show,close,pr
  $('homeControls').innerHTML='<button data-a16="find" class="search16" aria-label="Search campus">⌕ <span>Search campus & tools</span></button><select aria-label="Dashboard language" id="hl16"><option value="en">EN</option><option value="kn">ಕನ್ನಡ</option><option value="hi">हिन्दी</option></select><button id="homeMode" aria-label="Toggle dashboard theme"></button><button data-a16="custom" aria-label="Customise dashboard">⚙</button>'
  $('homeMode').onclick=()=>{pref().dark=!pref().dark;save();shortcuts()}
  $('hl16').onchange=e=>{api.language(e.target.value);shortcuts()}
- hero.insertAdjacentHTML('afterend','<section class="slide16"><button data-a16="prev" aria-label="Previous photo">‹</button><button data-a16="gallery" id="slideNum">1 / '+pool.length+'</button><button data-a16="next" aria-label="Next photo">›</button></section>')
- if(pool.length===1)hero.parentElement.querySelector('.slide16').hidden=true
- function set(i){
-  slide=(i+pool.length)%pool.length;hero.src=pic(pool[slide]);hero.alt=label(pool[slide])
-  hero.classList.toggle('archive',slide!==0)
-  $('slideNum').textContent=(slide+1)+' / '+pool.length
- }
- actions.prev=()=>set(slide-1);actions.next=()=>set(slide+1)
+ const reel=campusReel({hero,home,pool,pic,label,actions,api,$})
  pages.gallery=['Campus photographs',c=>{
   const display=()=>{
-   c.innerHTML='<img class="lightbox16" alt="'+esc(label(pool[slide]))+'" src="'+pic(pool[slide])+'"><div class="quick16"><button id="prev16">←</button><b>'+(slide+1)+' / '+pool.length+' · '+esc(label(pool[slide]))+'</b><button id="next16">→</button><button id="full16">Full screen</button></div>'
-   $('prev16').onclick=()=>{actions.prev();display()}
-   $('next16').onclick=()=>{actions.next();display()}
+   const slide=reel.photo()
+   c.innerHTML='<img class="lightbox16" alt="'+esc(label(pool[slide]))+'" src="'+pic(pool[slide])+'"><div class="quick16"><button id="prev16">←</button><b>'+esc(label(pool[slide]))+'</b><button id="next16">→</button><button id="full16">Full screen</button></div>'
+   $('prev16').onclick=()=>{reel.stepPhoto(-1);display()}
+   $('next16').onclick=()=>{reel.stepPhoto(1);display()}
    $('full16').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else c.classList.contains('expanded16')?c.classList.remove('expanded16'):c.requestFullscreen?c.requestFullscreen().catch(()=>c.classList.add('expanded16')):c.classList.add('expanded16')}
   }
   const key=e=>{if(e.key==='ArrowRight')$('next16').click();if(e.key==='ArrowLeft')$('prev16').click()}

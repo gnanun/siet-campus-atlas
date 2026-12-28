@@ -53,7 +53,7 @@ jobs:
           python -m pip install -q playwright pillow
           export CHROME="$(which google-chrome)"
           failed=0
-          for suite in v17 v16 v15 v13 v12 v10 local-gps v11 gps-switch recovery field-replay indoor2d indoor3d permissions controls stationary directory cache context print-qr; do
+          for suite in highlights v17 v16 v15 v13 v12 v10 local-gps v11 gps-switch recovery field-replay indoor2d indoor3d permissions controls stationary directory cache context print-qr; do
             echo "Testing $suite"
             python -u "tests/browser/$suite.py" index.html || failed=1
           done

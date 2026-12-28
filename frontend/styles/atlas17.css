@@ -80,3 +80,84 @@ body #atlas16 :is(.row17,section,.grid16)>button:disabled{opacity:.48;cursor:def
  body #campusHome #launch17 .primary16{grid-column:span 2}
  #atlas16 .row17 button{flex:auto}
 }
+
+/* Keep the media frame stationary while the photograph moves inside it. */
+.hero13 .media17{position:absolute;inset:0 0 0 auto;width:70%;margin:0;overflow:hidden;touch-action:pan-y pinch-zoom;background:#bdddd6}
+.hero13 .media17 :is(img,video){position:absolute;display:block;inset:0;width:100%;height:100%;object-fit:cover;z-index:auto;pointer-events:none}
+.hero13:after{display:none}
+.hero13 .media17:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#e1f4ed 0%,#e1f4edf5 7%,#e1f4ed71 20%,transparent 38%)}
+.hero13>div{position:relative;pointer-events:none}
+.hero13>div button{pointer-events:auto}
+body #campusHome .media17 #hot17{top:18px;left:auto;right:18px;z-index:1}
+body #campusHome .media17 .slide16{top:auto;bottom:14px;right:14px;display:flex;align-items:center;gap:1px;background:#062d38d9;box-shadow:0 2px 12px #0b24342e;border:1px solid #ffffff4a;z-index:2}
+body #campusHome .media17 .slide16 button{display:grid;place-items:center;min-width:42px;min-height:42px;padding:0;margin:0;touch-action:manipulation;color:white;background:transparent}
+body #campusHome .media17 .slide16 button:is(:hover,:focus-visible){background:#ffffff26;outline-offset:-2px}
+#clipTag{position:absolute;right:14px;top:14px;background:#062d38db;color:white;font-size:12px;font-weight:600;padding:6px 12px;border-radius:20px;z-index:1}
+@media(max-width:620px){
+ .hero13 .media17{position:relative;width:100%;aspect-ratio:1120/525}
+ .hero13 .media17:after{display:none}
+ body #campusHome .media17 .slide16{right:7px;bottom:6px}
+ body #campusHome .media17 .slide16 button{min-height:38px;min-width:41px}
+ body #campusHome .media17 #hot17{top:12px;right:13px}
+ #clipTag{right:8px;top:7px}
+}
+@media(max-width:759px),(max-height:510px){
+ body #routeBar{align-items:center}
+ body #routeBar .pick{min-width:0;overflow:visible;justify-content:center}
+ body #routeBar .pick select{display:block;min-width:0;width:100%;min-height:26px;line-height:1.25;margin:0;text-overflow:ellipsis}
+ body #routeBar #findPlace{width:40px;height:42px;right:0;top:50%;transform:translateY(-50%)}
+ body #routeBar .pick.endPoint{padding-right:41px}
+ body #routeBar #view{min-height:27px}
+ body #routeBar #view:after{content:"";position:absolute;inset:0}
+ body #routeBar #others{min-height:42px;max-width:100%;padding:8px;gap:3px;white-space:nowrap}
+ body #routeBar #others svg{flex:none}
+ body #routeBar #homeButton{justify-content:center;padding:0;min-height:44px}
+ body #routeBar #homeButton span{display:none}
+ body #routeBar .camera{padding:0;gap:0}
+ body #map16{align-items:stretch}
+ body #map16 button{min-width:0;padding:5px 2px;line-height:1.22;overflow-wrap:anywhere}
+ body #otherMenu button{min-height:44px;align-items:center;gap:8px}
+ body #tripHead button{flex-shrink:0}
+ body #tripHead #status{min-width:0}
+}
+@media(max-width:759px) and (min-height:481px),(max-width:559px){
+ body #routeBar{grid-template-columns:repeat(12,minmax(0,1fr));gap:4px 2px;padding:6px;grid-template-rows:48px 52px}
+ body #routeBar #homeButton{grid-column:1/3;grid-row:1}
+ body #routeBar .travel{grid-column:3/7;grid-row:1}
+ body #routeBar .camera{grid-column:7/9;grid-row:1}
+ body #routeBar #others{grid-column:9/13;grid-row:1;justify-self:stretch}
+ body #routeBar .startPoint{grid-column:1/6;grid-row:2}
+ body #routeBar .endPoint{grid-column:6/13;grid-row:2}
+ body #routeBar .pick{height:100%;padding-inline:5px}
+ body #routeBar .pick.endPoint{padding-right:42px}
+ body #routeBar .pick>:is(span,label){letter-spacing:.55px}
+}
+@media(min-width:560px) and (max-height:480px){
+ body #routeBar{top:4px;left:5px;right:5px;grid-template-columns:42px minmax(0,1fr) minmax(0,1.24fr) minmax(88px,.66fr) 52px auto;gap:2px;padding:5px}
+ body #routeBar .pick{height:44px;padding:0 4px}
+ body #routeBar .pick.endPoint{padding-right:42px}
+ body #routeBar .pick>:is(span,label){font-size:10px;letter-spacing:.4px}
+ body #routeBar .monogram{width:35px;height:35px}
+}
+body:not(.thumb,.focusNav,.split13,.photo13) nav#mapButtons{
+ display:grid;grid-template-columns:repeat(var(--mapCols,1),max-content);grid-auto-rows:max-content;
+ align-content:start;width:max-content;max-width:calc(100vw - 18px);gap:3px;padding:4px;
+ overflow:auto;overscroll-behavior:contain
+}
+body:not(.thumb,.focusNav) #mapButtons button{white-space:nowrap;display:grid;place-items:center}
+
+
+@media(max-width:759px) and (min-height:481px){
+ body.routing:not(.thumb,.photo13,.focusNav,.split13) #plan{
+  height:calc(100dvh - var(--bar) - var(--panelSpace,var(--dock)))
+ }
+ body.routing:not(.thumb,.photo13,.focusNav,.split13) #viewport{bottom:var(--panelSpace,var(--dock))}
+ body.routing:not(.thumb,.photo13,.focusNav,.split13) nav#mapButtons{max-height:calc(100dvh - var(--bar) - var(--panelSpace,var(--dock)) - 10px)}
+ body.routing:not(.thumb,.photo13,.focusNav,.split13) footer{bottom:var(--panelSpace,var(--dock))}
+}
+@media(min-width:480px) and (max-width:659px) and (max-height:480px){
+ body.routing:not(.thumb,.photo13,.focusNav,.split13,.compactTrip) #campusPanel{width:var(--side16)}
+ body.routing:not(.compactTrip) #tripContent{padding:0 7px}
+ body.routing:not(.compactTrip) footer{padding:3px 5px;flex-wrap:wrap}
+}
+

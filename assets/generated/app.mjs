@@ -2315,6 +2315,10 @@ Trip|ಪ್ರಯಾಣ|यात्रा
 Trip ↗|ಪ್ರಯಾಣ ↗|यात्रा ↗
 Rendering interrupted. Recovered in 2D.|ಚಿತ್ರಣ ನಿಂತಿತು. 2D ಮರುಸ್ಥಾಪಿಸಲಾಗಿದೆ.|रेंडरिंग रुकी। 2D चालू किया गया।
 Engineering entrance|ಎಂಜಿನಿಯರಿಂಗ್ ಪ್ರವೇಶ|इंजीनियरिंग प्रवेश
+Campus highlights|ಆವರಣದ ನೋಟ|परिसर की झलक
+3D campus flyover|ಆವರಣದ 3D ವೈಮಾನಿಕ ನೋಟ|परिसर का 3D हवाई दृश्य
+Pause slideshow|ಚಿತ್ರ ಪ್ರದರ್ಶನ ನಿಲ್ಲಿಸಿ|स्लाइड शो रोकें
+Play slideshow|ಚಿತ್ರ ಪ್ರದರ್ಶನ ಆರಂಭಿಸಿ|स्लाइड शो चलाएँ
 Campus photograph|ಆವರಣದ ಚಿತ್ರ|परिसर की तस्वीर
 Engineering ↗|ಎಂಜಿನಿಯರಿಂಗ್ ↗|इंजीनियरिंग ↗
 Directory|ಸ್ಥಳಗಳ ಪಟ್ಟಿ|निर्देशिका
@@ -3567,8 +3571,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     hotspot.textContent = "＋";
     hero.after(hotspot);
     const currentPhoto = () => hero.src === heroSource ? at2(8) : places.find((p) => p.photos?.some((n) => photoURL(n) === hero.src));
-    const pin = () => hotspot.hidden = !currentPhoto();
-    new MutationObserver(pin).observe(hero, { attributes: true, attributeFilter: ["src"] });
+    const pin = () => hotspot.hidden = !currentPhoto() || !$2("fly17").hidden;
+    const mediaObserver = new MutationObserver(pin);
+    mediaObserver.observe(hero, { attributes: true, attributeFilter: ["src"] });
+    mediaObserver.observe($2("fly17"), { attributes: true, attributeFilter: ["hidden"] });
     hotspot.onclick = () => {
       const p = currentPhoto();
       if (p) show("pin16", p);
@@ -4649,6 +4655,121 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
   }
 
+  // frontend/dashboard/reel.mjs
+  function campusReel({ hero, home, pool, pic, label, actions, api, $: $2 }) {
+    const frame2 = hero.parentElement, video = $2("fly17"), motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const slides = pool.map((_, i) => i);
+    const icon = (path) => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">' + path + "</svg>";
+    const photoIcon = icon('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 6"/>');
+    const play = icon('<path fill="currentColor" d="m7 4 12 8-12 8Z"/>'), pause = icon('<path stroke-width="4" d="M8 6v12M16 6v12"/>');
+    if (pool.length === 1) return { photo: () => 0, stepPhoto() {
+    } };
+    if (video.dataset.clip && video.canPlayType('video/webm; codecs="vp9"')) slides.splice(2, 0, -1);
+    frame2.insertAdjacentHTML("beforeend", '<span id="clipTag" hidden>3D campus flyover</span><section class="slide16"><button data-a16="gallery" id="slideNum" aria-label="Photo gallery">' + photoIcon + '</button><button data-a16="prev" aria-label="Previous photo">' + icon('<path d="m15 6-6 6 6 6"/>') + '</button><button id="autoSlide"></button><button data-a16="next" aria-label="Next photo">' + icon('<path d="m9 6 6 6-6 6"/>') + "</button></section>");
+    const toggle = $2("autoSlide");
+    let slide = 0, photo = 0, paused = motion.matches || api.s.reduced, visible = false, timer, zoom, drag;
+    const active = () => visible && !home.hidden && !home.inert && !document.hidden && !document.querySelector("dialog[open]") && $2("splash13").hidden;
+    function controls() {
+      const key2 = paused ? "Play slideshow" : "Pause slideshow";
+      toggle.dataset.uiLabel = key2;
+      toggle.title = api.t(key2);
+      toggle.setAttribute("aria-label", toggle.title);
+      toggle.innerHTML = paused ? play : pause;
+    }
+    function sync() {
+      clearTimeout(timer);
+      if (paused || !active()) {
+        zoom?.pause();
+        video.pause();
+        return;
+      }
+      if (slides[slide] === -1) {
+        video.muted = true;
+        video.play().catch((e) => {
+          if (e.name !== "AbortError" && !paused && active() && slides[slide] === -1) skipClip();
+        });
+        timer = setTimeout(() => show(slide + 1), 9500);
+      } else {
+        zoom?.play();
+        timer = setTimeout(() => show(slide + 1), 5500);
+      }
+    }
+    function skipClip() {
+      if (slides[slide] !== -1) return;
+      slides.splice(slide, 1);
+      show(slide);
+    }
+    function show(index) {
+      slide = (index + slides.length) % slides.length;
+      const clip = slides[slide] === -1;
+      zoom?.cancel();
+      zoom = null;
+      video.pause();
+      if (video.readyState) video.currentTime = 0;
+      video.hidden = $2("clipTag").hidden = !clip;
+      if (clip) {
+        if (!video.src) {
+          video.preload = "auto";
+          video.src = video.dataset.clip;
+        }
+        video.poster = hero.src;
+      } else {
+        photo = slides[slide];
+        hero.src = pic(pool[photo]);
+        hero.alt = label(pool[photo]);
+        if (!motion.matches && !api.s.reduced) {
+          const dir = photo % 2 ? 1 : -1;
+          zoom = hero.animate([{ transform: "scale(1.035) translateX(" + dir + "%)" }, { transform: "scale(1.11) translateX(" + -dir + "%)" }], { duration: 6100, fill: "both", easing: "ease-in-out" });
+          zoom.pause();
+          if (!paused && active()) hero.animate([{ opacity: 0.45 }, { opacity: 1 }], { duration: 440 });
+        }
+      }
+      sync();
+    }
+    actions.prev = () => show(slide - 1);
+    actions.next = () => show(slide + 1);
+    toggle.onclick = () => {
+      paused = !paused;
+      controls();
+      sync();
+    };
+    video.onended = () => {
+      if (!paused && active() && !video.hidden) actions.next();
+    };
+    video.onerror = skipClip;
+    frame2.addEventListener("pointerdown", (e) => {
+      drag = e.isPrimary && !e.target.closest("button") ? [e.clientX, e.clientY] : null;
+    });
+    frame2.addEventListener("pointerup", (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag[0], dy = e.clientY - drag[1];
+      drag = null;
+      if (Math.abs(dx) > Math.max(40, Math.abs(dy) * 1.5)) show(slide + (dx < 0 ? 1 : -1));
+    });
+    frame2.onpointercancel = () => {
+      drag = null;
+    };
+    motion.addEventListener?.("change", () => {
+      if (motion.matches) {
+        paused = true;
+        controls();
+        sync();
+      }
+    });
+    document.addEventListener("visibilitychange", sync);
+    const visibility = new MutationObserver(sync);
+    for (const element of [home, $2("splash13"), ...document.querySelectorAll("dialog")]) {
+      visibility.observe(element, { attributes: true, attributeFilter: ["hidden", "inert", "open"] });
+    }
+    new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= 0.25;
+      sync();
+    }, { threshold: 0.25 }).observe(frame2);
+    controls();
+    show(0);
+    return { photo: () => photo, stepPhoto: (dir) => show(slides.indexOf((photo + dir + pool.length) % pool.length)) };
+  }
+
   // institutions/groups.json
   var groups_default = [
     {
@@ -4946,10 +5067,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
   function discover({ api, at: at2, user, links, button: b, actions, pages, show, close, pref, save, $: $2, search: search2, tools }) {
     const { s, places, name, photoURL, esc, languageCode } = api;
     const home = $2("campusHome"), hero = $2("heroPhoto"), original = hero.src;
-    const pool = [null, ...api.pack?.edition && !Object.keys(api.pack.photos).length ? [] : Array.from({ length: 25 }, (_, i) => i + 1).filter((i) => i !== 11 && i !== 24)];
-    const label = (n) => n === null ? "Engineering entrance" : places.filter((p) => p.photos?.includes(n)).map(name).join(" · ") || "Campus photograph " + n;
+    const pool = [null, ...api.pack?.edition && !Object.keys(api.pack.photos).length ? [] : [4, 6, 5, 25, 14, 8, 3, 2, 7, 9, 17, 13, 10, 22, 21, 1, 12, 15, 18, 19, 20, 23, 16]];
+    const label = (n) => n === null ? "Engineering entrance" : places.filter((p) => p.photos?.includes(n)).map(name).join(" · ") || "Campus photograph";
     const pic = (n) => n === null ? original : photoURL(n);
-    let slide = 0, grouped = false;
+    let grouped = false;
     const byName = (a, b2) => name(a).localeCompare(name(b2));
     const groups = campusGroups.map(([title, hint, ids]) => ({ title, hint, items: ids.map(at2).filter(Boolean) }));
     const sites = [...$2("siteFooter").querySelectorAll('a[href^="https:"]')].map((a) => [a.innerText.replace(/↗.*/, "").trim(), a.href]);
@@ -4985,26 +5106,17 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       api.language(e.target.value);
       shortcuts();
     };
-    hero.insertAdjacentHTML("afterend", '<section class="slide16"><button data-a16="prev" aria-label="Previous photo">‹</button><button data-a16="gallery" id="slideNum">1 / ' + pool.length + '</button><button data-a16="next" aria-label="Next photo">›</button></section>');
-    if (pool.length === 1) hero.parentElement.querySelector(".slide16").hidden = true;
-    function set(i) {
-      slide = (i + pool.length) % pool.length;
-      hero.src = pic(pool[slide]);
-      hero.alt = label(pool[slide]);
-      hero.classList.toggle("archive", slide !== 0);
-      $2("slideNum").textContent = slide + 1 + " / " + pool.length;
-    }
-    actions.prev = () => set(slide - 1);
-    actions.next = () => set(slide + 1);
+    const reel = campusReel({ hero, home, pool, pic, label, actions, api, $: $2 });
     pages.gallery = ["Campus photographs", (c) => {
       const display = () => {
-        c.innerHTML = '<img class="lightbox16" alt="' + esc(label(pool[slide])) + '" src="' + pic(pool[slide]) + '"><div class="quick16"><button id="prev16">←</button><b>' + (slide + 1) + " / " + pool.length + " · " + esc(label(pool[slide])) + '</b><button id="next16">→</button><button id="full16">Full screen</button></div>';
+        const slide = reel.photo();
+        c.innerHTML = '<img class="lightbox16" alt="' + esc(label(pool[slide])) + '" src="' + pic(pool[slide]) + '"><div class="quick16"><button id="prev16">←</button><b>' + esc(label(pool[slide])) + '</b><button id="next16">→</button><button id="full16">Full screen</button></div>';
         $2("prev16").onclick = () => {
-          actions.prev();
+          reel.stepPhoto(-1);
           display();
         };
         $2("next16").onclick = () => {
-          actions.next();
+          reel.stepPhoto(1);
           display();
         };
         $2("full16").onclick = () => {
@@ -5583,6 +5695,29 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       $2("gps").insertAdjacentHTML("afterend", '<button id="signal16" hidden data-a16="gps" aria-label="GPS accuracy"></button>');
     }
     extras();
+    const rail = $2("mapButtons");
+    let pending;
+    function fitButtons() {
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(() => {
+        if (document.body.matches(".atHome,.focusNav,.thumb,.split13,.photo13")) return;
+        const panel = $2("campusPanel").getBoundingClientRect();
+        const available2 = innerHeight - panel.top + 5;
+        if (panel.height)
+          document.body.style.setProperty("--panelSpace", Math.ceil(available2) + "px");
+        const buttons = [...rail.children].filter((el) => el.offsetHeight);
+        if (!buttons.length) return;
+        const h = parseFloat(getComputedStyle(rail).maxHeight);
+        const step = Math.max(...buttons.map((el) => el.offsetHeight)) + 3;
+        const rows = Math.max(1, Math.floor((h - 7) / step));
+        const cols = Math.ceil(buttons.length / rows);
+        rail.style.setProperty("--mapCols", String(Math.max(1, Math.min(cols, Math.floor(innerWidth / step)))));
+      });
+    }
+    const layout = new ResizeObserver(fitButtons);
+    for (const element of [rail, $2("plan"), $2("viewport"), $2("campusPanel"), ...rail.children]) layout.observe(element);
+    new MutationObserver(fitButtons).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    addEventListener("resize", fitButtons);
     discover({ ...base, search });
     tripDesk(base);
     positionDesk(base);
@@ -10425,6 +10560,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     function loadScene() {
       if (twin || scenePending) return;
       if (s.lite17) {
+        $2("#flatOnly").hidden = false;
         $2("#view").hidden = true;
         $2("#view").textContent = "2D";
         return;

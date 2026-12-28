@@ -36,6 +36,7 @@ for(const ext of ['js','css'])emit('streets.'+ext,readFileSync(gl+'dist/maplibre
 write('licenses/MapLibre.txt',readFileSync(gl+'LICENSE.txt'))
 const layout=read(release.dashboard)
  .replace('{{entrance}}','data:image/webp;base64,'+readFileSync('frontend/dashboard/siet-entrance.webp').toString('base64'))
+ .replace('{{flyover}}','data:video/webm;base64,'+readFileSync('frontend/dashboard/engineering.webm').toString('base64'))
  .replace('<!-- footer -->',()=>read('frontend/dashboard/footer.html'))
  .replace('<!-- dialogs -->',()=>read('frontend/dashboard/dialogs.html'))
  .replace('<!-- campus -->',()=>read(release.campus)).replaceAll('{{version}}',String(release.version))

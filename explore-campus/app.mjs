@@ -72,7 +72,7 @@ function switchWorld(on){
 let scenePending=false
 function loadScene(){
  if(twin||scenePending)return
- if(s.lite17){$('#view').hidden=true;$('#view').textContent='2D';return}
+ if(s.lite17){$('#flatOnly').hidden=false;$('#view').hidden=true;$('#view').textContent='2D';return}
  scenePending=true
  function mount(){
  try{
