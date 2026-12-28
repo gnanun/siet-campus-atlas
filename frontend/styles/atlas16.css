@@ -113,8 +113,8 @@ body #signal16{font-size:11px;padding:3px}
 }
 
 /* Retain map space when the phone is turned sideways. */
-@media(orientation:landscape) and (min-width:660px) and (max-height:480px){
- body.routing:not(.focusNav,.split13,.photo13,.thumb,.compactTrip){--side16:clamp(300px,39vw,390px);--dock:6px}
+@media(orientation:landscape) and (min-width:480px) and (max-height:480px){
+ body.routing:not(.focusNav,.split13,.photo13,.thumb,.compactTrip){--side16:clamp(min(300px,52vw),39vw,390px);--dock:6px}
  body.routing:not(.focusNav,.split13,.photo13,.thumb,.compactTrip) #campusPanel{left:auto;right:6px;bottom:6px;top:var(--bar);width:var(--side16);max-height:none;height:auto;transform:none}
  body.routing:not(.focusNav,.split13,.photo13,.thumb,.compactTrip) #plan{width:calc(100vw - var(--side16) - 14px);height:calc(100dvh - var(--bar) - 6px)}
  body.routing:not(.focusNav,.split13,.photo13,.thumb,.compactTrip) #viewport{right:calc(var(--side16) + 12px);bottom:6px}

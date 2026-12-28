@@ -53,6 +53,10 @@ Trip|ಪ್ರಯಾಣ|यात्रा
 Trip ↗|ಪ್ರಯಾಣ ↗|यात्रा ↗
 Rendering interrupted. Recovered in 2D.|ಚಿತ್ರಣ ನಿಂತಿತು. 2D ಮರುಸ್ಥಾಪಿಸಲಾಗಿದೆ.|रेंडरिंग रुकी। 2D चालू किया गया।
 Engineering entrance|ಎಂಜಿನಿಯರಿಂಗ್ ಪ್ರವೇಶ|इंजीनियरिंग प्रवेश
+Campus highlights|ಆವರಣದ ನೋಟ|परिसर की झलक
+3D campus flyover|ಆವರಣದ 3D ವೈಮಾನಿಕ ನೋಟ|परिसर का 3D हवाई दृश्य
+Pause slideshow|ಚಿತ್ರ ಪ್ರದರ್ಶನ ನಿಲ್ಲಿಸಿ|स्लाइड शो रोकें
+Play slideshow|ಚಿತ್ರ ಪ್ರದರ್ಶನ ಆರಂಭಿಸಿ|स्लाइड शो चलाएँ
 Campus photograph|ಆವರಣದ ಚಿತ್ರ|परिसर की तस्वीर
 Engineering ↗|ಎಂಜಿನಿಯರಿಂಗ್ ↗|इंजीनियरिंग ↗
 Directory|ಸ್ಥಳಗಳ ಪಟ್ಟಿ|निर्देशिका

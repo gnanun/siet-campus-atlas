@@ -116,6 +116,31 @@ export function atlas16(ctx){
   $('gps').insertAdjacentHTML('afterend','<button id="signal16" hidden data-a16="gps" aria-label="GPS accuracy"></button>')
  }
  extras()
+ // Fit the visible controls to the space left by the route sheet and phone tabs.
+ const rail=$('mapButtons')
+ let pending
+ function fitButtons(){
+  cancelAnimationFrame(pending)
+  pending=requestAnimationFrame(()=>{
+   if(document.body.matches('.atHome,.focusNav,.thumb,.split13,.photo13'))return
+   // The trip panel can be shorter than the maximum reserved by its tabs.
+   const panel=$('campusPanel').getBoundingClientRect()
+   const available=innerHeight-panel.top+5
+   if(panel.height)
+    document.body.style.setProperty('--panelSpace',Math.ceil(available)+'px')
+   const buttons=[...rail.children].filter(el=>el.offsetHeight)
+   if(!buttons.length)return
+   const h=parseFloat(getComputedStyle(rail).maxHeight)
+   const step=Math.max(...buttons.map(el=>el.offsetHeight))+3
+   const rows=Math.max(1,Math.floor((h-7)/step))
+   const cols=Math.ceil(buttons.length/rows)
+   rail.style.setProperty('--mapCols',String(Math.max(1,Math.min(cols,Math.floor(innerWidth/step)))))
+  })
+ }
+ const layout=new ResizeObserver(fitButtons)
+ for(const element of [rail,$('plan'),$('viewport'),$('campusPanel'),...rail.children])layout.observe(element)
+ new MutationObserver(fitButtons).observe(document.body,{attributes:true,attributeFilter:['class']})
+ addEventListener('resize',fitButtons)
  discover({...base,search});tripDesk(base);positionDesk(base);sceneDesk(base);launch17(base)
  s.refresh16=()=>{s.scene16=pref().scene||{};apply()}
  apply()

@@ -68,8 +68,10 @@ export function home17({api,at,$,actions,pages,options,save,user,guest,button:b,
  hotspot.id='hot17';hotspot.type='button';hotspot.setAttribute('aria-label','Explore the place in this photograph');hotspot.textContent='＋'
  hero.after(hotspot)
  const currentPhoto=()=>hero.src===heroSource?at(8):places.find(p=>p.photos?.some(n=>photoURL(n)===hero.src))
- const pin=()=>hotspot.hidden=!currentPhoto()
- new MutationObserver(pin).observe(hero,{attributes:true,attributeFilter:['src']})
+ const pin=()=>hotspot.hidden=!currentPhoto()||!$('fly17').hidden
+ const mediaObserver=new MutationObserver(pin)
+ mediaObserver.observe(hero,{attributes:true,attributeFilter:['src']})
+ mediaObserver.observe($('fly17'),{attributes:true,attributeFilter:['hidden']})
  hotspot.onclick=()=>{const p=currentPhoto();if(p)show('pin16',p)}
  for(const card of home.querySelectorAll('[data-school]')){
   const group=card.querySelector('b').textContent
