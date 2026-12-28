@@ -34,4 +34,4 @@ assert.equal(routeFactors(path,null,'walk').count,1)
 assert.equal(routeGPX(path).split('<trkpt').length,4)
 const closed={...campus,closed:Array.from({length:71},(_,i)=>i)}
 assert(!journey(closed,campus.places[8],campus.places[3]).paths.length)
-console.log('PASS V12 solar angles, stairs, calibration, GPS drift, prediction expiry, stationary, missed turns, wrong direction, GPX, closures')
+console.log('PASS solar angles, stairs, calibration, GPS drift, prediction expiry, stationary, missed turns, wrong direction, GPX, closures')

@@ -24,7 +24,7 @@ export function diagramPDF(canvas,title,subtitle,download){
  page.width=1600;page.height=1120
  const c=page.getContext('2d')
  c.fillStyle='#0c2031';c.fillRect(0,0,1600,1120)
- c.fillStyle='#71e7c1';c.font='bold 26px sans-serif';c.fillText('SIET    /    CAMPUS ATLAS    •    V12',60,58)
+ c.fillStyle='#71e7c1';c.font='bold 26px sans-serif';c.fillText('SIET    /    CAMPUS ATLAS    •    V1',60,58)
  c.fillStyle='white';c.font='bold 44px sans-serif';c.fillText(title,60,125,1480)
  const scale=Math.min(1480/canvas.width,790/canvas.height)
  c.drawImage(canvas,(1600-canvas.width*scale)/2,155,canvas.width*scale,canvas.height*scale)

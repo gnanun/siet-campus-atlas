@@ -3,7 +3,6 @@ export function platform17({api,ctx,options,pages,actions,button:b,show,close,at
  const root='https://gnanun.github.io/siet-campus-atlas/'
  const local=/^https?:/.test(location.protocol)&&api.pack
  const base=local?new URL('./',location.href).href:root
- const previous=base+'v16/'
  const recovery=key+'.resume17'
  function get(){try{return JSON.parse(sessionStorage.getItem(recovery))}catch{return null}}
  const forget=()=>{try{sessionStorage.removeItem(recovery)}catch{}}
@@ -56,10 +55,10 @@ export function platform17({api,ctx,options,pages,actions,button:b,show,close,at
  pages.storage17=['Offline & recovery',c=>{
   const o=options()
   c.innerHTML='<div class="grid16"><section><h3>Offline editions</h3><p>Download a self-contained copy. Each includes the route network. The smallest edition keeps the dashboard photo.</p>'+
-  [['lite','2D essentials'],['gallery','2D with photos'],['model','2D + 3D without gallery'],['','Full V17']].map(([id,title])=>'<a class="link16" download href="'+base+'SIET-V17'+(id?'-'+id:'')+'.html">'+title+' ↓</a>').join('')+
+  [['lite','2D essentials'],['gallery','2D with photos'],['model','2D + 3D without gallery'],['','Full V1']].map(([id,title])=>'<a class="link16" download href="'+base+'SIET-V1'+(id?'-'+id:'')+'.html">'+title+' ↓</a>').join('')+
   '<h3>Storage on this device</h3><p id="bytes17" role="status">Checking cached files…</p><button id="remove17">Remove map cache</button>'+b('health','Check system')+'</section><section><h3>Startup & performance</h3>'+b('lite17',s.lite17?'Open full edition':'Use 2D only')+
   '<label><input type="checkbox" id="auto17" '+(o.auto17===false?'':'checked')+'> Adjust graphics for device capacity</label><label><input type="checkbox" id="autoResume17" '+(o.autoResume?'checked':'')+'> Reopen named previews after refresh</label><p>Trips expire after one hour in this tab. GPS and dropped pins are never stored here.</p>'+
-  (s.resume17()?b('resume17','Resume trip')+b('forget17','Forget trip'):'')+'<h3>Earlier release</h3><a class="link16" href="'+previous+'">Open V16 ↗</a><a class="link16" href="'+root+'v16/">Hosted V16 ↗</a><p>Opens the original V16 application. Return to V17 with Back. Keep a backup of floor drafts before editing in an older version.</p></section></div>'
+  (s.resume17()?b('resume17','Resume trip')+b('forget17','Forget trip'):'')+'</section></div>'
   $('auto17').onchange=e=>{o.auto17=e.target.checked;save();if(o.auto17)adjust();else{s.scene16=o.scene||{};api.twin()?.resize()}}
   $('autoResume17').onchange=e=>{o.autoResume=e.target.checked;save()}
   async function storage(remove){
@@ -67,7 +66,7 @@ export function platform17({api,ctx,options,pages,actions,button:b,show,close,at
    try{
     if(location.protocol==='file:'||!window.caches)throw Error()
     const prefix='siet-pages:'+new URL('./',location.href).href+':'
-    const keys=(await caches.keys()).filter(k=>api.pack?k.startsWith(prefix):k==='atlas-17.0')
+    const keys=(await caches.keys()).filter(k=>api.pack?k.startsWith(prefix):k==='atlas-public-1')
     let count=0,total=0
     for(const k of keys){
      if(remove){await caches.delete(k);continue}

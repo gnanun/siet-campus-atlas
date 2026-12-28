@@ -1,4 +1,5 @@
 import {vaultPrefix} from '../../explore-campus/navigation/field.mjs'
+import release from '../../config/release.json' with {type:'json'}
 export function profileDesk(ctx){
  const {api,$,pages,actions,at,btn,field,sel,check,note,notice,download,open,settings,store,guest,save,key,names,events,battery}=ctx
  const {s,places,data,esc}=api
@@ -27,7 +28,7 @@ export function profileDesk(ctx){
    '<h3>Transfer this profile</h3>'+note('Private JSON includes contact, parking pin, activity, schedule and saved plans. Keep it private. Import adds a separate profile. Temporary reference images and live GPS samples are excluded.')+
    btn('backup12','Export this profile')+'<label>Import a trusted backup<input id="restore12" type="file" accept=".json"></label>'+
    '<h3>Dashboard shortcuts</h3>'+Object.entries(names).map(([k,l])=>check('tile'+k,l[0],!o.tiles||o.tiles.includes(k))).join('')+btn('layout12','Save shortcuts','primary')+
-   '<h3>All V12 tools</h3>'+Object.entries(names).map(([k,l])=>btn(k,l[0])).join('')
+   '<h3>All campus tools</h3>'+Object.entries(names).map(([k,l])=>btn(k,l[0])).join('')
   $('restore12').onchange=async e=>{
    try{
     const f=e.target.files[0]
@@ -38,7 +39,7 @@ export function profileDesk(ctx){
     })
     const x=item.profile,extra=x?.suite||{}
     const invalid=()=>{throw Error('Unsupported or incomplete profile.')}
-    if(item.type!=='SIET-12'||!x?.prefs||![x.favs,x.history,x.board,x.schedule,x.receipts].every(Array.isArray))invalid()
+    if(!['SIET-profile','SIET-12'].includes(item.type)||!x?.prefs||![x.favs,x.history,x.board,x.schedule,x.receipts].every(Array.isArray))invalid()
     if([...x.favs,...x.history,...x.schedule.map(a=>a.place),...(extra.visits||[]).map(a=>a.place)].some(id=>!at(id)))invalid()
     if(x.contact&&!/^\+?\d{3,15}$/.test(x.contact))invalid()
     if(x.schedule.some(a=>!isFinite(+new Date(a.date))||!/^\d\d:\d\d$/.test(a.time)||!Number.isInteger(a.day)||a.day<0||a.day>6||!['Class','Exam','Event'].includes(a.type)))invalid()
@@ -72,9 +73,9 @@ export function profileDesk(ctx){
     versions[p.id]=JSON.parse(localStorage.getItem(k+'.versions')||'[]')
    }
   }
-  download('SIET-profile.json',JSON.stringify({type:'SIET-12',profile:ctx.user(),settings:JSON.parse(localStorage.getItem(api.settingsKey)||'{}'),plans,versions}))
+  download('SIET-profile.json',JSON.stringify({type:'SIET-profile',version:release.version,profile:ctx.user(),settings:JSON.parse(localStorage.getItem(api.settingsKey)||'{}'),plans,versions}))
  }
- const diagnostic=()=>({version:12,online:navigator.onLine,secure:isSecureContext,webGL:!!api.twin(),gpsAPI:!!navigator.geolocation,screenWake:!!navigator.wakeLock,storage:canStore(),places:places.length,photos:document.querySelectorAll('#preferences img').length||new Set(places.flatMap(p=>p.photos)).size,offline:s.offlineStatus||'Unknown',battery:battery()?Math.round(100*battery().level)+'%':'Unavailable',errors:events})
+ const diagnostic=()=>({version:release.version,online:navigator.onLine,secure:isSecureContext,webGL:!!api.twin(),gpsAPI:!!navigator.geolocation,screenWake:!!navigator.wakeLock,storage:canStore(),places:places.length,photos:document.querySelectorAll('#preferences img').length||new Set(places.flatMap(p=>p.photos)).size,offline:s.offlineStatus||'Unknown',battery:battery()?Math.round(100*battery().level)+'%':'Unavailable',errors:events})
  function canStore(){try{localStorage.setItem('atlas.check','1');localStorage.removeItem('atlas.check');return true}catch{return false}}
  pages.device=c=>{
   const o=settings()

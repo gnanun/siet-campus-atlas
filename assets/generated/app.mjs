@@ -1539,7 +1539,7 @@
     c.fillRect(0, 0, 1600, 1120);
     c.fillStyle = "#71e7c1";
     c.font = "bold 26px sans-serif";
-    c.fillText("SIET    /    CAMPUS ATLAS    •    V12", 60, 58);
+    c.fillText("SIET    /    CAMPUS ATLAS    •    V1", 60, 58);
     c.fillStyle = "white";
     c.font = "bold 44px sans-serif";
     c.fillText(title, 60, 125, 1480);
@@ -2260,11 +2260,12 @@
     "ramp": "रैंप"
   });
 
-  // frontend/i18n/v16.mjs
+  // frontend/i18n/campus.mjs
   var language16 = `
 Unable to complete this action. Try again or switch to 2D.|ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ 2D ಬಳಸಿ.|दोबारा कोशिश करें या 2D चुनें।
 Campus workspace|ಆವರಣ ಕಾರ್ಯಸ್ಥಳ|परिसर कार्यक्षेत्र
-V17 workspace|V17 ಕಾರ್ಯಸ್ಥಳ|V17 कार्यक्षेत्र
+Map tools|ನಕ್ಷೆಯ ಸಾಧನಗಳು|नक्शे के साधन
+My campus|ನನ್ನ ಆವರಣ|मेरा परिसर
 Find a place or tool|ಸ್ಥಳ ಅಥವಾ ಸಾಧನ ಹುಡುಕಿ|स्थान या साधन खोजें
 Route studio|ಮಾರ್ಗ ವಿನ್ಯಾಸ|मार्ग स्टूडियो
 Walking range|ನಡಿಗೆಯ ವ್ಯಾಪ್ತಿ|पैदल पहुँच
@@ -2324,7 +2325,7 @@ Engineering ↗|ಎಂಜಿನಿಯರಿಂಗ್ ↗|इंजीनिय�
 Directory|ಸ್ಥಳಗಳ ಪಟ್ಟಿ|निर्देशिका
 Campus at a glance|ಆವರಣದ ಸಂಕ್ಷಿಪ್ತ ನೋಟ|एक नज़र में परिसर
 First visit?|ಮೊದಲ ಭೇಟಿಯೇ?|पहली बार आए हैं?
-New in V16|V16ರಲ್ಲಿ ಹೊಸದು|V16 में नया
+Campus guide|ಆವರಣ ಮಾರ್ಗದರ್ಶಿ|परिसर मार्गदर्शिका
 Good morning|ಶುಭೋದಯ|सुप्रभात
 Good afternoon|ಶುಭ ಮಧ್ಯಾಹ್ನ|नमस्कार
 Good evening|ಶುಭ ಸಂಜೆ|शुभ संध्या
@@ -2608,7 +2609,7 @@ Locations|ಸ್ಥಳಗಳು|स्थान
 places|ಸ್ಥಳಗಳು|स्थान
 road closures|ಮುಚ್ಚಿದ ರಸ್ತೆಗಳು|बंद सड़कें
 points. No indoor GPS. Check corridors before use.|ಬಿಂದುಗಳು. ಒಳಾಂಗಣ ಜಿಪಿಎಸ್ ಇಲ್ಲ. ಹಜಾರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.|बिंदु। अंदर GPS नहीं है। गलियारे जाँचें।
-Open V14 over HTTPS or localhost on this device. A plain HTTP link to another computer cannot request location.|ಈ ಸಾಧನದಲ್ಲಿ HTTPS ಅಥವಾ localhost ಮೂಲಕ V14 ತೆರೆಯಿರಿ. ಇತರ ಸಾಧನದ HTTP ಕೊಂಡಿಗೆ ಸ್ಥಳ ಅನುಮತಿ ಇಲ್ಲ.|इस डिवाइस पर V14 को HTTPS या localhost से खोलें। दूसरे कंप्यूटर का HTTP लिंक स्थान नहीं माँग सकता।
+Open the campus map over HTTPS or localhost on this device. A plain HTTP link to another computer cannot request location.|ಈ ಸಾಧನದಲ್ಲಿ HTTPS ಅಥವಾ localhost ಮೂಲಕ ನಕ್ಷೆ ತೆರೆಯಿರಿ. ಇತರ ಸಾಧನದ HTTP ಕೊಂಡಿಗೆ ಸ್ಥಳ ಅನುಮತಿ ಇಲ್ಲ.|इस डिवाइस पर नक्शे को HTTPS या localhost से खोलें। दूसरे कंप्यूटर का HTTP लिंक स्थान नहीं माँग सकता।
 Route preview · illustrative buildings|ಮಾರ್ಗ ನೋಟ · ಮಾದರಿ ಕಟ್ಟಡಗಳು|मार्ग पूर्वावलोकन · अनुमानित भवन
 Blue line shows the planned route. Paths, facades and entrance positions are approximate. Confirm access on site.|ನೀಲಿ ಗೆರೆ ಯೋಜಿತ ಮಾರ್ಗ. ದಾರಿ, ಕಟ್ಟಡ ಮತ್ತು ಪ್ರವೇಶ ಅಂದಾಜು. ಸ್ಥಳದಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.|नीली रेखा नियोजित मार्ग है। रास्ते, भवन और प्रवेश अनुमानित हैं। स्थल पर जाँचें।
 Language|ಭಾಷೆ|भाषा
@@ -3049,6 +3050,17 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       return action === "accepted" ? "Installation requested" : "Installation cancelled";
     };
     if (!navigator.serviceWorker) return;
+    const root = new URL("./", location.href).href;
+    navigator.serviceWorker.getRegistrations?.().then(async (registrations) => {
+      for (const old of registrations) {
+        if (!old.scope.startsWith(root) || !/^v[0-9]+\/$/.test(old.scope.slice(root.length))) continue;
+        if (old.active?.scriptURL !== old.scope + "offline.js") continue;
+        if (await old.unregister() && "caches" in window) {
+          for (const key2 of await caches.keys()) if (key2.startsWith("siet-pages:" + old.scope + ":")) await caches.delete(key2);
+        }
+      }
+    }).catch(() => {
+    });
     const rev = document.getElementById("revision");
     const ready = () => {
       if (!worker.waiting || !navigator.serviceWorker.controller) return;
@@ -3480,7 +3492,14 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     const { s, name, places, data, esc, photoURL } = api;
     const home = $2("campusHome"), hero = $2("heroPhoto"), box = document.createElement("section");
     box.id = "launch17";
-    $2("homeDiscover").before(box);
+    pages.personal = ["My campus", (c) => {
+      c.append(box);
+      box.insertAdjacentHTML("afterend", '<div id="homeDiscover"></div>');
+      render();
+      s.refreshShortcuts();
+      return () => box.remove();
+    }];
+    $2("otherMenu").insertAdjacentHTML("afterbegin", b("personal", "My campus"));
     const heroSource = hero.src;
     const modes = { student: ["student", "floors17", "trip", "saved"], visitor: ["journeys17", "doors17", "guide", "signals17"], parent: ["doors17", "hostel", "near", "site"] };
     const shortcuts = new Map([...modules, ["student", "My day"], ["floors17", "Floor workshop"], ["trip", "Plan stops"], ["saved", "My collections"], ["guide", "Campus tour"], ["near", "Nearby"], ["hostel", "Hostels"], ["site", "Campus services"], ["cinema", "3D showcase"], ["gps", "GPS assistant"]]);
@@ -3496,8 +3515,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     const rows = (a) => a.map((id) => b(action(id), shortcuts.get(id))).join("");
     function render() {
       const o = options(), last = user().history.map(at2).find(Boolean);
-      home.dataset.layout = o.layout || "compact";
-      box.innerHTML = '<div class="row17">' + b("studio17", "V17 workspace", "primary16") + b("custom17", "Personalise") + b("learn17", "Show me around") + b("news17", "Updates") + b("storage17", "Offline & V16") + '</div><div id="widgets17"></div>';
+      if (!box.isConnected) return;
+      box.dataset.layout = o.layout || "compact";
+      box.innerHTML = '<div class="row17">' + b("studio17", "Map tools", "primary16") + b("custom17", "Personalise") + b("learn17", "Show me around") + b("storage17", "Offline & recovery") + '</div><div id="widgets17"></div>';
       const w = $2("widgets17");
       for (const id of order()) {
         if ((o.off || []).includes(id) || id === "recent" && !last && !s.resume17?.()) continue;
@@ -3633,21 +3653,24 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       };
       $2("save17").onclick = () => {
         commit();
-        close();
+        show("personal");
       };
-    }];
-    pages.news17 = ["Release timeline", (c) => {
-      c.innerHTML = [["17", "Personal dashboard, route lab, 3D studio and floor design"], ["16", "Photo gallery, GPS assistant and route studio"], ["15", "Manual preview cards, browser history and site directory"], ["14", "Institution folders and branding"], ["13", "Campus dashboard and Floor studio"]].map(([n, l]) => '<div class="release17"><b>V' + n + "</b><p>" + l + "</p></div>").join("") + b("whats", "V16 overview") + b("storage17", "Open previous release");
     }];
     let guide;
     actions.learn17 = () => {
       close();
       if (home.hidden) {
+        const back = new MutationObserver(() => {
+          if (home.hidden) return;
+          back.disconnect();
+          actions.learn17();
+        });
+        back.observe(home, { attributes: true, attributeFilter: ["hidden"] });
         $2("homeButton").click();
         return;
       }
       guide?.();
-      const tips = [[".search16", "Search places, tools and institution websites."], ["#hot17", "Open the place shown in the photograph."], ["#launch17", "Change dashboard roles or open the V17 workspace."], ["#schools", "Building guides are in preparation. Use Explore campus for outdoor routes."], ["#exploreCampus", "Choose your start and destination here."]];
+      const tips = [[".search16", "Search places, tools and institution websites."], ["#hot17", "Open the place shown in the photograph."], ["#homeControls", "Choose your language or personalise the homepage."], ["#schools", "Building guides are in preparation. Use Explore campus for outdoor routes."], ["#exploreCampus", "Choose your start and destination here."]];
       let i = 0, active;
       const card = document.createElement("div");
       card.id = "coach17";
@@ -4414,7 +4437,6 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     const root = "https://gnanun.github.io/siet-campus-atlas/";
     const local2 = /^https?:/.test(location.protocol) && api.pack;
     const base = local2 ? new URL("./", location.href).href : root;
-    const previous = base + "v16/";
     const recovery = key2 + ".resume17";
     function get() {
       try {
@@ -4500,7 +4522,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }
     pages.storage17 = ["Offline & recovery", (c) => {
       const o = options();
-      c.innerHTML = '<div class="grid16"><section><h3>Offline editions</h3><p>Download a self-contained copy. Each includes the route network. The smallest edition keeps the dashboard photo.</p>' + [["lite", "2D essentials"], ["gallery", "2D with photos"], ["model", "2D + 3D without gallery"], ["", "Full V17"]].map(([id, title]) => '<a class="link16" download href="' + base + "SIET-V17" + (id ? "-" + id : "") + '.html">' + title + " ↓</a>").join("") + '<h3>Storage on this device</h3><p id="bytes17" role="status">Checking cached files…</p><button id="remove17">Remove map cache</button>' + b("health", "Check system") + "</section><section><h3>Startup & performance</h3>" + b("lite17", s.lite17 ? "Open full edition" : "Use 2D only") + '<label><input type="checkbox" id="auto17" ' + (o.auto17 === false ? "" : "checked") + '> Adjust graphics for device capacity</label><label><input type="checkbox" id="autoResume17" ' + (o.autoResume ? "checked" : "") + "> Reopen named previews after refresh</label><p>Trips expire after one hour in this tab. GPS and dropped pins are never stored here.</p>" + (s.resume17() ? b("resume17", "Resume trip") + b("forget17", "Forget trip") : "") + '<h3>Earlier release</h3><a class="link16" href="' + previous + '">Open V16 ↗</a><a class="link16" href="' + root + 'v16/">Hosted V16 ↗</a><p>Opens the original V16 application. Return to V17 with Back. Keep a backup of floor drafts before editing in an older version.</p></section></div>';
+      c.innerHTML = '<div class="grid16"><section><h3>Offline editions</h3><p>Download a self-contained copy. Each includes the route network. The smallest edition keeps the dashboard photo.</p>' + [["lite", "2D essentials"], ["gallery", "2D with photos"], ["model", "2D + 3D without gallery"], ["", "Full V1"]].map(([id, title]) => '<a class="link16" download href="' + base + "SIET-V1" + (id ? "-" + id : "") + '.html">' + title + " ↓</a>").join("") + '<h3>Storage on this device</h3><p id="bytes17" role="status">Checking cached files…</p><button id="remove17">Remove map cache</button>' + b("health", "Check system") + "</section><section><h3>Startup & performance</h3>" + b("lite17", s.lite17 ? "Open full edition" : "Use 2D only") + '<label><input type="checkbox" id="auto17" ' + (o.auto17 === false ? "" : "checked") + '> Adjust graphics for device capacity</label><label><input type="checkbox" id="autoResume17" ' + (o.autoResume ? "checked" : "") + "> Reopen named previews after refresh</label><p>Trips expire after one hour in this tab. GPS and dropped pins are never stored here.</p>" + (s.resume17() ? b("resume17", "Resume trip") + b("forget17", "Forget trip") : "") + "</section></div>";
       $2("auto17").onchange = (e) => {
         o.auto17 = e.target.checked;
         save();
@@ -4519,7 +4541,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         try {
           if (location.protocol === "file:" || !window.caches) throw Error();
           const prefix = "siet-pages:" + new URL("./", location.href).href + ":";
-          const keys2 = (await caches.keys()).filter((k) => api.pack ? k.startsWith(prefix) : k === "atlas-17.0");
+          const keys2 = (await caches.keys()).filter((k) => api.pack ? k.startsWith(prefix) : k === "atlas-public-1");
           let count = 0, total = 0;
           for (const k of keys2) {
             if (remove) {
@@ -4629,8 +4651,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     const stack = (items) => '<div class="tiles16">' + items.map(([key2, title]) => b(key2, title)).join("") + "</div>";
     const modules = [["journeys17", "Build a walk"], ["compare17", "Compare paths"], ["doors17", "Doors & gates"], ["signals17", "GPS coach"], ["scene17", "3D studio"], ["sun17", "Sun & shadow"], ["floors17", "Floor workshop"], ["storage17", "Offline & recovery"], ["keys17", "Keyboard controls"], ["custom17", "Dashboard layout"]];
-    pages.studio17 = ["Campus workspace · V17", (c) => {
-      c.innerHTML = stack(modules) + b("desk", "All map tools");
+    pages.studio17 = ["Map tools", (c) => {
+      c.innerHTML = stack(modules) + b("personal", "My campus") + b("desk", "All map tools");
     }];
     actions.floors17 = () => {
       ctx.tools("floors");
@@ -4639,7 +4661,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         $2("work17").scrollIntoView({ block: "start" });
       }
     };
-    $2("otherMenu").insertAdjacentHTML("afterbegin", b("studio17", "V17 workspace"));
+    $2("otherMenu").insertAdjacentHTML("afterbegin", b("studio17", "Map tools"));
     api.s.parkedPin17 = () => ctx.user().pin?.xy;
     const base = { ...ctx, options, enter, stack, modules };
     platform17(base);
@@ -5083,7 +5105,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     const mini = (items) => items.filter(Boolean).slice(0, 5).map((p) => b("go:" + p.id, name(p))).join("");
     function shortcuts() {
       const u = user(), p = pref();
-      $2("homeDiscover").innerHTML = '<div class="quick16">' + b("engineering", "Engineering ↗", "primary16") + b("find", "Directory") + b("stats", "Campus at a glance") + b("intro", "First visit?") + b("whats", "New in V16") + "</div>" + (u.favs.length ? '<div class="quick16"><b>Favourites</b>' + mini(u.favs.map(at2)) + "</div>" : "") + (u.history.length ? '<div class="quick16"><b>Recent</b>' + mini(u.history.map(at2)) + "</div>" : "");
+      if ($2("homeDiscover")) $2("homeDiscover").innerHTML = '<div class="quick16">' + b("engineering", "Engineering ↗", "primary16") + b("find", "Directory") + b("stats", "Campus at a glance") + b("intro", "First visit?") + "</div>" + (u.favs.length ? '<div class="quick16"><b>Favourites</b>' + mini(u.favs.map(at2)) + "</div>" : "") + (u.history.length ? '<div class="quick16"><b>Recent</b>' + mini(u.history.map(at2)) + "</div>" : "");
       const hr = (/* @__PURE__ */ new Date()).getHours(), greeting = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
       home.querySelector(".hero13 small").textContent = p.nickname ? greeting + ", " + p.nickname : "TUMAKURU  /  CAMPUS ATLAS";
       home.dataset.mode = p.dark ? "night" : "day";
@@ -5158,7 +5180,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
       page();
     }];
-    pages.whats = ["New in V16", (c) => {
+    pages.whats = ["Campus guide", (c) => {
       c.innerHTML = '<p>Explore the campus in photos, browse the building directory, save journeys in collections and rehearse turns. The GPS assistant can check permissions before you travel.</p><div class="quick16">' + b("find", "Search the campus") + b("gallery", "Photo gallery") + b("intro", "Take a tour") + "</div>";
     }];
     pages.stats = ["Campus at a glance", (c) => {
@@ -5240,6 +5262,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       refresh();
       $2("search16").focus();
     }];
+    s.refreshShortcuts = shortcuts;
     shortcuts();
     new MutationObserver(() => {
       if (!home.hidden) shortcuts();
@@ -5590,7 +5613,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
     };
     pages.desk = ["Campus workspace", (c) => {
-      c.innerHTML = '<div class="tiles16">' + button("studio17", "V17 workspace") + ["find", "route", "range", "gps", "cinema", "view", "health", "saved"].map((k, i) => button(k, ["Find a place or tool", "Route studio", "Walking range", "GPS assistant", "3D showcase", "Display & access", "System health", "Route collections"][i])).join("") + button("tool:floors", "Floor studio") + button("tool:home", "All tools") + "</div>";
+      c.innerHTML = '<div class="tiles16">' + button("studio17", "Map tools") + ["find", "route", "range", "gps", "cinema", "view", "health", "saved"].map((k, i) => button(k, ["Find a place or tool", "Route studio", "Walking range", "GPS assistant", "3D showcase", "Display & access", "System health", "Route collections"][i])).join("") + button("tool:floors", "Floor studio") + button("tool:home", "All tools") + "</div>";
     }];
     function apply() {
       const p = pref(), b = document.body;
@@ -6226,7 +6249,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       expire();
       const o = pref(), g = gpsSummary(samples);
       const pt2 = s.loc || samples.at(-1)?.p;
-      c.innerHTML = note("Use 2D or 3D guidance for the live inset. Alerts require this page open and GPS enabled.") + btn("gpsOn", "Enable GPS") + check("assist", "Mini-map, junction previews and break alerts", o.assist) + check("pulse", "Vibrate near destination", o.pulse) + check("tilt", "Tilt 3D camera with speed", o.tilt) + check("adaptive", "Adaptive voice cues", o.adaptive) + field("arrival13", "Arrival radius · 3–15 metres", o.arrival || 5, "number") + check("proximity", "Building alerts", o.proximity) + check("boundary", "Campus entry and exit alerts", o.boundary) + sel("fence", [[0, "Off"], ...places.map((p) => [p.id, name(p)])], o.fence || 0, "Personal zone") + field("radius", "Zone radius · 20–250 m", o.radius || 40, "number") + check("record", "Record location samples in memory", o.record) + sel("interval", [[1, "1 second"], [5, "5 seconds"], [15, "15 seconds"]], o.interval || 1, "Minimum recording interval") + sel("expiry", [[5, "5 min"], [30, "30 min"], [120, "2 hours"]], o.expiry || 30, "Erase samples after") + note("The browser controls hardware sampling. Recording is separate from the V12 trail. Exported files contain coordinates.") + btn("apply13", "Save alerts and privacy", "primary") + "<h3>GPS history</h3>" + note(samples.length + " fixes · stability " + (g.score == null ? "—" : g.score + "/100") + " · lower accuracy and higher variation reduce the score.") + '<canvas id="quality13" width="620" height="200"></canvas>' + note("Blue · accuracy radius in m. Gold · speed in km/h. Each line uses its own scale.") + note("Possible weak areas · at least three fixes worse than 25 m") + g.weak.map((q) => note(format(q.p) + " · " + q.n + " samples")).join("") + btn("trackOut", "Export GPX") + '<label>Import GPX<input id="importTrack" type="file" accept=".gpx"></label>' + diagram + btn("rewind13", "Reverse breadcrumbs") + btn("back13", "Route to last recorded point") + btn("clear13", "Clear GPS history") + "<h3>Coordinates</h3>" + note(pt2 ? format(pt2) : "No current reading") + btn("copy13", "Copy coordinates") + field("lat13", "Latitude", pt2 ? gps(pt2)[0].toFixed(7) : "") + field("lon13", "Longitude", pt2 ? gps(pt2)[1].toFixed(7) : "") + btn("local13", "Convert to campus metres") + field("east13", "East · metres") + field("south13", "South · metres") + btn("geo13", "Convert to GPS") + btn("pin13", "Navigate to coordinates") + "<h3>Trip checkpoints</h3>" + picker("check13", 8) + btn("add13", "Add checkpoint") + btn("erase13", "Clear checkpoints") + checkpointList.map((x) => note((x.done ? "✓ " : "○ ") + x.label)).join("") + "<h3>Latest live trip</h3>" + note(run ? Math.round(run.metres) + " m · " + Math.round(((run.end || Date.now()) - run.start) / 1e3) + " s · " + run.breaks + " breaks · " + Math.round(run.rest) + " s resting · " + run.detours + " reroutes · " + checkpointList.filter((x) => x.done).length + " checkpoints" : "Start a live trip for a summary.");
+      c.innerHTML = note("Use 2D or 3D guidance for the live inset. Alerts require this page open and GPS enabled.") + btn("gpsOn", "Enable GPS") + check("assist", "Mini-map, junction previews and break alerts", o.assist) + check("pulse", "Vibrate near destination", o.pulse) + check("tilt", "Tilt 3D camera with speed", o.tilt) + check("adaptive", "Adaptive voice cues", o.adaptive) + field("arrival13", "Arrival radius · 3–15 metres", o.arrival || 5, "number") + check("proximity", "Building alerts", o.proximity) + check("boundary", "Campus entry and exit alerts", o.boundary) + sel("fence", [[0, "Off"], ...places.map((p) => [p.id, name(p)])], o.fence || 0, "Personal zone") + field("radius", "Zone radius · 20–250 m", o.radius || 40, "number") + check("record", "Record location samples in memory", o.record) + sel("interval", [[1, "1 second"], [5, "5 seconds"], [15, "15 seconds"]], o.interval || 1, "Minimum recording interval") + sel("expiry", [[5, "5 min"], [30, "30 min"], [120, "2 hours"]], o.expiry || 30, "Erase samples after") + note("The browser controls hardware sampling. Recording is separate from the location trail. Exported files contain coordinates.") + btn("apply13", "Save alerts and privacy", "primary") + "<h3>GPS history</h3>" + note(samples.length + " fixes · stability " + (g.score == null ? "—" : g.score + "/100") + " · lower accuracy and higher variation reduce the score.") + '<canvas id="quality13" width="620" height="200"></canvas>' + note("Blue · accuracy radius in m. Gold · speed in km/h. Each line uses its own scale.") + note("Possible weak areas · at least three fixes worse than 25 m") + g.weak.map((q) => note(format(q.p) + " · " + q.n + " samples")).join("") + btn("trackOut", "Export GPX") + '<label>Import GPX<input id="importTrack" type="file" accept=".gpx"></label>' + diagram + btn("rewind13", "Reverse breadcrumbs") + btn("back13", "Route to last recorded point") + btn("clear13", "Clear GPS history") + "<h3>Coordinates</h3>" + note(pt2 ? format(pt2) : "No current reading") + btn("copy13", "Copy coordinates") + field("lat13", "Latitude", pt2 ? gps(pt2)[0].toFixed(7) : "") + field("lon13", "Longitude", pt2 ? gps(pt2)[1].toFixed(7) : "") + btn("local13", "Convert to campus metres") + field("east13", "East · metres") + field("south13", "South · metres") + btn("geo13", "Convert to GPS") + btn("pin13", "Navigate to coordinates") + "<h3>Trip checkpoints</h3>" + picker("check13", 8) + btn("add13", "Add checkpoint") + btn("erase13", "Clear checkpoints") + checkpointList.map((x) => note((x.done ? "✓ " : "○ ") + x.label)).join("") + "<h3>Latest live trip</h3>" + note(run ? Math.round(run.metres) + " m · " + Math.round(((run.end || Date.now()) - run.start) / 1e3) + " s · " + run.breaks + " breaks · " + Math.round(run.rest) + " s resting · " + run.detours + " reroutes · " + checkpointList.filter((x) => x.done).length + " checkpoints" : "Start a live trip for a summary.");
       const pen = $2("quality13").getContext("2d");
       for (const [k, color] of [["accuracy", "#6bbdff"], ["speed", "#ffd75c"]]) {
         const a = samples.slice(-180).map((t) => t[k] * (k === "speed" ? 3.6 : 1)), max = Math.max(1, ...a);
@@ -6893,6 +6916,16 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
   }
 
+  // config/release.json
+  var release_default = {
+    version: 1,
+    archive: "html",
+    product: "SIET Campus Atlas",
+    dashboard: "frontend/dashboard/index.html",
+    campus: "explore-campus/layout.html",
+    outdoor: "explore-campus/maps/outdoor/campus.json"
+  };
+
   // frontend/components/profile.mjs
   function profileDesk(ctx) {
     const { api, $: $2, pages, actions, at: at2, btn, field, sel, check, note, notice, download: download2, open, settings, store, guest, save, key: key2, names, events, battery } = ctx;
@@ -6926,7 +6959,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }
     pages.identity = (c) => {
       const all = profiles(), o = settings();
-      c.innerHTML = note("Current profile · " + (all[localStorage.getItem("atlas.active")] || "Default")) + note("Profiles separate local lists on this browser. Anyone using the browser can switch profiles.") + btn("switchTo:default", "Default") + Object.entries(all).map(([id, label]) => btn("switchTo:" + id, label)).join("") + field("profile12", "New profile name") + btn("create12", "Create & switch") + "<h3>Transfer this profile</h3>" + note("Private JSON includes contact, parking pin, activity, schedule and saved plans. Keep it private. Import adds a separate profile. Temporary reference images and live GPS samples are excluded.") + btn("backup12", "Export this profile") + '<label>Import a trusted backup<input id="restore12" type="file" accept=".json"></label><h3>Dashboard shortcuts</h3>' + Object.entries(names).map(([k, l]) => check("tile" + k, l[0], !o.tiles || o.tiles.includes(k))).join("") + btn("layout12", "Save shortcuts", "primary") + "<h3>All V12 tools</h3>" + Object.entries(names).map(([k, l]) => btn(k, l[0])).join("");
+      c.innerHTML = note("Current profile · " + (all[localStorage.getItem("atlas.active")] || "Default")) + note("Profiles separate local lists on this browser. Anyone using the browser can switch profiles.") + btn("switchTo:default", "Default") + Object.entries(all).map(([id, label]) => btn("switchTo:" + id, label)).join("") + field("profile12", "New profile name") + btn("create12", "Create & switch") + "<h3>Transfer this profile</h3>" + note("Private JSON includes contact, parking pin, activity, schedule and saved plans. Keep it private. Import adds a separate profile. Temporary reference images and live GPS samples are excluded.") + btn("backup12", "Export this profile") + '<label>Import a trusted backup<input id="restore12" type="file" accept=".json"></label><h3>Dashboard shortcuts</h3>' + Object.entries(names).map(([k, l]) => check("tile" + k, l[0], !o.tiles || o.tiles.includes(k))).join("") + btn("layout12", "Save shortcuts", "primary") + "<h3>All campus tools</h3>" + Object.entries(names).map(([k, l]) => btn(k, l[0])).join("");
       $2("restore12").onchange = async (e) => {
         try {
           const f = e.target.files[0];
@@ -6939,7 +6972,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           const invalid = () => {
             throw Error("Unsupported or incomplete profile.");
           };
-          if (item.type !== "SIET-12" || !x?.prefs || ![x.favs, x.history, x.board, x.schedule, x.receipts].every(Array.isArray)) invalid();
+          if (!["SIET-profile", "SIET-12"].includes(item.type) || !x?.prefs || ![x.favs, x.history, x.board, x.schedule, x.receipts].every(Array.isArray)) invalid();
           if ([...x.favs, ...x.history, ...x.schedule.map((a) => a.place), ...(extra.visits || []).map((a) => a.place)].some((id) => !at2(id))) invalid();
           if (x.contact && !/^\+?\d{3,15}$/.test(x.contact)) invalid();
           if (x.schedule.some((a) => !isFinite(+new Date(a.date)) || !/^\d\d:\d\d$/.test(a.time) || !Number.isInteger(a.day) || a.day < 0 || a.day > 6 || !["Class", "Exam", "Event"].includes(a.type))) invalid();
@@ -6983,9 +7016,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           versions[p.id] = JSON.parse(localStorage.getItem(k + ".versions") || "[]");
         }
       }
-      download2("SIET-profile.json", JSON.stringify({ type: "SIET-12", profile: ctx.user(), settings: JSON.parse(localStorage.getItem(api.settingsKey) || "{}"), plans, versions }));
+      download2("SIET-profile.json", JSON.stringify({ type: "SIET-profile", version: release_default.version, profile: ctx.user(), settings: JSON.parse(localStorage.getItem(api.settingsKey) || "{}"), plans, versions }));
     };
-    const diagnostic = () => ({ version: 12, online: navigator.onLine, secure: isSecureContext, webGL: !!api.twin(), gpsAPI: !!navigator.geolocation, screenWake: !!navigator.wakeLock, storage: canStore(), places: places.length, photos: document.querySelectorAll("#preferences img").length || new Set(places.flatMap((p) => p.photos)).size, offline: s.offlineStatus || "Unknown", battery: battery() ? Math.round(100 * battery().level) + "%" : "Unavailable", errors: events });
+    const diagnostic = () => ({ version: release_default.version, online: navigator.onLine, secure: isSecureContext, webGL: !!api.twin(), gpsAPI: !!navigator.geolocation, screenWake: !!navigator.wakeLock, storage: canStore(), places: places.length, photos: document.querySelectorAll("#preferences img").length || new Set(places.flatMap((p) => p.photos)).size, offline: s.offlineStatus || "Unknown", battery: battery() ? Math.round(100 * battery().level) + "%" : "Unavailable", errors: events });
     function canStore() {
       try {
         localStorage.setItem("atlas.check", "1");
@@ -7712,7 +7745,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     box.ontoggle = () => {
       if (box.isConnected) tools.show = box.open;
     };
-    box.innerHTML = "<summary>Floor workspace · V12</summary><h3>Saved buildings</h3>" + buildingList + "<h3>Level " + floor + " directory</h3>" + here.map(([i, p]) => '<button data-room12="' + i + '">' + esc(p.label + " · " + (p.category || p.kind)) + "</button>").join("") + '<div class="card" id="roomInfo"></div><h3>Drawing</h3>' + button("wall12", "Draw wall") + button("wallClear", "Remove last wall") + button("door12", "Place door") + '<label><input type="checkbox" id="snap12" ' + (tools.snap ? "checked" : "") + '> Snap corridors to axes or existing lines</label><p>Tap two endpoints per wall. Doors mark openings. Only explicit corridor links are used for routing. Inspect them for wall crossings.</p><h3>Image and scale</h3><div class="filterGrid">' + input("bgX", "Horizontal offset", meta.x || 0) + input("bgY", "Vertical offset", meta.y || 0) + input("bgSize", "Zoom %", meta.scale || 100) + input("bgAngle", "Rotation °", meta.rotation || 0) + input("metres12", "Width of full grid in m", meta.width || 0) + input("height12", "Height to next level in m", meta.height || 0) + "</div>" + button("guide12", "Set alignment and calibration") + "<h3>Plans</h3>" + button("walk12", "Walk traced route") + button("floorPdf", "Level PDF") + '<div id="hall"></div>' + (!guest ? button("version12", "Save snapshot") + '<select aria-label="Plan snapshot" id="snapshots">' + options(versions().map((x, i) => [i, new Date(x.at).toLocaleString()]), 0) + "</select>" + button("diff12", "Compare") + button("restorePlan", "Restore snapshot") + '<p id="delta12"></p>' : "");
+    box.innerHTML = "<summary>Floor workspace</summary><h3>Saved buildings</h3>" + buildingList + "<h3>Level " + floor + " directory</h3>" + here.map(([i, p]) => '<button data-room12="' + i + '">' + esc(p.label + " · " + (p.category || p.kind)) + "</button>").join("") + '<div class="card" id="roomInfo"></div><h3>Drawing</h3>' + button("wall12", "Draw wall") + button("wallClear", "Remove last wall") + button("door12", "Place door") + '<label><input type="checkbox" id="snap12" ' + (tools.snap ? "checked" : "") + '> Snap corridors to axes or existing lines</label><p>Tap two endpoints per wall. Doors mark openings. Only explicit corridor links are used for routing. Inspect them for wall crossings.</p><h3>Image and scale</h3><div class="filterGrid">' + input("bgX", "Horizontal offset", meta.x || 0) + input("bgY", "Vertical offset", meta.y || 0) + input("bgSize", "Zoom %", meta.scale || 100) + input("bgAngle", "Rotation °", meta.rotation || 0) + input("metres12", "Width of full grid in m", meta.width || 0) + input("height12", "Height to next level in m", meta.height || 0) + "</div>" + button("guide12", "Set alignment and calibration") + "<h3>Plans</h3>" + button("walk12", "Walk traced route") + button("floorPdf", "Level PDF") + '<div id="hall"></div>' + (!guest ? button("version12", "Save snapshot") + '<select aria-label="Plan snapshot" id="snapshots">' + options(versions().map((x, i) => [i, new Date(x.at).toLocaleString()]), 0) + "</select>" + button("diff12", "Compare") + button("restorePlan", "Restore snapshot") + '<p id="delta12"></p>' : "");
     $2("walkthrough").after(box);
     const edit = $2("roomInfo");
     if (n) {
@@ -8063,7 +8096,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     $2("studio12").after(box);
     const width = plan.guides?.[floor]?.width;
-    box.innerHTML = "<summary>Plan editor · V14</summary><p>Use a real plan. Shapes and detected outlines are local drafts. Select From and To before comparing routes.</p>" + b("review", "Validate plan") + b("compare", "Compare indoor routes") + b("sign", "Print sign") + '<div id="review13"></div><h3>Levels and layers</h3>' + ["image", "walls", "links", "symbols", "zones", "notes"].map((k) => '<label><input type="checkbox" data-layer="' + k + '" ' + (layers[k] === false ? "" : "checked") + "> " + k + "</label>").join("") + '<h3>Geometry</h3><input id="label13" maxlength="75" placeholder="Room or annotation">' + b("polygon", "Draw room") + b("restricted", "Restricted area") + b("finish", "Finish polygon") + b("curve", "Curve · 3 taps") + b("cross", "Connect corridor crossings") + b("note", "Place annotation") + b("cancel", "Cancel drawing") + "<div>" + zones().map((z, i) => z.floor === floor ? b("drop-" + i, esc(z.label) + " · " + (width ? (outlineArea(z.pts) * width ** 2 * 460 / 800).toFixed(2) + " m²" : "Set grid width") + " ×") : "").join("") + '</div><h3>Access rules</h3><label>Minimum clear door width in cm · 0 ignores widths<input id="minimum13" type="number" value="' + (+plan.minWidth || 0) + '"></label>' + (n ? "<label>Selected point · " + esc(n.label) + '<input type="checkbox" id="deny13" ' + (n.restricted ? "checked" : "") + '> Restricted</label><label>Door or entrance width in cm<input type="number" id="width13" value="' + (+n.widthCm || 0) + '"></label>' : "") + b("access", "Apply restrictions") + '<p>With a minimum width, unknown widths are excluded. Access remains unverified.</p><h3>Image preparation</h3><label>Contrast %<input type="range" min="60" max="260" value="150" id="contrast13"></label>' + b("warp", "Crop and straighten · 4 corners") + b("enhance", "Enhance image") + b("detect", "Detect rooms") + b("accept", "Keep proposals") + '<h3>Bulk editing</h3><label>Number of draft rooms<input type="number" id="count13" value="5"></label>' + b("bulk", "Create grid") + b("csv", "Export CSV") + '<label>Import Atlas CSV<input type="file" id="csv13" accept=".csv"></label>';
+    box.innerHTML = "<summary>Plan editor</summary><p>Use a real plan. Shapes and detected outlines are local drafts. Select From and To before comparing routes.</p>" + b("review", "Validate plan") + b("compare", "Compare indoor routes") + b("sign", "Print sign") + '<div id="review13"></div><h3>Levels and layers</h3>' + ["image", "walls", "links", "symbols", "zones", "notes"].map((k) => '<label><input type="checkbox" data-layer="' + k + '" ' + (layers[k] === false ? "" : "checked") + "> " + k + "</label>").join("") + '<h3>Geometry</h3><input id="label13" maxlength="75" placeholder="Room or annotation">' + b("polygon", "Draw room") + b("restricted", "Restricted area") + b("finish", "Finish polygon") + b("curve", "Curve · 3 taps") + b("cross", "Connect corridor crossings") + b("note", "Place annotation") + b("cancel", "Cancel drawing") + "<div>" + zones().map((z, i) => z.floor === floor ? b("drop-" + i, esc(z.label) + " · " + (width ? (outlineArea(z.pts) * width ** 2 * 460 / 800).toFixed(2) + " m²" : "Set grid width") + " ×") : "").join("") + '</div><h3>Access rules</h3><label>Minimum clear door width in cm · 0 ignores widths<input id="minimum13" type="number" value="' + (+plan.minWidth || 0) + '"></label>' + (n ? "<label>Selected point · " + esc(n.label) + '<input type="checkbox" id="deny13" ' + (n.restricted ? "checked" : "") + '> Restricted</label><label>Door or entrance width in cm<input type="number" id="width13" value="' + (+n.widthCm || 0) + '"></label>' : "") + b("access", "Apply restrictions") + '<p>With a minimum width, unknown widths are excluded. Access remains unverified.</p><h3>Image preparation</h3><label>Contrast %<input type="range" min="60" max="260" value="150" id="contrast13"></label>' + b("warp", "Crop and straighten · 4 corners") + b("enhance", "Enhance image") + b("detect", "Detect rooms") + b("accept", "Keep proposals") + '<h3>Bulk editing</h3><label>Number of draft rooms<input type="number" id="count13" value="5"></label>' + b("bulk", "Create grid") + b("csv", "Export CSV") + '<label>Import Atlas CSV<input type="file" id="csv13" accept=".csv"></label>';
     box.onchange = (e) => {
       if (e.target.dataset.layer) {
         layers[e.target.dataset.layer] = e.target.checked;
@@ -9339,7 +9372,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       s.dismiss?.();
       hub.classList.toggle("library", tab === "home");
       cleanupNow();
-      hub.innerHTML = '<div class="hubTop">' + (tab === "home" ? "<small>SIET &nbsp; / &nbsp; V17</small>" : btn("back", "‹ " + L("Tools", "ಸಾಧನ", "साधन"))) + btn("close", "×", "dismiss") + "</div><h2>" + (tab === "home" ? L("Campus tools", "ಪರಿಸರ ಸಾಧನಗಳು", "परिसर साधन") : title(tab)) + '</h2><div id="content"></div><output role="status" id="toolStatus"></output>';
+      hub.innerHTML = '<div class="hubTop">' + (tab === "home" ? "<small>SIET &nbsp; / &nbsp; V1</small>" : btn("back", "‹ " + L("Tools", "ಸಾಧನ", "साधन"))) + btn("close", "×", "dismiss") + "</div><h2>" + (tab === "home" ? L("Campus tools", "ಪರಿಸರ ಸಾಧನಗಳು", "परिसर साधन") : title(tab)) + '</h2><div id="content"></div><output role="status" id="toolStatus"></output>';
       if (!hub.open) hub.showModal();
       hub.scrollTop = 0;
       hub.setAttribute("aria-label", hub.querySelector("h2").textContent);
@@ -11474,7 +11507,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         text.push(msg("Open the campus page directly in a browser. If still blocked, the site owner must allow geolocation.", "ನಕ್ಷೆಯನ್ನು ನೇರವಾಗಿ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ತೆರೆಯಿರಿ. ಇನ್ನೂ ಸಮಸ್ಯೆ ಇದ್ದರೆ ಸೈಟ್ ನಿರ್ವಾಹಕರು ಸ್ಥಳಕ್ಕೆ ಅನುಮತಿ ನೀಡಬೇಕು."));
       }
       if (code === "insecure" || ["denied", "unavailable"].includes(code) && localFile) {
-        text.push(localFile ? msg("This is a local file. If no prompt appears, open the HTTPS version or run it on localhost on this device.", "ಇದು ಸ್ಥಳೀಯ ಫೈಲ್. ಅನುಮತಿ ಕೇಳದಿದ್ದರೆ HTTPS ಅಥವಾ ಈ ಸಾಧನದ localhost ಬಳಸಿ.") : msg("Open V14 over HTTPS or localhost on this device. A plain HTTP link to another computer cannot request location.", "ಈ ಸಾಧನದಲ್ಲಿ HTTPS ಅಥವಾ localhost ಬಳಸಿ. ಬೇರೆ ಕಂಪ್ಯೂಟರಿನ HTTP ವಿಳಾಸದಲ್ಲಿ ಸ್ಥಳ ಸಿಗುವುದಿಲ್ಲ."));
+        text.push(localFile ? msg("This is a local file. If no prompt appears, open the HTTPS version or run it on localhost on this device.", "ಇದು ಸ್ಥಳೀಯ ಫೈಲ್. ಅನುಮತಿ ಕೇಳದಿದ್ದರೆ HTTPS ಅಥವಾ ಈ ಸಾಧನದ localhost ಬಳಸಿ.") : msg("Open the campus map over HTTPS or localhost on this device. A plain HTTP link to another computer cannot request location.", "ಈ ಸಾಧನದಲ್ಲಿ HTTPS ಅಥವಾ localhost ಬಳಸಿ. ಬೇರೆ ಕಂಪ್ಯೂಟರಿನ HTTP ವಿಳಾಸದಲ್ಲಿ ಸ್ಥಳ ಸಿಗುವುದಿಲ್ಲ."));
       }
       if (["denied", "unavailable", "timeout", "weak", "stale"].includes(code)) {
         if (android) text.push(msg("Turn on Location. In Android, allow your browser to use precise location while using the app.", "ಸ್ಥಳ ಆನ್ ಮಾಡಿ. ಆ್ಯಪ್ ಬಳಸುವಾಗ ಬ್ರೌಸರ್‌ಗೆ ನಿಖರ ಸ್ಥಳದ ಅನುಮತಿ ನೀಡಿ."));

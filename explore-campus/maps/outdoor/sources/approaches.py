@@ -1,4 +1,4 @@
-"""V5 door-to-facility associations. Keys are stable application IDs.
+"""Campus door-to-facility associations. Keys are stable application IDs.
 Source IDs are zero-based KML placemark positions, never application IDs."""
 from math import dist
 def foot(v,a,b):

@@ -46,4 +46,4 @@ with tempfile.TemporaryDirectory() as t:
  legacy.rename(root/'old')
  upgrade()
  assert (current/'atlas.db').exists()
- print('PASS V13 default store discovery, explicit path override and clean V14 setup')
+ print('PASS default store discovery, explicit path override and clean setup')

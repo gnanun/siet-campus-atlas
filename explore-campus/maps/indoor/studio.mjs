@@ -14,7 +14,7 @@ export function floorExtensions(u){
  const box=document.createElement('details');box.id='studio12'
  box.open=tools.show
  box.ontoggle=()=>{if(box.isConnected)tools.show=box.open}
- box.innerHTML='<summary>Floor workspace · V12</summary><h3>Saved buildings</h3>'+buildingList+
+ box.innerHTML='<summary>Floor workspace</summary><h3>Saved buildings</h3>'+buildingList+
   '<h3>Level '+floor+' directory</h3>'+here.map(([i,p])=>'<button data-room12="'+i+'">'+esc(p.label+' · '+(p.category||p.kind))+'</button>').join('')+
   '<div class="card" id="roomInfo"></div><h3>Drawing</h3>'+button('wall12','Draw wall')+button('wallClear','Remove last wall')+button('door12','Place door')+
   '<label><input type="checkbox" id="snap12" '+(tools.snap?'checked':'')+'> Snap corridors to axes or existing lines</label><p>Tap two endpoints per wall. Doors mark openings. Only explicit corridor links are used for routing. Inspect them for wall crossings.</p>'+

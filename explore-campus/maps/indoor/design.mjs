@@ -81,7 +81,7 @@ export function edit13(u){
  box.ontoggle=()=>{if(box.isConnected)tools.more=box.open}
  $('studio12').after(box)
  const width=plan.guides?.[floor]?.width
- box.innerHTML='<summary>Plan editor · V14</summary><p>Use a real plan. Shapes and detected outlines are local drafts. Select From and To before comparing routes.</p>'+
+ box.innerHTML='<summary>Plan editor</summary><p>Use a real plan. Shapes and detected outlines are local drafts. Select From and To before comparing routes.</p>'+
   b('review','Validate plan')+b('compare','Compare indoor routes')+b('sign','Print sign')+'<div id="review13"></div>'+
   '<h3>Levels and layers</h3>'+['image','walls','links','symbols','zones','notes'].map(k=>'<label><input type="checkbox" data-layer="'+k+'" '+(layers[k]===false?'':'checked')+'> '+k+'</label>').join('')+
   '<h3>Geometry</h3><input id="label13" maxlength="75" placeholder="Room or annotation">'+b('polygon','Draw room')+b('restricted','Restricted area')+b('finish','Finish polygon')+b('curve','Curve · 3 taps')+b('cross','Connect corridor crossings')+b('note','Place annotation')+b('cancel','Cancel drawing')+

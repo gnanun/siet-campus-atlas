@@ -20,7 +20,7 @@ export function discover({api,at,user,links,button:b,actions,pages,show,close,pr
  const mini=items=>items.filter(Boolean).slice(0,5).map(p=>b('go:'+p.id,name(p))).join('')
  function shortcuts(){
   const u=user(),p=pref()
-  $('homeDiscover').innerHTML='<div class="quick16">'+b('engineering','Engineering ↗','primary16')+b('find','Directory')+b('stats','Campus at a glance')+b('intro','First visit?')+b('whats','New in V16')+'</div>'+
+  if($('homeDiscover'))$('homeDiscover').innerHTML='<div class="quick16">'+b('engineering','Engineering ↗','primary16')+b('find','Directory')+b('stats','Campus at a glance')+b('intro','First visit?')+'</div>'+
    (u.favs.length?'<div class="quick16"><b>Favourites</b>'+mini(u.favs.map(at))+'</div>':'')+
    (u.history.length?'<div class="quick16"><b>Recent</b>'+mini(u.history.map(at))+'</div>':'')
   const hr=new Date().getHours(),greeting=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening'
@@ -63,7 +63,7 @@ export function discover({api,at,user,links,button:b,actions,pages,show,close,pr
    $('tutorialNext').onclick=()=>{if(++i===3){close();s.reveal()}else page()}}
   page()
  }]
- pages.whats=['New in V16',c=>{c.innerHTML='<p>Explore the campus in photos, browse the building directory, save journeys in collections and rehearse turns. The GPS assistant can check permissions before you travel.</p><div class="quick16">'+b('find','Search the campus')+b('gallery','Photo gallery')+b('intro','Take a tour')+'</div>'}]
+ pages.whats=['Campus guide',c=>{c.innerHTML='<p>Explore the campus in photos, browse the building directory, save journeys in collections and rehearse turns. The GPS assistant can check permissions before you travel.</p><div class="quick16">'+b('find','Search the campus')+b('gallery','Photo gallery')+b('intro','Take a tour')+'</div>'}]
  pages.stats=['Campus at a glance',c=>{
   const buckets=[['Destinations',places],['Buildings',places.filter(p=>p.kind==='building')],['Gates',places.filter(p=>p.kind==='gate')],['Saved',user().favs.map(at).filter(Boolean)]]
   c.innerHTML='<div class="metrics16">'+buckets.map(([k,v],i)=>'<button data-bucket="'+i+'">'+k+'<b>'+v.length+'</b></button>').join('')+'</div><div id="bucket16"></div>'
@@ -124,6 +124,7 @@ export function discover({api,at,user,links,button:b,actions,pages,show,close,pr
   }
   $('search16').oninput=refresh;refresh();$('search16').focus()
  }]
+ s.refreshShortcuts=shortcuts
  shortcuts()
  new MutationObserver(()=>{if(!home.hidden)shortcuts()}).observe(home,{attributes:true,attributeFilter:['hidden']})
 }

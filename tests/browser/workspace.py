@@ -1,4 +1,4 @@
-"""V16 first visit, phone interactions, simulated location and local floor drafts."""
+"""first visit, phone interactions, simulated location and local floor drafts."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 import os,sys
@@ -41,9 +41,12 @@ with sync_playwright() as engine:
  p.locator('[data-bin]').first.click()
  assert p.locator('#bin16 .result16').count()
  close();p.reload()
- assert p.is_hidden('#splash13') and p.is_visible('#homeDiscover [data-a16="go:8"]')
+ assert p.is_hidden('#splash13') and not p.locator('#campusHome #homeDiscover').count()
  p.click('#exploreCampus');assert p.is_visible('#map16')
- print('PASS V16 ten-second welcome, lazy 3D, carousel, dashboard, favourites, directory, clusters')
+ menu('personal')
+ assert p.is_visible('#homeDiscover [data-a16="go:8"]')
+ close()
+ print('PASS ten-second welcome, lazy 3D, carousel, dashboard, favourites, directory, clusters')
  p.click('#map16 [data-a16=route]');p.click('#plan16')
  assert p.locator('#approach16 button').count()==2
  p.locator('#approach16 button').last.click()
@@ -71,7 +74,7 @@ with sync_playwright() as engine:
  p.check('[data-switch=left]');p.check('[data-switch=dual]');close()
  assert p.locator('nav').first.bounding_box()['x']<50
  assert 'Engineering' in p.inner_text('#to')
- print('PASS V16 route playback, turns, checkpoint, animated GIF, collection, walking range, display')
+ print('PASS route playback, turns, checkpoint, animated GIF, collection, walking range, display')
  menu('gps');do('sandbox');p.click('#demo16');p.click('#demo16')
  assert not p.evaluate('!!window.fixed')
  close();menu('gps');do('locate16')
@@ -84,7 +87,7 @@ with sync_playwright() as engine:
  assert p.is_visible('#model16')
  close();menu('desk');do('health')
  assert p.input_value('#to')=='8' and 'Portable' in p.inner_text('#cacheText16')
- print('PASS V16 isolated simulator, GPS samples, manual road snap, scene settings and diagnostics')
+ print('PASS isolated simulator, GPS samples, manual road snap, scene settings and diagnostics')
  p.set_viewport_size(dict(width=1280,height=840))
  p.click('#atlas16 .back16');do('tool:floors')
  p.click('#work16 summary');p.select_option('#layout16','2');p.click('#create16')
@@ -95,7 +98,7 @@ with sync_playwright() as engine:
  p.click('[data-version16="0"]')
  assert 'Unreachable from entrances · 0' in p.inner_text('#work16')
  assert not errors,errors
- print('PASS V16 floor templates, dimensions, stairs, graph checks and snapshot restore')
+ print('PASS floor templates, dimensions, stairs, graph checks and snapshot restore')
  b.close()
 
  # Exercise the static Pages build with an isolated localhost origin.
@@ -124,7 +127,7 @@ with sync_playwright() as engine:
     expect(p.locator('#cacheText16')).to_contain_text('4 of 4')
     close();p.select_option('#from','32');p.select_option('#to','8')
     assert p.is_visible('#go') and not errors,errors
-    print('PASS V16 static deployment download progress, offline reload and route')
+    print('PASS static deployment download progress, offline reload and route')
     b.close()
    finally:server.shutdown()
 

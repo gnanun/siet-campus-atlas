@@ -2,7 +2,8 @@
 export const language16=`
 Unable to complete this action. Try again or switch to 2D.|ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ 2D ಬಳಸಿ.|दोबारा कोशिश करें या 2D चुनें।
 Campus workspace|ಆವರಣ ಕಾರ್ಯಸ್ಥಳ|परिसर कार्यक्षेत्र
-V17 workspace|V17 ಕಾರ್ಯಸ್ಥಳ|V17 कार्यक्षेत्र
+Map tools|ನಕ್ಷೆಯ ಸಾಧನಗಳು|नक्शे के साधन
+My campus|ನನ್ನ ಆವರಣ|मेरा परिसर
 Find a place or tool|ಸ್ಥಳ ಅಥವಾ ಸಾಧನ ಹುಡುಕಿ|स्थान या साधन खोजें
 Route studio|ಮಾರ್ಗ ವಿನ್ಯಾಸ|मार्ग स्टूडियो
 Walking range|ನಡಿಗೆಯ ವ್ಯಾಪ್ತಿ|पैदल पहुँच
@@ -62,7 +63,7 @@ Engineering ↗|ಎಂಜಿನಿಯರಿಂಗ್ ↗|इंजीनिय�
 Directory|ಸ್ಥಳಗಳ ಪಟ್ಟಿ|निर्देशिका
 Campus at a glance|ಆವರಣದ ಸಂಕ್ಷಿಪ್ತ ನೋಟ|एक नज़र में परिसर
 First visit?|ಮೊದಲ ಭೇಟಿಯೇ?|पहली बार आए हैं?
-New in V16|V16ರಲ್ಲಿ ಹೊಸದು|V16 में नया
+Campus guide|ಆವರಣ ಮಾರ್ಗದರ್ಶಿ|परिसर मार्गदर्शिका
 Good morning|ಶುಭೋದಯ|सुप्रभात
 Good afternoon|ಶುಭ ಮಧ್ಯಾಹ್ನ|नमस्कार
 Good evening|ಶುಭ ಸಂಜೆ|शुभ संध्या

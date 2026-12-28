@@ -97,7 +97,7 @@ nav,.virtual nav{max-height:calc(100dvh - 200px);overflow:auto;scrollbar-width:t
 #issue output{display:block;overflow-wrap:anywhere;padding-top:6px}
 #issue button:disabled{opacity:.6;cursor:default}
 
-/* V10 visitor workspace */
+/* Campus visitor workspace */
 #tools,#legBar button,#liveBadge{color:#81f0d6;background:#12443e;border-color:#459689;font-weight:650}
 #hub{width:min(575px,96vw);padding:19px 21px;max-height:90dvh;scrollbar-width:thin;overflow-wrap:anywhere}
 #hub .hubTop,#hub .stack,#hub .pair,#legBar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:5px 0}

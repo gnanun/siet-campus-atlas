@@ -8,7 +8,7 @@ import {randomBytes,scryptSync,timingSafeEqual} from 'node:crypto'
 import {inside,edges,dist,checkGates,clearLine,snap} from '../explore-campus/navigation/route.mjs'
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('../',import.meta.url)))
-// Keep in-place V13 upgrades on the existing database until explicitly moved.
+// Keep in-place upgrades on the existing database until explicitly moved.
 const dir=process.env.STORE||(!existsSync('store/atlas.db')&&existsSync('SIET/store/atlas.db')?'SIET/store':'store')
 mkdirSync(dir,{recursive:true})
 if(process.argv[2]==='restore'){recover(dir,process.argv[3]);process.exit()}
@@ -18,7 +18,7 @@ let sql=(q,...p)=>db.prepare(q).all(...p)
 let latest=()=>sql('SELECT * FROM revisions ORDER BY id DESC LIMIT 1')[0]
 if(!latest())sql('INSERT INTO revisions(body) VALUES (?)',readFileSync('explore-campus/maps/outdoor/campus.json','utf8'))
 if(JSON.parse(latest().body).version!==9){
- if(process.argv[2]!=='upgrade')throw Error('Legacy database. Back up STORE, then run node backend/server.mjs upgrade to append the V9 layout and retain previous revisions.')
+ if(process.argv[2]!=='upgrade')throw Error('Legacy database. Back up STORE, then run node backend/server.mjs upgrade to append the current layout and retain previous revisions.')
  sql('INSERT INTO revisions(body) VALUES (?)',readFileSync('explore-campus/maps/outdoor/campus.json','utf8'))
 }
 if(process.argv[2]==='upgrade')process.exit()

@@ -44,7 +44,7 @@ export function atlas16(ctx){
  actions.tool=k=>{if(k==='home'||Object.hasOwn(links,k))tools(k)}
  actions.go=id=>{const p=at(id);if(p){close();s.reveal();api.choose(p)}}
  pages.desk=['Campus workspace',c=>{
-  c.innerHTML='<div class="tiles16">'+button('studio17','V17 workspace')+['find','route','range','gps','cinema','view','health','saved'].map((k,i)=>button(k,['Find a place or tool','Route studio','Walking range','GPS assistant','3D showcase','Display & access','System health','Route collections'][i])).join('')+button('tool:floors','Floor studio')+button('tool:home','All tools')+'</div>'
+  c.innerHTML='<div class="tiles16">'+button('studio17','Map tools')+['find','route','range','gps','cinema','view','health','saved'].map((k,i)=>button(k,['Find a place or tool','Route studio','Walking range','GPS assistant','3D showcase','Display & access','System health','Route collections'][i])).join('')+button('tool:floors','Floor studio')+button('tool:home','All tools')+'</div>'
  }]
  function apply(){
   const p=pref(),b=document.body

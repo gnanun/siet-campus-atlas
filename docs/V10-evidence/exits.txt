@@ -1,1 +1,0 @@
-PASS 23 exits; 621 walking pairs; 1201 routes checked for endpoints and exterior clearance

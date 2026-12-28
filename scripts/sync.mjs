@@ -1,4 +1,4 @@
-// Build the current standalone once. Older versioned files are never outputs.
+// Keep the public standalone and live homepage identical.
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {readFileSync, readdirSync, writeFileSync, mkdtempSync, rmSync, existsSync} from 'node:fs'
@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 process.chdir(fileURLToPath(new URL('../', import.meta.url)))
 const check = process.argv.includes('--check')
 const {version,archive}=JSON.parse(readFileSync('config/release.json','utf8'))
-assert(Number.isInteger(version)&&version>=14,'Invalid release')
+assert(Number.isInteger(version)&&version===1,'Keep public release V1 until indoor maps are ready')
 const named=join(archive,'SIET-V'+version+'.html')
 execFileSync(process.execPath,['scripts/compile.mjs',...(check?['--check']:[])],{stdio:'inherit'})
 for (const name of readdirSync(archive)) {

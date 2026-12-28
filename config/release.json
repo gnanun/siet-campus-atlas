@@ -1,5 +1,5 @@
 {
-  "version": 17,
+  "version": 1,
   "archive": "html",
   "product": "SIET Campus Atlas",
   "dashboard": "frontend/dashboard/index.html",

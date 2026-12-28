@@ -1,6 +1,0 @@
-PASS software WebGL app initialized on desktop
-browser readings [['error', 2], [761, 34]] GPS ±5 m
-browser readings [['error', 2], [437, 103]] GPS ±5 m
-browser readings [['error', 2], [439, 25]] Route changed
-browser readings [['error', 2], [520, 33]] Near estimated entrance
-PASS desktop WebGL to plan transition, 3 vehicle previews, browser location, reroute and arrival with confirmed sample delivery

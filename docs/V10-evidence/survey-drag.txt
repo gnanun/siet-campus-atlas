@@ -1,3 +1,0 @@
-PASS survey editor replay, manual coordinate entry, undo and staging under simulated controls
-PASS missing survey evidence rejected, invalid calendar date rejected, test fixture accepted, production data unchanged
-PASS dragging a draft entrance updates the coordinates and invalidates earlier verification

@@ -1,7 +1,7 @@
 name: Test, sync and publish SIET Campus Atlas
 on:
   push:
-    branches: [main, v17-validation]
+    branches: [main, validation]
   workflow_dispatch:
 
 permissions: {}
@@ -28,12 +28,12 @@ jobs:
         run: |
           npm test
           node tests/maps/indoor-graph.mjs
-          node tests/unit/v11.mjs
+          node tests/unit/journeys.mjs
           node tests/unit/animation.mjs
-          node tests/unit/v12.mjs
-          node tests/unit/v13.mjs
-          node tests/unit/v16.mjs
-          node tests/unit/v17.mjs
+          node tests/unit/student.mjs
+          node tests/unit/field.mjs
+          node tests/unit/workspace.mjs
+          node tests/unit/atlas.mjs
           python tests/integration/upgrade.py
           python tests/integration/ops.py
       - name: Build and verify the standalone pages
@@ -46,14 +46,14 @@ jobs:
         id: page
         run: |
           node scripts/pages.mjs
-          node tests/integration/v14.mjs
+          node tests/integration/publication.mjs
           echo "digest=$(sha256sum site-dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Test mobile, desktop, WebGL and offline behaviour
         run: |
           python -m pip install -q playwright pillow
           export CHROME="$(which google-chrome)"
           failed=0
-          for suite in highlights v17 v16 v15 v13 v12 v10 local-gps v11 gps-switch recovery field-replay indoor2d indoor3d permissions controls stationary directory cache context print-qr; do
+          for suite in highlights atlas workspace responsive field student visitor local-gps journeys gps-switch recovery field-replay indoor2d indoor3d permissions controls stationary directory cache context print-qr; do
             echo "Testing $suite"
             python -u "tests/browser/$suite.py" index.html || failed=1
           done
@@ -91,7 +91,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v6
       - name: Publish to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
@@ -103,10 +102,8 @@ jobs:
           for attempt in {1..12}; do
             if curl --proto '=https' --proto-redir '=https' -fsSL --max-time 15 "${PAGE_URL}?build=${GITHUB_SHA}" -o live.html &&
               echo "$DIGEST  live.html" | sha256sum -c - &&
-              curl --proto '=https' --proto-redir '=https' -fsSL --max-time 20 "${PAGE_URL}SIET-V17.html?build=${GITHUB_SHA}" -o portable.html &&
+              curl --proto '=https' --proto-redir '=https' -fsSL --max-time 20 "${PAGE_URL}SIET-V1.html?build=${GITHUB_SHA}" -o portable.html &&
               echo "$DIGEST  portable.html" | sha256sum -c - &&
-              curl --proto '=https' --proto-redir '=https' -fsSL --max-time 20 "${PAGE_URL}v16/?build=${GITHUB_SHA}" -o previous.html &&
-              cmp previous.html html/SIET-V16.html &&
               curl --proto '=https' --proto-redir '=https' -fsSL --max-time 15 "${PAGE_URL}offline.js?build=${GITHUB_SHA}" -o live.js &&
               grep -Fq "$DIGEST" live.js &&
               curl --proto '=https' --proto-redir '=https' -fsSL --max-time 15 "${PAGE_URL}campus-preview.jpg?build=${GITHUB_SHA}" -o preview.jpg &&

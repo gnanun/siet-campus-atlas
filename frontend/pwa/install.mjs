@@ -11,6 +11,18 @@ export function installAtlas(pack,s,t){
   return action==='accepted'?'Installation requested':'Installation cancelled'
  }
  if(!navigator.serviceWorker)return
+ // A prior build installed a separate worker under a numbered subdirectory.
+ // Only retire matching campus workers after the current site has been opened.
+ const root=new URL('./',location.href).href
+ navigator.serviceWorker.getRegistrations?.().then(async registrations=>{
+  for(const old of registrations){
+   if(!old.scope.startsWith(root)||!/^v[0-9]+\/$/.test(old.scope.slice(root.length)))continue
+   if(old.active?.scriptURL!==old.scope+'offline.js')continue
+   if(await old.unregister()&&'caches' in window){
+    for(const key of await caches.keys())if(key.startsWith('siet-pages:'+old.scope+':'))await caches.delete(key)
+   }
+  }
+ }).catch(()=>{})
  const rev=document.getElementById('revision')
  const ready=()=>{
   if(!worker.waiting||!navigator.serviceWorker.controller)return
