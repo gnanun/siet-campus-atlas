@@ -1,4 +1,0 @@
-Opened
-Loaded
-PASS Engineering to Canteen indoor start True GPS ±5 m · Outdoor preview
-PASS exit change, alternatives, Kannada, weak reading, same building, timeout, fresh path handoff True

@@ -99,42 +99,81 @@ export function campusTools(api){
  c.innerHTML=sel('locale',[['en','English'],['kn','ಕನ್ನಡ'],['hi','हिन्दी']],state().kn?'kn':state().hi?'hi':'en','Language')+
  [['theme',['light','dark'],'Interface'],['palette',['classic','forest','coast','sand'],'Map colours'],['sky',['day','sunrise','sunset','night','auto'],'Daylight']].map(([k,arr,label])=>sel(k,arr.map(x=>[x,x]),p[k],label)).join('')+
  [['smooth','Reduce small GPS jumps'],['buzz','Vibrate before turns'],['landmarks','Name landmarks at turns'],['eco','Battery saver · lower rendering and next GPS request precision']].map(([k,label])=>'<label><input type="checkbox" id="'+k+'" '+(p[k]?'checked':'')+'> '+label+'</label>').join('')+
- btn('apply','Apply settings','primary')+'<h3>Online layers</h3>'+note('Only campus coordinates are requested. These services need internet access.')+btn('sat',s.satellite?'Hide satellite':'Satellite · Esri')+btn('weather','Load campus weather')+btn('clearFx','Clear effects')+'<div id="wx"></div>'
+ btn('apply','Apply settings','primary')+'<h3>Online layers</h3>'+note('Only campus coordinates are requested. These services need internet access.')+btn('sat',s.satellite||loadingTiles?'Hide satellite':'Satellite · Esri')+btn('weather','Load campus weather')+btn('clearFx','Clear effects')+'<div id="wx"></div>'
  }
  actions.apply=()=>{
  for(let k of ['theme','palette','sky'])user.prefs[k]=$('#'+k).value
  for(let k of ['smooth','buzz','eco','landmarks'])user.prefs[k]=$('#'+k).checked
  save();apply();api.language($('#locale').value);open('look');notice('Saved')
  }
+ let weatherRequest=0,loadingTiles=null
  actions.weather=async()=>{
- const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=13.376&longitude=77.096&current=temperature_2m,precipitation,cloud_cover',{signal:AbortSignal.timeout(10000)})
- if(!r.ok)throw Error('Weather unavailable')
- let a=(await r.json()).current
- if(!Number.isFinite(a?.temperature_2m))throw Error('Missing weather data')
- s.cloudy=a.cloud_cover>60
- let fx=$('#weatherFx');fx.hidden=false;fx.className=a.precipitation>0?'rain':s.cloudy?'overcast':'sunny'
- fx.textContent='Open-Meteo · '+a.temperature_2m+'°C · '+a.precipitation+' mm'
- notice(fx.textContent);map.draw()
+  const request=++weatherRequest
+  try{
+   const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=13.376&longitude=77.096&current=temperature_2m,precipitation,cloud_cover',{signal:AbortSignal.timeout(10000)})
+   if(!r.ok)throw Error('Weather unavailable')
+   const a=(await r.json()).current
+   if(request!==weatherRequest)return
+   if(![a?.temperature_2m,a?.precipitation,a?.cloud_cover].every(Number.isFinite))throw Error('Missing weather data')
+   s.cloudy=a.cloud_cover>60
+   const fx=$('#weatherFx')
+   fx.hidden=false;fx.className=a.precipitation>0?'rain':s.cloudy?'overcast':'sunny'
+   fx.textContent='Open-Meteo · '+a.temperature_2m+'°C · '+a.precipitation+' mm'
+   notice(fx.textContent);map.draw()
+  }catch(error){if(request===weatherRequest)throw error}
  }
- actions.clearFx=()=>{$('#weatherFx').hidden=true;s.cloudy=false;map.draw();notice('Weather effects off')}
+ actions.clearFx=()=>{weatherRequest++;$('#weatherFx').hidden=true;s.cloudy=false;map.draw();notice('Weather effects off')}
  actions.sat=()=>{
- if(s.satellite){s.satellite=null;$('#credits')?.remove();map.draw();return open('look')}
+ if(s.satellite||loadingTiles){
+  loadingTiles?.cancel();s.satellite=null;$('#credits')?.remove();map.draw();return open('look')
+ }
  const n=2**17,tx=lon=>(lon+180)/360*n,ty=lat=>(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n
  const origin=[tx(77.092),ty(13.378)],kx=tx(77.092+1/108320)-origin[0],ky=ty(13.378-1/110635)-origin[1]
  const tiles=[]
  for(let x=Math.floor(origin[0]);x<=Math.floor(origin[0]+kx*855);x++)for(let y=Math.floor(origin[1]);y<=Math.floor(origin[1]+ky*550);y++){
  let img=new Image()
- tiles.push({img,x,y});img.onload=()=>map.draw()
- img.onerror=()=>{if(s.satellite&&tiles.every(t=>t.img.complete&&!t.img.naturalWidth)){s.satellite=null;$('#credits').textContent='Imagery unavailable · using plan';map.draw()}}
- img.src='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/17/'+y+'/'+x
+ tiles.push({img,x,y})
  }
- s.satellite=(ctx,proj)=>{
+ const paint=(ctx,proj)=>{
  for(let {img,x,y} of tiles)if(img.naturalWidth){
  let start=[(x-origin[0])/kx,(y-origin[1])/ky],a=proj(start),b=proj([start[0]+1/kx,start[1]]),d=proj([start[0],start[1]+1/ky])
  ctx.save();ctx.transform(b[0]-a[0],b[1]-a[1],d[0]-a[0],d[1]-a[1],...a);ctx.drawImage(img,0,0,1.002,1.002);ctx.restore()
  }}
- $('#credits')?.remove();let link=document.createElement('a');link.id='credits';link.textContent='Imagery © Esri, Maxar, Earthstar Geographics & GIS community';link.href='https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9';link.target='_blank';link.rel='noopener';document.body.append(link)
+ // Keep the complete road plan visible until every tile is ready.
+ $('#credits')?.remove()
+ const link=document.createElement('a')
+ link.id='credits';link.setAttribute('role','status')
+ link.textContent='Loading satellite imagery…'
+ document.body.append(link)
  close();api.view(false);map.draw()
+ let remaining=tiles.length
+ const cancel=()=>{
+  clearTimeout(timer)
+  for(const {img} of tiles)img.onload=img.onerror=null
+  loadingTiles=null
+ }
+ const finish=success=>{
+  if(loadingTiles?.cancel!==cancel)return
+  cancel()
+  if(success){
+   s.satellite=paint
+   link.removeAttribute('role')
+   link.textContent='Imagery © Esri, Maxar, Earthstar Geographics & GIS community'
+   link.href='https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9'
+   link.target='_blank';link.rel='noopener'
+  }else{
+   link.textContent='Imagery unavailable · using plan'
+   setTimeout(()=>link.remove(),6500)
+  }
+  map.draw()
+ }
+ const timer=setTimeout(()=>finish(false),12000)
+ loadingTiles={cancel}
+ for(const {img,x,y} of tiles){
+  img.onload=()=>{if(--remaining===0)finish(true)}
+  img.onerror=()=>finish(false)
+  img.src='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/17/'+y+'/'+x
+ }
  }
  const code=p=>hosted?location.origin+'/#place='+p.id:'SIET:'+p.id
  function qr(p){

@@ -1,2 +1,0 @@
-PASS (390, 844) 10 manual → GPS returns using simulated Chromium positions
-PASS (1400, 850) 10 manual → GPS returns using simulated Chromium positions
