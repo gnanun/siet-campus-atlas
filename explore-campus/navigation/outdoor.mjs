@@ -1,4 +1,4 @@
-import {dist,inside,perimeterOf,edges,approach,local,gps,turns,length,snap,available,clearLine} from './route.mjs'
+import {dist,inside,perimeterOf,edges,approach,local,gps,length,snap,clearLine} from './route.mjs'
 import {along} from '../maps/outdoor/walk.mjs'
 import {routeGPX} from './field.mjs'
 
@@ -26,8 +26,8 @@ export function parseTrack(text,data){
  })
 }
 export function outdoor(ctx){
- const {api,pages,actions,user,save,at,sel,field,picker,note,check,btn,open,close,notice,download,diagram,schematic,$,pref}=ctx
- const {s,data,places,state,esc,name,map}=api
+ const {api,pages,actions,save,at,sel,field,picker,note,check,btn,open,close,notice,download,diagram,schematic,$,pref}=ctx
+ const {s,data,places,state,name,map}=api
  const trail=api.field.state.trail
  let samples=[],imported=[],previous,zone=null,edge=null,near=null,lastSample=0,stopped=0,run=null,checkpointList=[],paused=false,lastBuzz=false,leaving=0
  const anchor=p=>approach(p,edges(data.lines)).point

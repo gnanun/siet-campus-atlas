@@ -1,10 +1,10 @@
-import {routeFactors,routeGPX,diagramPDF,vaultPrefix} from '../navigation/field.mjs'
+import {routeFactors,routeGPX,diagramPDF} from '../navigation/field.mjs'
 import {edges,dist,journey,center} from '../navigation/route.mjs'
 import {lifeDesk} from './life.mjs'
 import {profileDesk} from '../../frontend/components/profile.mjs'
 
 export function addSuite(ctx){
- const {api,pages,actions,at,btn,field,sel,picker,note,notice,download,open,close,qr,apply,schematic,diagram,user,guest,save,clean,links}=ctx
+ const {api,pages,actions,at,btn,field,sel,picker,note,notice,download,open,close,apply,schematic,diagram,user,save,clean,links}=ctx
  const {s,places,esc,name,state,map,monitor,data}=api
  const $=id=>document.getElementById(id)
  const check=(k,l,b)=>'<label><input type="checkbox" id="'+k+'" '+(b?'checked':'')+'> '+l+'</label>'

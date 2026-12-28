@@ -1530,7 +1530,7 @@
       return '<trkpt lat="' + lat.toFixed(7) + '" lon="' + lon.toFixed(7) + '"/>';
     }).join("") + "</trkseg></trk></gpx>";
   }
-  function diagramPDF(canvas, title, subtitle, download2) {
+  function diagramPDF(canvas, title, subtitle, download) {
     const page = document.createElement("canvas");
     page.width = 1600;
     page.height = 1120;
@@ -1564,7 +1564,7 @@
     object("<< /Length " + cmd.length + " >>\nstream\n" + cmd + "endstream");
     const pos = pdf.length;
     pdf += "xref\n0 6\n0000000000 65535 f \n" + offset.slice(1).map((n) => String(n).padStart(10, "0") + " 00000 n \n").join("") + "trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n" + pos + "\n%%EOF";
-    download2("SIET-map.pdf", Uint8Array.from(pdf, (x) => x.charCodeAt(0)), "application/pdf");
+    download("SIET-map.pdf", Uint8Array.from(pdf, (x) => x.charCodeAt(0)), "application/pdf");
   }
   function fieldGuide(s, data) {
     let last, prior, reverse = 0, stationary = 0, lastTurn, trail = [], lastSpeed = 0;
@@ -3302,7 +3302,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     return gif.bytes();
   }
   function tripDesk(ctx) {
-    const { api, $: $2, at: at2, pref, save, button: b, actions, pages, show, close, toast, download: download2, picker, tools } = ctx;
+    const { api, $: $2, at: at2, pref, save, button: b, actions, pages, show, close, toast, download, picker } = ctx;
     const { s, state, data, name, places, esc, photoURL } = api;
     const metre = (n) => Math.round(n) + " m";
     const named = () => at2(state().from);
@@ -3421,7 +3421,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       };
       $2("gif16").onclick = () => {
         pause();
-        download2("SIET-route.gif", gifRoute(data, path, s.speed16), "image/gif");
+        download("SIET-route.gif", gifRoute(data, path, s.speed16), "image/gif");
       };
       if (alt) {
         $2("alt16").onclick = () => {
@@ -3776,7 +3776,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     return one && two ? [[...one.slice(0, -1), ...two]] : [];
   }
   function journeys17(ctx) {
-    const { api, $: $2, at: at2, button: b, picker, sel, close, show, pages, actions, options, save, user, toast, shareText } = ctx;
+    const { api, $: $2, at: at2, button: b, picker, sel, close, show, pages, options, save, user, shareText } = ctx;
     const { data, s, places, name, esc, state, photoURL } = api;
     const gates = places.filter((p) => p.kind === "gate");
     const label = (p) => esc(name(p));
@@ -3785,7 +3785,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       api.manual(a2, z2, "walk");
     };
     const point = (p) => center(p);
-    let list = [32, 8], a = 32, z = 8, style = "short", via = null, playing, goal = 1e3;
+    let list = [32, 8], a = 32, z = 8, style = "short", via = null, goal = 1e3;
     const path = (a2, b2) => api.runTrip(a2, b2).paths[0];
     const distance = (a2, b2) => {
       const p = path(a2, b2);
@@ -3872,7 +3872,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         };
         for (let i = 0; i < others.length; i++) {
           note("Checking walking loops… " + (i + 1) + " / " + others.length);
-          await new Promise((r) => setTimeout(r, 0));
+          await new Promise((r) => {
+            setTimeout(r, 0);
+          });
           if (!c.isConnected || !ctx.dlg.open) return;
           const p = others[i];
           const candidates2 = others.filter((x) => x !== p).sort((x, y) => Math.abs(dist(center(start2), center(x)) + dist(center(p), center(x)) + d(start2, p) - limit) - Math.abs(dist(center(start2), center(y)) + dist(center(p), center(y)) + d(start2, p) - limit)).slice(0, 4);
@@ -4045,21 +4047,18 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     const jitter = rows.slice(1).map((r, i) => dist(r.pt, rows[i].pt));
     return { count: n, average: Math.round(radius), maximum: Math.max(...rows.map((r) => r.accuracy)), weak: rows.filter((r) => r.accuracy > threshold).length, meanStep: Math.round(jitter.reduce((a, b) => a + b, 0) / Math.max(1, n - 1) * 10) / 10, adjustment: Math.round(10 * avg("shift")) / 10, offPath: rows.filter((r) => r.offset != null && r.offset > Math.max(10, r.accuracy)).length };
   }
-  function signals17({ api, $: $2, at: at2, options, actions, button: b, pages, picker, show, close, save, sel, toast, download: download2 }) {
+  function signals17({ api, $: $2, at: at2, options, actions, button: b, pages, picker, show, close, save, sel, toast, download }) {
     const { s, state, data } = api;
-    let rows = [], redraw, lastAlert = 0, lastAsk = 0, failed = "", returnToCar = false;
+    let rows = [], redraw, lastAlert = 0, lastAsk = 0, returnToCar = false;
     const warning = () => options().warning || 20;
     const reset = () => {
       rows = [];
       lastAlert = lastAsk = 0;
-      failed = "";
+      returnToCar = false;
       redraw?.();
     };
     s.cancel17 = reset;
-    s.issue17 = (code) => {
-      if (code) failed = code;
-      redraw?.();
-    };
+    s.issue17 = () => redraw?.();
     s.adapt17 = !!options().adaptive;
     s.sample17 = (p, accuracy, ts) => {
       const raw = s.raw16 || p, offset = s.path?.length > 1 ? snap(p, edges([s.path])).d : null;
@@ -4151,7 +4150,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         $2("quality17").textContent = r.count ? r.count + " fixes · mean ±" + r.average + " m · " + r.weak + " weak · mean movement " + r.meanStep + " m/fix · raw vs filtered " + r.adjustment + " m · " + r.offPath + " off path" : "No session samples. Up to 180 readings stay in memory until GPS stops.";
         if (!playing) draw(rows);
       };
-      $2("export17").onclick = () => download2("GPS-session.json", JSON.stringify(report17(rows, warning()), null, 2));
+      $2("export17").onclick = () => download("GPS-session.json", JSON.stringify(report17(rows, warning()), null, 2));
       $2("history17").onclick = () => {
         cancelAnimationFrame(playing);
         const sample = rows.slice();
@@ -4435,7 +4434,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
   function platform17({ api, ctx, options, pages, actions, button: b, show, close, at: at2, $: $2, key: key2, save, guest, toast, enter }) {
     const { s, map, state } = api;
     const root = "https://gnanun.github.io/siet-campus-atlas/";
-    const local2 = /^https?:/.test(location.protocol) && api.pack;
+    const local2 = /^https?:/.test(location.protocol) && api.pack && location.hostname !== "appassets.androidplatform.net" && location.origin !== "http://127.0.0.1:8765";
     const base = local2 ? new URL("./", location.href).href : root;
     const recovery = key2 + ".resume17";
     function get() {
@@ -4446,6 +4445,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
     }
     const forget = () => {
+      $2("resume17")?.remove();
       try {
         sessionStorage.removeItem(recovery);
       } catch {
@@ -4454,12 +4454,14 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     s.resume17 = () => {
       if (guest()) return;
       const r2 = get();
-      if (r2 && at2(r2.dest) && (r2.from === "gps" || at2(r2.from)) && ["walk", "chair", "bike", "cycle", "car"].includes(r2.mode) && Date.now() - r2.ts < 36e5) return r2;
+      if (r2 && Number.isFinite(r2.ts) && r2.ts <= Date.now() && at2(r2.dest) && (r2.from === "gps" || at2(r2.from)) && ["walk", "chair", "bike", "cycle", "car"].includes(r2.mode) && Date.now() - r2.ts < 36e5) return r2;
     };
     s.forget17 = forget;
     s.remember17 = (from, dest, mode) => {
       if (guest()) return;
       if (!at2(dest?.id) || from !== "gps" && !at2(from)) return forget();
+      const shortcut = $2("resume17");
+      if (shortcut) shortcut.textContent = "Resume · " + api.name(dest);
       try {
         sessionStorage.setItem(recovery, JSON.stringify({ from, dest: dest.id, mode, ts: Date.now() }));
       } catch {
@@ -4467,7 +4469,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     actions.resume17 = () => {
       const r2 = s.resume17();
-      if (!r2) return toast("No recent trip in this tab.");
+      if (!r2) {
+        forget();
+        return toast("No recent trip in this tab.");
+      }
       close();
       s.reveal();
       if (r2.from === "gps") {
@@ -5832,7 +5837,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     return { need, miss: Math.max(0, Math.floor(present * 100 / percent - total)) };
   }
   function learning(ctx) {
-    const { api, user, pref, actions, pages, at: at2, field, picker, btn, save, open, notice, note, clean, $: $2, download: download2, stops, schematic, diagram } = ctx;
+    const { api, user, pref, actions, pages, at: at2, field, btn, save, open, notice, note, $: $2, download, schematic } = ctx;
     const { places, name, esc, runTrip, monitor } = api;
     const day = (d) => localStamp(d).slice(0, 10), today = () => day(/* @__PURE__ */ new Date());
     const p = () => {
@@ -5931,7 +5936,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       save();
       $2("sessions").innerHTML = timetable();
     };
-    actions.reportWeek = () => download2("Atlas-week.csv", "Date,Minutes,Tasks,Score\n" + weekReport().map((x) => x.join(",")).join("\n"), "text/csv");
+    actions.reportWeek = () => download("Atlas-week.csv", "Date,Minutes,Tasks,Score\n" + weekReport().map((x) => x.join(",")).join("\n"), "text/csv");
     const done = actions.taskDone;
     actions.taskDone = (i) => {
       if (suite().tasks?.[i]) stats().tasks++;
@@ -6029,7 +6034,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       if (!known().length && !quests().missions.length) return notice("Complete an orientation mission first.");
       const canvas = document.createElement("canvas");
       schematic(canvas, []);
-      diagramPDF(canvas, "Personal exploration · " + (user().profile || "Campus visitor"), today() + " · " + known().length + " stops · " + quests().missions.length + " virtual visits · Unofficial", download2);
+      diagramPDF(canvas, "Personal exploration · " + (user().profile || "Campus visitor"), today() + " · " + known().length + " stops · " + quests().missions.length + " virtual visits · Unofficial", download);
     };
   }
 
@@ -6058,8 +6063,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     });
   }
   function outdoor(ctx) {
-    const { api, pages, actions, user, save, at: at2, sel, field, picker, note, check, btn, open, close, notice, download: download2, diagram, schematic, $: $2, pref } = ctx;
-    const { s, data, places, state, esc, name, map } = api;
+    const { api, pages, actions, save, at: at2, sel, field, picker, note, check: check2, btn, open, close, notice, download, diagram, schematic, $: $2, pref } = ctx;
+    const { s, data, places, state, name, map } = api;
     const trail = api.field.state.trail;
     let samples = [], imported = [], previous, zone = null, edge = null, near = null, lastSample = 0, stopped = 0, run = null, checkpointList = [], paused = false, lastBuzz = false, leaving = 0;
     const anchor = (p) => approach(p, edges(data.lines)).point;
@@ -6249,7 +6254,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       expire();
       const o = pref(), g = gpsSummary(samples);
       const pt2 = s.loc || samples.at(-1)?.p;
-      c.innerHTML = note("Use 2D or 3D guidance for the live inset. Alerts require this page open and GPS enabled.") + btn("gpsOn", "Enable GPS") + check("assist", "Mini-map, junction previews and break alerts", o.assist) + check("pulse", "Vibrate near destination", o.pulse) + check("tilt", "Tilt 3D camera with speed", o.tilt) + check("adaptive", "Adaptive voice cues", o.adaptive) + field("arrival13", "Arrival radius · 3–15 metres", o.arrival || 5, "number") + check("proximity", "Building alerts", o.proximity) + check("boundary", "Campus entry and exit alerts", o.boundary) + sel("fence", [[0, "Off"], ...places.map((p) => [p.id, name(p)])], o.fence || 0, "Personal zone") + field("radius", "Zone radius · 20–250 m", o.radius || 40, "number") + check("record", "Record location samples in memory", o.record) + sel("interval", [[1, "1 second"], [5, "5 seconds"], [15, "15 seconds"]], o.interval || 1, "Minimum recording interval") + sel("expiry", [[5, "5 min"], [30, "30 min"], [120, "2 hours"]], o.expiry || 30, "Erase samples after") + note("The browser controls hardware sampling. Recording is separate from the location trail. Exported files contain coordinates.") + btn("apply13", "Save alerts and privacy", "primary") + "<h3>GPS history</h3>" + note(samples.length + " fixes · stability " + (g.score == null ? "—" : g.score + "/100") + " · lower accuracy and higher variation reduce the score.") + '<canvas id="quality13" width="620" height="200"></canvas>' + note("Blue · accuracy radius in m. Gold · speed in km/h. Each line uses its own scale.") + note("Possible weak areas · at least three fixes worse than 25 m") + g.weak.map((q) => note(format(q.p) + " · " + q.n + " samples")).join("") + btn("trackOut", "Export GPX") + '<label>Import GPX<input id="importTrack" type="file" accept=".gpx"></label>' + diagram + btn("rewind13", "Reverse breadcrumbs") + btn("back13", "Route to last recorded point") + btn("clear13", "Clear GPS history") + "<h3>Coordinates</h3>" + note(pt2 ? format(pt2) : "No current reading") + btn("copy13", "Copy coordinates") + field("lat13", "Latitude", pt2 ? gps(pt2)[0].toFixed(7) : "") + field("lon13", "Longitude", pt2 ? gps(pt2)[1].toFixed(7) : "") + btn("local13", "Convert to campus metres") + field("east13", "East · metres") + field("south13", "South · metres") + btn("geo13", "Convert to GPS") + btn("pin13", "Navigate to coordinates") + "<h3>Trip checkpoints</h3>" + picker("check13", 8) + btn("add13", "Add checkpoint") + btn("erase13", "Clear checkpoints") + checkpointList.map((x) => note((x.done ? "✓ " : "○ ") + x.label)).join("") + "<h3>Latest live trip</h3>" + note(run ? Math.round(run.metres) + " m · " + Math.round(((run.end || Date.now()) - run.start) / 1e3) + " s · " + run.breaks + " breaks · " + Math.round(run.rest) + " s resting · " + run.detours + " reroutes · " + checkpointList.filter((x) => x.done).length + " checkpoints" : "Start a live trip for a summary.");
+      c.innerHTML = note("Use 2D or 3D guidance for the live inset. Alerts require this page open and GPS enabled.") + btn("gpsOn", "Enable GPS") + check2("assist", "Mini-map, junction previews and break alerts", o.assist) + check2("pulse", "Vibrate near destination", o.pulse) + check2("tilt", "Tilt 3D camera with speed", o.tilt) + check2("adaptive", "Adaptive voice cues", o.adaptive) + field("arrival13", "Arrival radius · 3–15 metres", o.arrival || 5, "number") + check2("proximity", "Building alerts", o.proximity) + check2("boundary", "Campus entry and exit alerts", o.boundary) + sel("fence", [[0, "Off"], ...places.map((p) => [p.id, name(p)])], o.fence || 0, "Personal zone") + field("radius", "Zone radius · 20–250 m", o.radius || 40, "number") + check2("record", "Record location samples in memory", o.record) + sel("interval", [[1, "1 second"], [5, "5 seconds"], [15, "15 seconds"]], o.interval || 1, "Minimum recording interval") + sel("expiry", [[5, "5 min"], [30, "30 min"], [120, "2 hours"]], o.expiry || 30, "Erase samples after") + note("The browser controls hardware sampling. Recording is separate from the location trail. Exported files contain coordinates.") + btn("apply13", "Save alerts and privacy", "primary") + "<h3>GPS history</h3>" + note(samples.length + " fixes · stability " + (g.score == null ? "—" : g.score + "/100") + " · lower accuracy and higher variation reduce the score.") + '<canvas id="quality13" width="620" height="200"></canvas>' + note("Blue · accuracy radius in m. Gold · speed in km/h. Each line uses its own scale.") + note("Possible weak areas · at least three fixes worse than 25 m") + g.weak.map((q) => note(format(q.p) + " · " + q.n + " samples")).join("") + btn("trackOut", "Export GPX") + '<label>Import GPX<input id="importTrack" type="file" accept=".gpx"></label>' + diagram + btn("rewind13", "Reverse breadcrumbs") + btn("back13", "Route to last recorded point") + btn("clear13", "Clear GPS history") + "<h3>Coordinates</h3>" + note(pt2 ? format(pt2) : "No current reading") + btn("copy13", "Copy coordinates") + field("lat13", "Latitude", pt2 ? gps(pt2)[0].toFixed(7) : "") + field("lon13", "Longitude", pt2 ? gps(pt2)[1].toFixed(7) : "") + btn("local13", "Convert to campus metres") + field("east13", "East · metres") + field("south13", "South · metres") + btn("geo13", "Convert to GPS") + btn("pin13", "Navigate to coordinates") + "<h3>Trip checkpoints</h3>" + picker("check13", 8) + btn("add13", "Add checkpoint") + btn("erase13", "Clear checkpoints") + checkpointList.map((x) => note((x.done ? "✓ " : "○ ") + x.label)).join("") + "<h3>Latest live trip</h3>" + note(run ? Math.round(run.metres) + " m · " + Math.round(((run.end || Date.now()) - run.start) / 1e3) + " s · " + run.breaks + " breaks · " + Math.round(run.rest) + " s resting · " + run.detours + " reroutes · " + checkpointList.filter((x) => x.done).length + " checkpoints" : "Start a live trip for a summary.");
       const pen = $2("quality13").getContext("2d");
       for (const [k, color] of [["accuracy", "#6bbdff"], ["speed", "#ffd75c"]]) {
         const a = samples.slice(-180).map((t) => t[k] * (k === "speed" ? 3.6 : 1)), max = Math.max(1, ...a);
@@ -6309,7 +6314,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     actions.trackOut = () => {
       if (samples.length < 2) throw Error("Record at least two points.");
-      download2("SIET-track.gpx", routeGPX(samples.map((t) => t.p)), "application/gpx+xml");
+      download("SIET-track.gpx", routeGPX(samples.map((t) => t.p)), "application/gpx+xml");
     };
     actions.copy13 = async () => {
       const pt2 = s.loc || samples.at(-1)?.p;
@@ -6370,14 +6375,14 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }).filter((x) => x.score).sort((a, b) => b.score - a.score);
   }
   function nextTools(ctx) {
-    const { api, user, pages, actions, links, save, open, close, notice, btn, field, picker, note, sel, schematic, diagram, at: at2, clean } = ctx;
+    const { api, user, pages, actions, links, save, open, close, notice, btn, field, picker, note, sel, schematic, download, at: at2, clean } = ctx;
     const { s, places, data, esc, name, photoURL, map, state } = api;
     const $2 = (id) => document.getElementById(id), pref = () => {
       var _a;
       return (_a = user()).v13 ?? (_a.v13 = {});
     };
-    const check = (k, l, v) => '<label><input type="checkbox" id="' + k + '" ' + (v ? "checked" : "") + "> " + l + "</label>";
-    const sub = { ...ctx, $: $2, pref, check };
+    const check2 = (k, l, v) => '<label><input type="checkbox" id="' + k + '" ' + (v ? "checked" : "") + "> " + l + "</label>";
+    const sub = { ...ctx, $: $2, pref, check: check2 };
     const names = { guide13: "Ask Atlas", field13: "GPS & checkpoints", scene13: "Scene studio", learn13: "Study planner", quest13: "Campus passport", test13: "System checks" };
     for (const [k, v] of Object.entries(names)) links[k] = [v, v, v];
     const controls = outdoor(sub);
@@ -6516,7 +6521,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     pages.scene13 = (c) => {
       const o = pref();
-      c.innerHTML = btn("explore", "Camera modes") + btn("display", "Simulation settings") + sel("season13", ["Evergreen", "Dry", "Monsoon", "Autumn"].map((x) => [x, x]), o.season || "Evergreen", "Foliage") + sel("crowd13", [[0, "Off"], [2, "Quiet"], [4, "Normal"], [8, "Busy"]], o.crowd ?? 4, "Simulated walkers") + check("fog", "Layered ground fog", o.fog) + check("wind", "Gusts and moving cloud shadows", o.wind) + check("wild", "Birds and butterflies", o.wild) + check("puddles", "Reflective puddles", o.puddles) + check("progressive", "Load distant building detail progressively", o.progressive) + check("split", "2D and 3D side by side", o.split) + '<label>Field of view<input type="range" min="30" max="90" id="fov13" value="' + (+o.fov || 47) + '"></label>' + btn("style13", "Apply in 3D", "primary") + btn("mini13", "Miniature campus") + btn("photo13", "Photo mode") + "<h3>Camera timeline</h3>" + note(lens().length + " views. Frame a shot, save it, then move the camera and save another. Use aerial views.") + btn("frame13", "Add view") + btn("resetFrames", "Clear views") + btn("tour13", "Play timeline") + btn("capture13", "Export silent tour video");
+      c.innerHTML = btn("explore", "Camera modes") + btn("display", "Simulation settings") + sel("season13", ["Evergreen", "Dry", "Monsoon", "Autumn"].map((x) => [x, x]), o.season || "Evergreen", "Foliage") + sel("crowd13", [[0, "Off"], [2, "Quiet"], [4, "Normal"], [8, "Busy"]], o.crowd ?? 4, "Simulated walkers") + check2("fog", "Layered ground fog", o.fog) + check2("wind", "Gusts and moving cloud shadows", o.wind) + check2("wild", "Birds and butterflies", o.wild) + check2("puddles", "Reflective puddles", o.puddles) + check2("progressive", "Load distant building detail progressively", o.progressive) + check2("split", "2D and 3D side by side", o.split) + '<label>Field of view<input type="range" min="30" max="90" id="fov13" value="' + (+o.fov || 47) + '"></label>' + btn("style13", "Apply in 3D", "primary") + btn("mini13", "Miniature campus") + btn("photo13", "Photo mode") + "<h3>Camera timeline</h3>" + note(lens().length + " views. Frame a shot, save it, then move the camera and save another. Use aerial views.") + btn("frame13", "Add view") + btn("resetFrames", "Clear views") + btn("tour13", "Play timeline") + btn("capture13", "Export silent tour video");
     };
     const expand = () => {
       const t = three();
@@ -6584,29 +6589,60 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     function play(capture) {
       if (lens().length < 2) throw Error("Save at least two views.");
       if (capture && (!window.MediaRecorder || !$2("world").captureStream)) throw Error("Video export is unavailable in this browser.");
-      if (recorder?.state === "recording") throw Error("Finish recording first.");
+      if (recorder) throw Error("Finish recording first.");
       const t = expand(), frames = lens().slice();
       cancelAnimationFrame(pathFrame);
+      let track;
       if (capture) {
         const stream = $2("world").captureStream(24), chunks = [];
-        recorder = new MediaRecorder(stream);
-        recorder.ondataavailable = (e) => {
-          if (e.data.size) chunks.push(e.data);
+        track = stream.getVideoTracks()[0];
+        const release = () => {
+          stream.getTracks().forEach((track2) => track2.stop());
+          recorder = null;
         };
-        recorder.onstop = () => {
-          const type = recorder.mimeType || "video/webm";
-          stream.getTracks().forEach((x) => x.stop());
-          if (chunks.length) download("SIET-tour." + (type.includes("mp4") ? "mp4" : "webm"), new Blob(chunks, { type }), type);
-        };
-        recorder.start();
+        try {
+          const current = recorder = new MediaRecorder(stream);
+          current.ondataavailable = (e) => {
+            if (e.data.size) chunks.push(e.data);
+          };
+          const failed = () => {
+            if (!document.querySelector("dialog[open]") && !document.body.classList.contains("atHome")) {
+              open("scene13");
+              notice("Video recording failed. Try again with the 3D view open.");
+            }
+          };
+          current.onerror = () => {
+            current.onstop = null;
+            release();
+            failed();
+          };
+          current.onstop = () => {
+            const type = current.mimeType || "video/webm";
+            release();
+            const video = new Blob(chunks, { type });
+            if (video.size > 500) download("SIET-tour." + (type.includes("mp4") ? "mp4" : "webm"), video, type);
+            else failed();
+          };
+          current.start();
+        } catch (error) {
+          release();
+          throw error;
+        }
       }
-      const start2 = performance.now();
+      let start2, draws = 0;
       function draw(time) {
-        const u = Math.max(0, (time - start2) / 3e3), i = Math.min(Math.floor(u), frames.length - 2), d = Math.min(1, u - i), k = d * d * (3 - 2 * d);
+        start2 ?? (start2 = time);
+        const u = Math.min(capture ? draws++ / 3 : Infinity, Math.max(0, (time - start2) / 3e3)), i = Math.min(Math.floor(u), frames.length - 2), d = Math.min(1, u - i), k = d * d * (3 - 2 * d);
         const mix = (key2) => frames[i][key2].map((x, j) => x + (frames[i + 1][key2][j] - x) * k);
         t.recall({ target: mix("target"), eye: mix("eye") });
+        track?.requestFrame?.();
         if (d < 1 && state().view3 && !document.body.classList.contains("atHome")) pathFrame = requestAnimationFrame(draw);
-        else if (recorder?.state === "recording") recorder.stop();
+        else if (recorder?.state === "recording") {
+          const current = recorder;
+          pathFrame = requestAnimationFrame(() => setTimeout(() => {
+            if (current.state === "recording") current.stop();
+          }, 150));
+        }
       }
       pathFrame = requestAnimationFrame(draw);
     }
@@ -6638,7 +6674,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       if (!state().active || s.paused) $2("hud13").hidden = true;
     }, 650);
     pages.test13 = (c) => {
-      c.innerHTML = check("reader", "Screen-reader guidance mode", pref().reader) + btn("readerSave", "Apply") + btn("device", "Device diagnostics") + btn("run13", "Run self-tests", "primary") + btn("bench13", "Benchmark 3D") + note("Offline integrity checks the installed web page against its build digest. Downloaded files use embedded asset checks.") + '<div id="checks13" aria-live="polite"></div>';
+      c.innerHTML = check2("reader", "Screen-reader guidance mode", pref().reader) + btn("readerSave", "Apply") + btn("device", "Device diagnostics") + btn("run13", "Run self-tests", "primary") + btn("bench13", "Benchmark 3D") + note("Offline integrity checks the installed web page against its build digest. Downloaded files use embedded asset checks.") + '<div id="checks13" aria-live="polite"></div>';
     };
     actions.readerSave = () => {
       pref().reader = $2("reader").checked;
@@ -6702,7 +6738,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
 
   // explore-campus/tools/life.mjs
   function lifeDesk(ctx) {
-    const { api, $: $2, pages, actions, settings, at: at2, btn, field, sel, picker, note, notice, open, save, user, clean, links } = ctx;
+    const { api, $: $2, pages, actions, settings, at: at2, btn, field, picker, note, notice, open, save, user, clean } = ctx;
     const { places, name, esc, s, monitor } = api;
     const stamp = (d) => localStamp(d).slice(0, 10);
     const today = () => stamp(/* @__PURE__ */ new Date());
@@ -6928,8 +6964,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
 
   // frontend/components/profile.mjs
   function profileDesk(ctx) {
-    const { api, $: $2, pages, actions, at: at2, btn, field, sel, check, note, notice, download: download2, open, settings, store, guest, save, key: key2, names, events, battery } = ctx;
-    const { s, places, data, esc } = api;
+    const { api, $: $2, pages, actions, at: at2, btn, field, sel, check: check2, note, notice, download, open, settings, store, guest, save, key: key2, names, events, battery } = ctx;
+    const { s, places, data } = api;
     const prefix = vaultPrefix(), root = key2.slice(prefix.length), prefs = api.settingsKey.slice(prefix.length);
     const profiles = () => JSON.parse(localStorage.getItem("atlas.people") || "{}");
     const switchTo = (id) => {
@@ -6959,7 +6995,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }
     pages.identity = (c) => {
       const all = profiles(), o = settings();
-      c.innerHTML = note("Current profile · " + (all[localStorage.getItem("atlas.active")] || "Default")) + note("Profiles separate local lists on this browser. Anyone using the browser can switch profiles.") + btn("switchTo:default", "Default") + Object.entries(all).map(([id, label]) => btn("switchTo:" + id, label)).join("") + field("profile12", "New profile name") + btn("create12", "Create & switch") + "<h3>Transfer this profile</h3>" + note("Private JSON includes contact, parking pin, activity, schedule and saved plans. Keep it private. Import adds a separate profile. Temporary reference images and live GPS samples are excluded.") + btn("backup12", "Export this profile") + '<label>Import a trusted backup<input id="restore12" type="file" accept=".json"></label><h3>Dashboard shortcuts</h3>' + Object.entries(names).map(([k, l]) => check("tile" + k, l[0], !o.tiles || o.tiles.includes(k))).join("") + btn("layout12", "Save shortcuts", "primary") + "<h3>All campus tools</h3>" + Object.entries(names).map(([k, l]) => btn(k, l[0])).join("");
+      c.innerHTML = note("Current profile · " + (all[localStorage.getItem("atlas.active")] || "Default")) + note("Profiles separate local lists on this browser. Anyone using the browser can switch profiles.") + btn("switchTo:default", "Default") + Object.entries(all).map(([id, label]) => btn("switchTo:" + id, label)).join("") + field("profile12", "New profile name") + btn("create12", "Create & switch") + "<h3>Transfer this profile</h3>" + note("Private JSON includes contact, parking pin, activity, schedule and saved plans. Keep it private. Import adds a separate profile. Temporary reference images and live GPS samples are excluded.") + btn("backup12", "Export this profile") + '<label>Import a trusted backup<input id="restore12" type="file" accept=".json"></label><h3>Dashboard shortcuts</h3>' + Object.entries(names).map(([k, l]) => check2("tile" + k, l[0], !o.tiles || o.tiles.includes(k))).join("") + btn("layout12", "Save shortcuts", "primary") + "<h3>All campus tools</h3>" + Object.entries(names).map(([k, l]) => btn(k, l[0])).join("");
       $2("restore12").onchange = async (e) => {
         try {
           const f = e.target.files[0];
@@ -7016,7 +7052,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           versions[p.id] = JSON.parse(localStorage.getItem(k + ".versions") || "[]");
         }
       }
-      download2("SIET-profile.json", JSON.stringify({ type: "SIET-profile", version: release_default.version, profile: ctx.user(), settings: JSON.parse(localStorage.getItem(api.settingsKey) || "{}"), plans, versions }));
+      download("SIET-profile.json", JSON.stringify({ type: "SIET-profile", version: release_default.version, profile: ctx.user(), settings: JSON.parse(localStorage.getItem(api.settingsKey) || "{}"), plans, versions }));
     };
     const diagnostic = () => ({ version: release_default.version, online: navigator.onLine, secure: isSecureContext, webGL: !!api.twin(), gpsAPI: !!navigator.geolocation, screenWake: !!navigator.wakeLock, storage: canStore(), places: places.length, photos: document.querySelectorAll("#preferences img").length || new Set(places.flatMap((p) => p.photos)).size, offline: s.offlineStatus || "Unknown", battery: battery() ? Math.round(100 * battery().level) + "%" : "Unavailable", errors: events });
     function canStore() {
@@ -7030,22 +7066,22 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }
     pages.device = (c) => {
       const o = settings();
-      c.innerHTML = sel("vision", [["", "Default"], ["orange", "Blue and vermilion"], ["purple", "Purple and gold"]], o.vision || "", "Colour vision · 2D routes") + check("thumb", "One-handed controls on phones", o.thumb) + check("autoBattery", "Battery saver below 20% when supported", o.autoBattery) + btn("access12", "Apply", "primary") + '<h3>Diagnostics</h3><div class="card">' + Object.entries(diagnostic()).map(([k, v]) => note(k + " · " + (k === "errors" ? v.length : v))).join("") + "</div>" + btn("report12", "Export diagnostics") + note("No coordinates, contact or schedule in the report.");
+      c.innerHTML = sel("vision", [["", "Default"], ["orange", "Blue and vermilion"], ["purple", "Purple and gold"]], o.vision || "", "Colour vision · 2D routes") + check2("thumb", "One-handed controls on phones", o.thumb) + check2("autoBattery", "Battery saver below 20% when supported", o.autoBattery) + btn("access12", "Apply", "primary") + '<h3>Diagnostics</h3><div class="card">' + Object.entries(diagnostic()).map(([k, v]) => note(k + " · " + (k === "errors" ? v.length : v))).join("") + "</div>" + btn("report12", "Export diagnostics") + note("No coordinates, contact or schedule in the report.");
     };
     actions.access12 = () => {
       Object.assign(settings(), { vision: $2("vision").value, thumb: $2("thumb").checked, autoBattery: $2("autoBattery").checked });
       store();
       notice("Saved");
     };
-    actions.report12 = () => download2("SIET-diagnostics.json", JSON.stringify(diagnostic(), null, 2));
+    actions.report12 = () => download("SIET-diagnostics.json", JSON.stringify(diagnostic(), null, 2));
   }
 
   // explore-campus/tools/suite.mjs
   function addSuite(ctx) {
-    const { api, pages, actions, at: at2, btn, field, sel, picker, note, notice, download: download2, open, close, qr, apply, schematic, diagram, user, guest, save, clean, links } = ctx;
+    const { api, pages, actions, at: at2, btn, field, sel, picker, note, notice, download, open, close, apply, schematic, diagram, user, save, clean, links } = ctx;
     const { s, places, esc, name, state, map, monitor, data } = api;
     const $2 = (id) => document.getElementById(id);
-    const check = (k, l, b) => '<label><input type="checkbox" id="' + k + '" ' + (b ? "checked" : "") + "> " + l + "</label>";
+    const check2 = (k, l, b) => '<label><input type="checkbox" id="' + k + '" ' + (b ? "checked" : "") + "> " + l + "</label>";
     const settings = () => {
       var _a;
       return (_a = user()).suite ?? (_a.suite = { autoBattery: true });
@@ -7141,7 +7177,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }, 350);
     pages.navigator = (c) => {
       const o = settings();
-      c.innerHTML = '<div id="fieldState" class="card"></div>' + btn("fullNav", "Focus map") + btn("miniNav", "Floating directions") + btn("signals", "GPS & trips") + check("bearing", "Destination compass and motion estimate", o.bearing) + check("spin", "Rotate map with movement", o.spin) + check("arrows", "Animated arrows and distance marks · 2D", o.arrows) + check("predict", "Show brief position estimate · 2D", o.predict) + check("trail", "Keep a GPS trail in memory", o.trail) + check("heat", "Colour trail by accuracy", o.heat) + note("Blue ≤8 m · amber ≤25 m · pink above 25 m. Prediction lasts up to 8 seconds. Only actual fixes guide a trip. Motion and direction warnings are estimates.") + field("rate", "Speech speed · 0.5 to 2", o.rate ?? 1, "number") + field("volume", "Volume · 0 to 1", o.volume ?? 1, "number") + btn("navSave", "Apply", "primary") + btn("replay", "Replay trail") + btn("trailClear", "Erase trail") + '<div id="trailBox"></div>';
+      c.innerHTML = '<div id="fieldState" class="card"></div>' + btn("fullNav", "Focus map") + btn("miniNav", "Floating directions") + btn("signals", "GPS & trips") + check2("bearing", "Destination compass and motion estimate", o.bearing) + check2("spin", "Rotate map with movement", o.spin) + check2("arrows", "Animated arrows and distance marks · 2D", o.arrows) + check2("predict", "Show brief position estimate · 2D", o.predict) + check2("trail", "Keep a GPS trail in memory", o.trail) + check2("heat", "Colour trail by accuracy", o.heat) + note("Blue ≤8 m · amber ≤25 m · pink above 25 m. Prediction lasts up to 8 seconds. Only actual fixes guide a trip. Motion and direction warnings are estimates.") + field("rate", "Speech speed · 0.5 to 2", o.rate ?? 1, "number") + field("volume", "Volume · 0 to 1", o.volume ?? 1, "number") + btn("navSave", "Apply", "primary") + btn("replay", "Replay trail") + btn("trailClear", "Erase trail") + '<div id="trailBox"></div>';
       for (const k of ["rate", "volume"]) $2(k).step = ".1";
       live();
     };
@@ -7217,7 +7253,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     pages.explore = (c) => {
       const o = settings();
-      c.innerHTML = note("Use the movement pad or WASD. In Drone, Q and E adjust altitude. Tap a simulated walker to make them wave. A section cut shows the model shell only.") + '<div class="deskTiles">' + ["Walk", "Third person", "Bicycle", "Drone", "Bird’s eye", "Arrival"].map((l, i) => btn("lens:" + i, l)).join("") + "</div>" + picker("building12", s.dest?.kind === "building" ? s.dest.id : o.soloId || 8, "Building", places.filter((p) => p.kind === "building")) + check("isolate", "Isolate building", o.isolate) + check("cut", "Horizontal section", o.cut) + '<label>Section height · metres<input id="cutAt" type="range" min="1" max="17" value="' + (+o.cutAt || 7) + '"></label><label>Building opacity<input id="opacity" type="range" min="10" max="100" value="' + (+o.opacity || 100) + '"></label>' + check("solar", "Real-time campus sun and sky", o.solar) + check("rain", "Simulate rain", o.rain) + btn("visual12", "Apply scene", "primary") + btn("display", "3D controls") + "<h3>Camera</h3>" + field("camName", "Bookmark name") + btn("saveView", "Save view") + btn("shot", "Save high-resolution PNG") + (o.views || []).map((v, i) => '<div class="stack">' + btn("loadView:" + i, v.label) + btn("delView:" + i, "Remove") + "</div>").join("");
+      c.innerHTML = note("Use the movement pad or WASD. In Drone, Q and E adjust altitude. Tap a simulated walker to make them wave. A section cut shows the model shell only.") + '<div class="deskTiles">' + ["Walk", "Third person", "Bicycle", "Drone", "Bird’s eye", "Arrival"].map((l, i) => btn("lens:" + i, l)).join("") + "</div>" + picker("building12", s.dest?.kind === "building" ? s.dest.id : o.soloId || 8, "Building", places.filter((p) => p.kind === "building")) + check2("isolate", "Isolate building", o.isolate) + check2("cut", "Horizontal section", o.cut) + '<label>Section height · metres<input id="cutAt" type="range" min="1" max="17" value="' + (+o.cutAt || 7) + '"></label><label>Building opacity<input id="opacity" type="range" min="10" max="100" value="' + (+o.opacity || 100) + '"></label>' + check2("solar", "Real-time campus sun and sky", o.solar) + check2("rain", "Simulate rain", o.rain) + btn("visual12", "Apply scene", "primary") + btn("display", "3D controls") + "<h3>Camera</h3>" + field("camName", "Bookmark name") + btn("saveView", "Save view") + btn("shot", "Save high-resolution PNG") + (o.views || []).map((v, i) => '<div class="stack">' + btn("loadView:" + i, v.label) + btn("delView:" + i, "Remove") + "</div>").join("");
     };
     function need3D() {
       if (!api.twin()) throw Error("WebGL is unavailable. The 2D plan is still available.");
@@ -7418,13 +7454,13 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     actions.pdf12 = () => {
       if (currentChoice) {
         const r = currentChoice;
-        diagramPDF($2("scheme"), name(r.a) + " → " + name(r.b), r.mode + " · " + Math.round(r.metres) + " m · " + Math.ceil(r.minutes) + " min · " + r.count + " turns", download2);
+        diagramPDF($2("scheme"), name(r.a) + " → " + name(r.b), r.mode + " · " + Math.round(r.metres) + " m · " + Math.ceil(r.minutes) + " min · " + r.count + " turns", download);
       }
     };
     actions.gpx12 = () => {
-      if (currentChoice) download2("SIET-route.gpx", routeGPX(currentChoice.path), "application/gpx+xml");
+      if (currentChoice) download("SIET-route.gpx", routeGPX(currentChoice.path), "application/gpx+xml");
     };
-    const desk = { ...ctx, $: $2, settings, store, check, diagnostic, events, baseClosed, battery: () => battery, names };
+    const desk = { ...ctx, $: $2, settings, store, check: check2, diagnostic, events, baseClosed, battery: () => battery, names };
     lifeDesk(desk);
     profileDesk(desk);
     update();
@@ -7448,7 +7484,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
 
   // explore-campus/tools/extras.mjs
   function extendTools(ctx) {
-    const { api, pages, actions, at: at2, btn, field, sel, picker, list, note, notice, download: download2, open, close, qr, shareText, apply, freshPoint, user, guest, save, clean } = ctx;
+    const { api, pages, actions, at: at2, btn, field, sel, picker, list, note, notice, download, open, close, qr, shareText, apply, freshPoint, user, guest, save, clean } = ctx;
     const { s, places, esc, name, state, monitor } = api;
     const $2 = (id) => document.getElementById(id);
     const stats = () => {
@@ -7456,7 +7492,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       return (_a = user()).activity ?? (_a.activity = { days: {}, picks: {}, visits: {}, deviations: [] });
     };
     const prefs = () => user().prefs;
-    const check = (id, label, val) => '<label><input type="checkbox" id="' + id + '" ' + (val ? "checked" : "") + "> " + label + "</label>";
+    const check2 = (id, label, val) => '<label><input type="checkbox" id="' + id + '" ' + (val ? "checked" : "") + "> " + label + "</label>";
     const enhance = (key2, fn) => {
       const previous = pages[key2];
       pages[key2] = (c) => {
@@ -7473,7 +7509,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       return path ? length(path) : Infinity;
     };
     pages.display = (c) => {
-      c.innerHTML = note("Vehicles and walkers are simulations. Motion pauses with battery saver or reduced motion.") + btn("panorama", "Campus flyover", "primary") + btn("homeView", "End flyover") + check("motion", "Water and foliage", s.motion) + check("traffic", "Simulated traffic and pedestrians", s.traffic) + check("noRoof", "Open roofs", s.noRoof) + check("fade", "Transparent buildings on routes", s.fade) + btn("visual", "Apply in 3D") + btn("look", "Daylight");
+      c.innerHTML = note("Vehicles and walkers are simulations. Motion pauses with battery saver or reduced motion.") + btn("panorama", "Campus flyover", "primary") + btn("homeView", "End flyover") + check2("motion", "Water and foliage", s.motion) + check2("traffic", "Simulated traffic and pedestrians", s.traffic) + check2("noRoof", "Open roofs", s.noRoof) + check2("fade", "Transparent buildings on routes", s.fade) + btn("visual", "Apply in 3D") + btn("look", "Daylight");
     };
     actions.visual = () => {
       for (const k of ["motion", "traffic", "noRoof", "fade"]) prefs()[k] = $2(k).checked;
@@ -7499,7 +7535,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       api.pin();
     };
     pages.signals = (c) => {
-      c.innerHTML = '<div class="card" id="signalReadout" role="status"></div>' + btn("gpsOn", "Enable GPS") + check("stayAwake", "Keep screen awake during navigation", s.stayAwake) + check("autoZoom", "Zoom near turns", s.autoZoom) + btn("navPrefs", "Save") + "<h3>Route deviations</h3>" + stats().deviations.filter((x) => at2(x.id)).map((x) => note(new Date(x.time).toLocaleString() + " · " + name(at2(x.id)) + " · " + x.gap + " m")).join("") + btn("clearLog", "Clear deviations");
+      c.innerHTML = '<div class="card" id="signalReadout" role="status"></div>' + btn("gpsOn", "Enable GPS") + check2("stayAwake", "Keep screen awake during navigation", s.stayAwake) + check2("autoZoom", "Zoom near turns", s.autoZoom) + btn("navPrefs", "Save") + "<h3>Route deviations</h3>" + stats().deviations.filter((x) => at2(x.id)).map((x) => note(new Date(x.time).toLocaleString() + " · " + name(at2(x.id)) + " · " + x.gap + " m")).join("") + btn("clearLog", "Clear deviations");
       const refresh = () => {
         if (!$2("signalReadout")) return;
         const { watch, lastFix } = state(), age = Math.floor((Date.now() - lastFix) / 1e3);
@@ -7563,7 +7599,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       open("saved");
     };
     pages.near = (c) => {
-      c.innerHTML = sel("around", [["gps", "My GPS"], ...places.map((p) => [p.id, name(p)])], freshPoint() ? "gps" : target(), "Walking from") + '<div class="filterGrid">' + sel("walkingLimit", [[0, "Any time"], ...[2, 5, 10, 15].map((x) => [x, x + " min"])], 0, "Walking time") + sel("kindFilter", [["", "All places"], ...[...new Set(places.map((p) => p.kind))].map((x) => [x, x])], "", "Category") + "</div>" + sel("distanceType", [["walk", "Walking distance"], ["direct", "Straight-line distance"]], "walk") + check("photoOnly", "With photos", false) + check("favOnly", "Favourites only", false) + '<div id="nearList" aria-live="polite"></div>';
+      c.innerHTML = sel("around", [["gps", "My GPS"], ...places.map((p) => [p.id, name(p)])], freshPoint() ? "gps" : target(), "Walking from") + '<div class="filterGrid">' + sel("walkingLimit", [[0, "Any time"], ...[2, 5, 10, 15].map((x) => [x, x + " min"])], 0, "Walking time") + sel("kindFilter", [["", "All places"], ...[...new Set(places.map((p) => p.kind))].map((x) => [x, x])], "", "Category") + "</div>" + sel("distanceType", [["walk", "Walking distance"], ["direct", "Straight-line distance"]], "walk") + check2("photoOnly", "With photos", false) + check2("favOnly", "Favourites only", false) + '<div id="nearList" aria-live="polite"></div>';
       let serial = 0;
       async function show() {
         const token = ++serial, from = $2("around").value === "gps" ? freshPoint() : at2($2("around").value);
@@ -7582,7 +7618,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           if (p.id === from.id || kind && p.kind !== kind || photos && !p.photos.length || saved && !user().favs.includes(p.id)) continue;
           const m2 = direct ? dist(Array.isArray(from) ? from : ctx.point(from), ctx.point(p)) : walk(from, p), minutes = Math.ceil(m2 / monitor.pace());
           if (isFinite(m2) && (direct || !limit || minutes <= limit)) found.push({ p, m: m2, minutes });
-          if (found.length % 3 === 0) await new Promise((r) => setTimeout(r, 0));
+          if (found.length % 3 === 0) await new Promise((r) => {
+            setTimeout(r, 0);
+          });
         }
         if (!dest.isConnected || token !== serial) return;
         dest.innerHTML = found.sort((a, b) => a.m - b.m).map(({ p, m: m2, minutes }) => btn("nearGo:" + p.id, name(p) + " · " + Math.round(m2) + " m" + (direct ? "" : " · " + minutes + " min"), "item")).join("") || note("No results");
@@ -7632,7 +7670,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       a.click();
     };
     enhance("student", (c) => {
-      c.insertAdjacentHTML("beforeend", "<h3>Departure reminders</h3>" + note("Reminders appear while the page is open. Walking times use the selected origin.") + picker("leaveFrom", prefs().leaveFrom || origin(), "Walking from") + field("buffer", "Extra minutes", prefs().buffer ?? 5, "number") + check("remind", "Remind me when to leave", prefs().remind) + btn("reminders", "Save reminders") + "<h3>Calendar</h3>" + btn("ics", "Export calendar") + '<label>Import calendar<input type="file" id="calendarFile" accept=".ics,text/calendar"></label>' + note("Match the venue to a campus name. Supports single and weekly events."));
+      c.insertAdjacentHTML("beforeend", "<h3>Departure reminders</h3>" + note("Reminders appear while the page is open. Walking times use the selected origin.") + picker("leaveFrom", prefs().leaveFrom || origin(), "Walking from") + field("buffer", "Extra minutes", prefs().buffer ?? 5, "number") + check2("remind", "Remind me when to leave", prefs().remind) + btn("reminders", "Save reminders") + "<h3>Calendar</h3>" + btn("ics", "Export calendar") + '<label>Import calendar<input type="file" id="calendarFile" accept=".ics,text/calendar"></label>' + note("Match the venue to a campus name. Supports single and weekly events."));
       $2("calendarFile").onchange = async (e) => {
         try {
           const f = e.target.files[0];
@@ -7650,7 +7688,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         }
       };
     });
-    actions.ics = () => download2("SIET.ics", calendarText(user().schedule, at2), "text/calendar");
+    actions.ics = () => download("SIET.ics", calendarText(user().schedule, at2), "text/calendar");
     actions.reminders = () => {
       Object.assign(prefs(), { remind: $2("remind").checked, buffer: Math.min(120, Math.max(0, +$2("buffer").value)), leaveFrom: +$2("leaveFrom").value });
       save();
@@ -7711,14 +7749,31 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     actions.exportPrefs = () => {
       const { leaveFrom, buffer, remind: remind2, ...settings } = prefs();
-      download2("SIET-settings.json", JSON.stringify({ format: "SIET-settings-1", prefs: settings, display: JSON.parse(localStorage.getItem(api.settingsKey) || "{}") }));
+      download("SIET-settings.json", JSON.stringify({ format: "SIET-settings-1", prefs: settings, display: JSON.parse(localStorage.getItem(api.settingsKey) || "{}") }));
     };
     return { stats, routeHash };
   }
 
+  // explore-campus/maps/indoor/plan.mjs
+  var kinds = ["Door", "Room", "Corridor", "Entrance", "Stairs", "Lift"];
+  function check(p) {
+    if (!p || !Array.isArray(p.nodes) || !Array.isArray(p.links) || p.nodes.length > 500 || p.links.length > 2e3 || p.nodes.some((n) => !n || !kinds.includes(n.kind) || typeof n.label !== "string" || !n.label.trim() || n.label.length > 80 || !Number.isInteger(n.floor) || n.floor < -5 || n.floor > 60 || ![n.x, n.y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1))) throw Error("Invalid plan");
+    if (p.furniture17 && (!Array.isArray(p.furniture17) || p.furniture17.length > 500 || p.furniture17.some((n) => !n || !Number.isInteger(n.floor) || !["Bed", "Table", "Chair", "Desk", "Shelf"].includes(n.kind) || ![n.x, n.y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1)))) throw Error("Invalid furniture");
+    if (p.walls && (!Array.isArray(p.walls) || p.walls.length > 2e3 || p.walls.some((w) => ![w.a, w.b].every((pt2) => pt2 && Number.isFinite(pt2.x) && Number.isFinite(pt2.y))))) throw Error("Invalid walls");
+    if (p.guides && (typeof p.guides !== "object" || Object.values(p.guides).some((g) => !g || !Object.values(g).every(Number.isFinite)))) throw Error("Invalid calibration");
+    if (p.zones && (!Array.isArray(p.zones) || p.zones.some((z) => !Array.isArray(z.pts) || z.pts.length < 3 || z.pts.some((p2) => ![p2.x, p2.y].every(Number.isFinite))))) throw Error("Invalid polygon");
+    if (p.annotations && !Array.isArray(p.annotations)) throw Error("Invalid annotations");
+    for (let edge of p.links) {
+      if (!Array.isArray(edge) || edge.length !== 2 || edge.some((i) => !Number.isInteger(i) || !p.nodes[i]) || edge[0] === edge[1]) throw Error("Invalid connection");
+      let [a, b] = edge.map((i) => p.nodes[i]);
+      if (a.floor !== b.floor && (a.kind !== b.kind || !["Stairs", "Lift"].includes(a.kind))) throw Error("Connect levels using paired stairs or paired lifts.");
+    }
+    return p;
+  }
+
   // explore-campus/maps/indoor/studio.mjs
   function floorExtensions(u) {
-    const { c, $: $2, floor, building, buildings, plan, end, esc, options, notice, download: download2, save, store, guest, qr, openLevel, restore, tools, trace } = u;
+    const { $: $2, floor, building, buildings, plan, end, esc, options, notice, download, save, store, guest, qr, openLevel, restore, tools, trace } = u;
     const n = plan.nodes[end], here = plan.nodes.map((p, i) => [i, p]).filter(([, p]) => p.floor === floor);
     const val = (id, limit, min = 0) => Math.min(limit, Math.max(min, Number($2(id).value) || 0));
     const meta = plan.guides?.[floor] || {};
@@ -7805,7 +7860,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
     };
     $2("snap12").onchange = (e) => tools.snap = e.target.checked;
-    $2("floorPdf").onclick = () => diagramPDF($2("floorMap"), building.name + " · Level " + floor, here.length + " points · " + (meta.width ? "Grid width " + meta.width + " m" : "Uncalibrated"), download2);
+    $2("floorPdf").onclick = () => diagramPDF($2("floorMap"), building.name + " · Level " + floor, here.length + " points · " + (meta.width ? "Grid width " + meta.width + " m" : "Uncalibrated"), download);
     if (!guest) {
       $2("version12").onclick = () => {
         try {
@@ -8085,7 +8140,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     return work;
   }
   function edit13(u) {
-    const { $: $2, plan, floor, tools, building, esc, save, notice, download: download2, backgrounds, bgKey, render, draw, autoLabel, replace, nodeIndex, indices, getPath } = u;
+    const { $: $2, plan, floor, tools, building, esc, save, notice, download, backgrounds, bgKey, draw, autoLabel, replace, nodeIndex, indices, getPath } = u;
     const n = plan.nodes[nodeIndex], layers = tools.layers ?? (tools.layers = {}), zones = () => plan.zones ?? (plan.zones = []);
     const b = (key2, l) => '<button data-edit="' + key2 + '">' + l + "</button>";
     const box = document.createElement("details");
@@ -8195,7 +8250,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
       if (k === "csv") {
         const rows = plan.nodes.map((p, i) => [i, p.floor, p.kind, encodeURIComponent(p.label), p.x, p.y, plan.links.filter((e) => e[0] === i).map((e) => e[1]).join("|")].join(","));
-        download2("Atlas-rooms.csv", "id,floor,kind,labelURI,x,y,to\n" + rows.join("\n"), "text/csv");
+        download("Atlas-rooms.csv", "id,floor,kind,labelURI,x,y,to\n" + rows.join("\n"), "text/csv");
       }
       if (k === "sign") {
         const [a, b2] = indices(), path = getPath(plan, a, b2);
@@ -8334,7 +8389,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     ctx.scale(w / 100, h / 100);
     ctx.fill(new Path2D(Object.hasOwn(shapes, n.shape17) ? shapes[n.shape17] : shapes.rectangle));
   }
-  function floor17({ $: $2, floor, canvas, plan, esc, notice, store, guest, download: download2, replace, route }) {
+  function floor17({ $: $2, floor, canvas, plan, esc, notice, store, guest, download, replace, route }) {
     const { nodes, links } = plan;
     const rooms = nodes.map((n, i) => [n, i]).filter(([n]) => on(n, floor) && n.kind === "Room");
     const levels = [...new Set(nodes.map((n) => n.floor))].filter((n) => n !== floor);
@@ -8449,7 +8504,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       if (k === "svg") {
         const coords = (p) => xy(p).join(" ");
         const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 460"><rect width="800" height="460" fill="#edf6fa"/>' + (plan.walls || []).filter((w) => on(w, floor)).map((w) => '<path d="M' + coords(w.a) + " L" + coords(w.b) + '" stroke="#182f45" stroke-width="6"/>').join("") + links.filter(([i, j]) => on(nodes[i], floor) && on(nodes[j], floor)).map(([i, j]) => '<path d="M' + coords(nodes[i]) + " L" + coords(nodes[j]) + '" stroke="#54838e" stroke-width="4"/>').join("") + nodes.filter((n) => on(n, floor)).map((n) => '<g transform="translate(' + coords(n) + ')"><path fill="#76d3bc" d="' + (Object.hasOwn(shapes, n.shape17) ? shapes[n.shape17] : shapes.rectangle) + '" transform="rotate(' + (+n.rot || 0) + ") scale(" + (n.flipped17 ? -1 : 1) * (+n.w || 24) / 100 + " " + (+n.h || 24) / 100 + ')"/><text y="-10" text-anchor="middle" font-size="12">' + esc(n.label) + "</text></g>").join("") + (plan.furniture17 || []).filter((n) => on(n, floor)).map((n) => '<text transform="translate(' + coords(n) + ')">' + esc(furnishings[n.kind] || "") + "</text>").join("") + '<text x="12" y="448">Unverified draft · Level ' + floor + "</text></svg>";
-        return download2("floor-" + floor + ".svg", svg, "image/svg+xml");
+        return download("floor-" + floor + ".svg", svg, "image/svg+xml");
       }
       if (["half", "mirror", "rotate"].includes(k)) return update((p) => transformLevel(p, floor, k));
       if (k === "all") {
@@ -8717,7 +8772,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     }
     return [];
   }
-  function floorEditor(c, { buildings, place, name, esc, options, notice, hosted, call, download: download2, guest, key: key2, route, connection, reduced, t, qr }) {
+  function floorEditor(c, { buildings, place, name, esc, options, notice, hosted, call, download, guest, key: key2, route, connection, reduced, t, qr }) {
     let building = buildings.find((p) => p.id === place) || buildings[0], floor = 0, plan, start2 = 0, end = 0, path = [], stamp = "", drag = -1, avoidStairs = false;
     const $2 = (id) => c.querySelector("#" + id), store = () => key2 + ".floor." + building.id;
     const tools = { show: false, snap: true };
@@ -8757,21 +8812,6 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
       render();
       if (path.length) $2("find").click();
-    }
-    const kinds = ["Door", "Room", "Corridor", "Entrance", "Stairs", "Lift"];
-    function check(p) {
-      if (!Array.isArray(p.nodes) || !Array.isArray(p.links) || p.nodes.length > 500 || p.links.length > 2e3 || p.nodes.some((n) => !kinds.includes(n.kind) || typeof n.label !== "string" || !n.label.trim() || n.label.length > 80 || !Number.isInteger(n.floor) || n.floor < -5 || n.floor > 60 || ![n.x, n.y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1))) throw Error("Invalid plan");
-      if (p.furniture17 && (!Array.isArray(p.furniture17) || p.furniture17.length > 500 || p.furniture17.some((n) => !n || !Number.isInteger(n.floor) || !["Bed", "Table", "Chair", "Desk", "Shelf"].includes(n.kind) || ![n.x, n.y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1)))) throw Error("Invalid furniture");
-      if (p.walls && (!Array.isArray(p.walls) || p.walls.length > 2e3 || p.walls.some((w) => ![w.a, w.b].every((pt2) => pt2 && Number.isFinite(pt2.x) && Number.isFinite(pt2.y))))) throw Error("Invalid walls");
-      if (p.guides && (typeof p.guides !== "object" || Object.values(p.guides).some((g) => !g || !Object.values(g).every(Number.isFinite)))) throw Error("Invalid calibration");
-      if (p.zones && (!Array.isArray(p.zones) || p.zones.some((z) => !Array.isArray(z.pts) || z.pts.length < 3 || z.pts.some((p2) => ![p2.x, p2.y].every(Number.isFinite))))) throw Error("Invalid polygon");
-      if (p.annotations && !Array.isArray(p.annotations)) throw Error("Invalid annotations");
-      for (let edge of p.links) {
-        if (!Array.isArray(edge) || edge.length !== 2 || edge.some((i) => !Number.isInteger(i) || !p.nodes[i]) || edge[0] === edge[1]) throw Error("Invalid connection");
-        let [a, b] = edge.map((i) => p.nodes[i]);
-        if (a.floor !== b.floor && (a.kind !== b.kind || !["Stairs", "Lift"].includes(a.kind))) throw Error("Connect levels using paired stairs or paired lifts.");
-      }
-      return p;
     }
     function save(restore = false) {
       check(plan);
@@ -8829,7 +8869,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         esc,
         options,
         notice,
-        download: download2,
+        download,
         save,
         store,
         guest,
@@ -8866,7 +8906,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         esc,
         save,
         notice,
-        download: download2,
+        download,
         backgrounds,
         bgKey,
         render,
@@ -8893,7 +8933,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         tools.mode = tools.first = null;
         save();
       } });
-      floor17({ $: $2, floor, canvas, plan, esc, notice, store, guest, download: download2, replace: (p) => {
+      floor17({ $: $2, floor, canvas, plan, esc, notice, store, guest, download, replace: (p) => {
         plan = check(p);
         tools.first = tools.mode = null;
         save();
@@ -9254,7 +9294,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         start2 = end = 0;
         save();
       };
-      $2("exportPlan").onclick = () => download2("SIET-" + building.id + "-floors.json", JSON.stringify({ ...plan, building: building.id }));
+      $2("exportPlan").onclick = () => download("SIET-" + building.id + "-floors.json", JSON.stringify({ ...plan, building: building.id }));
       const replace = (text) => {
         let p = check(JSON.parse(text));
         if (p.building != null && p.building !== building.id) throw Error("Wrong building");
@@ -9360,7 +9400,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     hub.onclose = () => {
       if (!hub.open) cleanupNow();
     };
-    const download2 = (filename, value, type = "application/json") => {
+    const download = (filename, value, type = "application/json") => {
       let a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([value], { type }));
       a.download = filename;
@@ -9714,7 +9754,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           const path = api.runTrip(at2(a), at2(b)).paths[0];
           return path ? length(path) : Infinity;
         }));
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        await new Promise((resolve) => {
+          setTimeout(resolve, 0);
+        });
       }
       if (ids.join() !== [+base, ...group].join() || !$2("#startTrip")) return;
       group = orderStops(group, cost);
@@ -9926,7 +9968,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         open("safety");
         notice("Report #" + r.id + " submitted");
       } else {
-        download2("SIET-hazard.json", JSON.stringify(b));
+        download("SIET-hazard.json", JSON.stringify(b));
         notice("Saved locally. No message sent.");
       }
     };
@@ -10088,7 +10130,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       };
     };
     let connection;
-    pages.floors = (c) => floorEditor(c, { buildings: places.filter((p) => p.kind === "building"), place: connection?.id || (selected || s.dest)?.id, name, esc, options, notice, hosted, call, download: download2, guest, key: key2, qr, connection, reduced: s.reduced, t: api.t, route: (b, door) => {
+    pages.floors = (c) => floorEditor(c, { buildings: places.filter((p) => p.kind === "building"), place: connection?.id || (selected || s.dest)?.id, name, esc, options, notice, hosted, call, download, guest, key: key2, qr, connection, reduced: s.reduced, t: api.t, route: (b, door) => {
       close();
       connection = door;
       if (door) b.gateIndex = door.gate;
@@ -10157,7 +10199,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         }
       }, 2e4);
     }
-    const ctx = { api, pages, actions, at: at2, btn, field, sel, picker, list, note, notice, download: download2, open, close, qr, shareText, apply, freshPoint, point, schematic, diagram, user: () => user, guest: () => guest, save, clean: (fn) => {
+    const ctx = { api, pages, actions, at: at2, btn, field, sel, picker, list, note, notice, download, open, close, qr, shareText, apply, freshPoint, point, schematic, diagram, user: () => user, guest: () => guest, save, clean: (fn) => {
       cleanup = fn;
     }, links, key: key2, floors: (b) => {
       connection = null;
@@ -11282,7 +11324,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         track(true);
       });
       if ($2("#preview")) btn("preview", tour);
-      if (manual && s.path) manualDeck(main, t, mode === "chair" ? t("Unverified wheelchair route. Ramps, steps, slopes and kerbs have not been surveyed.") : leg ? t(phase) + (leg.walk.length ? " · " + t("Park and walk") + " " + measure(length(leg.walk)) : "") : null);
+      if (manual && s.path) manualDeck(main, t, mode === "chair" ? t("Unverified wheelchair route. Ramps, steps, slopes and kerbs have not been surveyed.") : leg ? t("Estimated vehicle access · confirm permission and signs") + (leg.walk.length ? " · " + t("Park and walk") + " " + measure(length(leg.walk)) : "") : null);
       if (exitStart && s.path) steps();
       if ($2("#go")) {
         btn("go", () => {
@@ -11602,10 +11644,13 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       if (typeof provider?.watchPosition !== "function") return blocked("unavailable");
       $2("#gps").setAttribute("aria-pressed", "true");
       setStatus("GPS pending");
+      let newest = 0;
       function fix({ coords, timestamp }) {
         if (session !== serial) return;
+        if (timestamp < newest) return;
         const { latitude, longitude, accuracy } = coords;
         if (![latitude, longitude, accuracy, timestamp].every(Number.isFinite) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180 || accuracy < 0 || Date.now() - timestamp > 2e4 || timestamp > Date.now() + 5e3) return lost("Weak GPS", "stale");
+        newest = timestamp;
         if (accuracy > 100) return lost("Weak GPS", "weak");
         let p = local(latitude, longitude);
         s.raw16 = p.slice();
@@ -11786,8 +11831,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     function settings() {
       let fields = ["Large text", "High contrast", "Reduced motion", "Heading up", "Voice", "Avoid estimated junctions and approaches"];
       let states = [s.large, document.body.classList.contains("contrast"), s.reduced, heading, voice, strict];
-      let check = (k, v) => '<label><input type="checkbox" ' + (v ? "checked" : "") + ">" + t(k) + "</label>";
-      $2("#preferences").innerHTML = "<h2>" + t("Settings") + "</h2>" + fields.map((k, i) => check(k, states[i])).join("") + "<h3>" + t("Layers") + "</h3>" + layers.map((k) => check(k, !s.hidden.has(k))).join("") + "<h3>" + t("Photos") + '</h3><div class="gallery">' + Array.from({ length: 25 }, (_, i) => [11, 24].includes(i + 1) ? "" : photo(i + 1)).join("") + "</div><p>SIET · Tumakuru<br>" + t("Route includes estimates. Confirm access on site.") + "</p>" + (pack ? "" : '<a href="/admin.html">' + t("Admin") + "</a>");
+      let check2 = (k, v) => '<label><input type="checkbox" ' + (v ? "checked" : "") + ">" + t(k) + "</label>";
+      $2("#preferences").innerHTML = "<h2>" + t("Settings") + "</h2>" + fields.map((k, i) => check2(k, states[i])).join("") + "<h3>" + t("Layers") + "</h3>" + layers.map((k) => check2(k, !s.hidden.has(k))).join("") + "<h3>" + t("Photos") + '</h3><div class="gallery">' + Array.from({ length: 25 }, (_, i) => [11, 24].includes(i + 1) ? "" : photo(i + 1)).join("") + "</div><p>SIET · Tumakuru<br>" + t("Route includes estimates. Confirm access on site.") + "</p>" + (pack ? "" : '<a href="/admin.html">' + t("Admin") + "</a>");
       if (!strictReady) {
         const box = $2("#preferences").querySelectorAll("input")[5];
         box.disabled = true;

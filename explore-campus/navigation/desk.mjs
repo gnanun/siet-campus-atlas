@@ -1,5 +1,5 @@
 import {GIFEncoder} from 'gifenc/dist/gifenc.esm.js'
-import {center,turns,dist,snap,length,edges,journey} from './route.mjs'
+import {center,turns,snap,length,edges,journey} from './route.mjs'
 import {along} from '../maps/outdoor/walk.mjs'
 
 export function frame(points,w,h,pad=28){
@@ -56,7 +56,7 @@ export function gifRoute(data,path,speed=1){
  gif.finish();return gif.bytes()
 }
 export function tripDesk(ctx){
- const {api,$,at,pref,save,button:b,actions,pages,show,close,toast,download,picker,tools}=ctx
+ const {api,$,at,pref,save,button:b,actions,pages,show,close,toast,download,picker}=ctx
  const {s,state,data,name,places,esc,photoURL}=api
  const metre=n=>Math.round(n)+' m'
  const named=()=>at(state().from)

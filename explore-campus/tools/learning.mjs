@@ -8,7 +8,7 @@ export function attendancePlan(total,present,percent){
  return {need,miss:Math.max(0,Math.floor(present*100/percent-total))}
 }
 export function learning(ctx){
- const {api,user,pref,actions,pages,at,field,picker,btn,save,open,notice,note,clean,$,download,stops,schematic,diagram}=ctx
+ const {api,user,pref,actions,pages,at,field,btn,save,open,notice,note,$,download,schematic}=ctx
  const {places,name,esc,runTrip,monitor}=api
  const day=d=>localStamp(d).slice(0,10),today=()=>day(new Date())
  const p=()=>pref().study??={subjects:[],log:{},target:75}

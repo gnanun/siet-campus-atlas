@@ -1,6 +1,7 @@
 import {existsSync,copyFileSync,readdirSync,renameSync,unlinkSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
 import {randomBytes} from 'node:crypto'
+import {check as checkPlan} from '../explore-campus/maps/indoor/plan.mjs'
 const id=()=>randomBytes(24).toString('hex')
 export function recover(dir,day){
  if(!/^\d{4}-\d\d-\d\d$/.test(day))throw Error('Specify backup date YYYY-MM-DD')
@@ -59,11 +60,13 @@ export function operations(db,sql,dir,latest){
  case '/api/receipt':return ok(sql("select r.id,case when r.resolved then 'Resolved' else t.state end as state from tasks t join reports r on r.id=t.report where tracking=?",b.tracking)[0]||null)
  case '/api/floor':
   return ok(sql('SELECT * from floors where place=?',b.place)[0]||null)
- case '/api/publish-floor':
+ case '/api/publish-floor':{
   if(!admin)return deny()
-  if(place()?.kind!=='building'||typeof b.body!=='string'||b.body.length>80000||!Array.isArray(JSON.parse(b.body).nodes))return err(400,'Invalid plan')
+  if(place()?.kind!=='building'||typeof b.body!=='string'||b.body.length>80000)return err(400,'Invalid plan')
+  try{checkPlan(JSON.parse(b.body))}catch{return err(400,'Invalid plan')}
   if((sql('select stamp from floors where place=?',b.place)[0]?.stamp||'')!==b.stamp)return err(409,'Updated elsewhere. Reload the plan.')
-  let stamp=id();sql('insert or replace into floors values(?,?,?)',b.place,b.body,stamp);return ok(stamp)
+  const stamp=id();sql('insert or replace into floors values(?,?,?)',b.place,b.body,stamp);return ok(stamp)
+ }
  case '/api/beacon':{
   let t=Date.now(),v=shares.get(b.code)
   if(b.action==='read')return ok(v&&v.until>t?{point:v.point,at:v.at,until:v.until}:null)

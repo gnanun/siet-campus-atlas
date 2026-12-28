@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {journey,edges,length,dist,available,snap,routes} from '../../explore-campus/navigation/route.mjs'
+import {journey,edges,length,available,snap,routes} from '../../explore-campus/navigation/route.mjs'
 import data from '../../explore-campus/maps/outdoor/campus.json' with {type:'json'}
 const places=data.places.filter(p=>!p.restricted&&(p.point||p.gates))
 assert.equal(places.length,28)

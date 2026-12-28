@@ -123,6 +123,21 @@ with sync_playwright() as engine:
  assert p.is_visible('#viewport') and not errors,errors
  print('PASS WebGL model reveal, wireframe and lens rendering')
  tab('scene13')
+ do('frame13');do('frame13')
+ with p.expect_download(timeout=60000) as event:do('capture13')
+ export=event.value
+ assert export.suggested_filename in ('SIET-tour.webm','SIET-tour.mp4')
+ video=export.path().read_bytes()
+ assert len(video)>500 and (video.startswith(bytes.fromhex('1a45dfa3')) or video[4:8]==b'ftyp')
+ assert p.evaluate("""url=>new Promise(resolve=>{
+   const v=document.createElement('video')
+   v.onloadeddata=()=>resolve(v.videoWidth>0&&v.videoHeight>0)
+   v.onerror=()=>resolve(false)
+   setTimeout(()=>resolve(false),15000)
+   v.muted=true;v.preload='auto';v.src=url
+  })""",'data:video/'+export.suggested_filename.split('.')[-1]+';base64,'+base64.b64encode(video).decode()), 'Browser could not decode the exported video'
+ print('PASS 3D tour recorded, downloaded and decoded',len(video))
+ tab('scene13')
  for k in ['fog','wind','wild','puddles','progressive','split']:p.check('#'+k)
  p.select_option('#crowd13','8');do('style13')
  p.wait_for_selector('#overview13')

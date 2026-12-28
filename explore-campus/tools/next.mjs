@@ -1,5 +1,5 @@
 import {learning} from './learning.mjs'
-import {outdoor, gpsSummary} from '../navigation/outdoor.mjs'
+import {outdoor} from '../navigation/outdoor.mjs'
 import {dist,edges,approach,checkGates,journey,center} from '../navigation/route.mjs'
 import {closeNames} from './planner.mjs'
 import {campusGroups} from '../../frontend/dashboard/portal.mjs'
@@ -22,7 +22,7 @@ export function directoryMatch(places,text){
  }).filter(x=>x.score).sort((a,b)=>b.score-a.score)
 }
 export function nextTools(ctx){
- const {api,user,pages,actions,links,save,open,close,notice,btn,field,picker,note,sel,schematic,diagram,at,clean}=ctx
+ const {api,user,pages,actions,links,save,open,close,notice,btn,field,picker,note,sel,schematic,download,at,clean}=ctx
  const {s,places,data,esc,name,photoURL,map,state}=api
  const $=id=>document.getElementById(id),pref=()=>user().v13??={}
  const check=(k,l,v)=>'<label><input type="checkbox" id="'+k+'" '+(v?'checked':'')+'> '+l+'</label>'
@@ -152,26 +152,43 @@ export function nextTools(ctx){
  function play(capture){
   if(lens().length<2)throw Error('Save at least two views.')
   if(capture&&(!window.MediaRecorder||!$('world').captureStream))throw Error('Video export is unavailable in this browser.')
-  if(recorder?.state==='recording')throw Error('Finish recording first.')
+  if(recorder)throw Error('Finish recording first.')
   const t=expand(),frames=lens().slice()
   cancelAnimationFrame(pathFrame)
+  let track
   if(capture){
    const stream=$('world').captureStream(24),chunks=[]
-   recorder=new MediaRecorder(stream)
-   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
-   recorder.onstop=()=>{
-    const type=recorder.mimeType||'video/webm';stream.getTracks().forEach(x=>x.stop())
-    if(chunks.length)download('SIET-tour.'+(type.includes('mp4')?'mp4':'webm'),new Blob(chunks,{type}),type)
-   }
-   recorder.start()
+   track=stream.getVideoTracks()[0]
+   const release=()=>{stream.getTracks().forEach(track=>track.stop());recorder=null}
+   try{
+    const current=recorder=new MediaRecorder(stream)
+    current.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+    const failed=()=>{if(!document.querySelector('dialog[open]')&&!document.body.classList.contains('atHome')){open('scene13');notice('Video recording failed. Try again with the 3D view open.')}}
+    current.onerror=()=>{current.onstop=null;release();failed()}
+    current.onstop=()=>{
+     const type=current.mimeType||'video/webm'
+     release()
+     const video=new Blob(chunks,{type})
+     if(video.size>500)download('SIET-tour.'+(type.includes('mp4')?'mp4':'webm'),video,type)
+     else failed()
+    }
+    current.start()
+   }catch(error){release();throw error}
   }
-  const start=performance.now()
+  // Start on the first rendered frame. Software WebGL can take seconds to resume.
+  let start,draws=0
   function draw(time){
-   const u=Math.max(0,(time-start)/3000),i=Math.min(Math.floor(u),frames.length-2),d=Math.min(1,u-i),k=d*d*(3-2*d)
+   start??=time
+   const u=Math.min(capture?draws++/3:Infinity,Math.max(0,(time-start)/3000)),i=Math.min(Math.floor(u),frames.length-2),d=Math.min(1,u-i),k=d*d*(3-2*d)
    const mix=key=>frames[i][key].map((x,j)=>x+(frames[i+1][key][j]-x)*k)
    t.recall({target:mix('target'),eye:mix('eye')})
+   track?.requestFrame?.()
    if(d<1&&state().view3&&!document.body.classList.contains('atHome'))pathFrame=requestAnimationFrame(draw)
-   else if(recorder?.state==='recording')recorder.stop()
+   else if(recorder?.state==='recording'){
+    // recall() marks the scene dirty. Allow the renderer to draw the final pose.
+    const current=recorder
+    pathFrame=requestAnimationFrame(()=>setTimeout(()=>{if(current.state==='recording')current.stop()},150))
+   }
   }
   pathFrame=requestAnimationFrame(draw)
  }

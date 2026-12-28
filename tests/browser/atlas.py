@@ -90,6 +90,10 @@ with sync_playwright() as w:
  assert 'Earlier release' not in p.inner_text('#atlas16')
  p.check('#autoResume17');close()
  p.reload();expect(p.locator('#to')).to_have_value('8')
+ expect(p.locator('#resume17')).to_have_count(1)
+ shortcut(6);do('forget17')
+ expect(p.locator('#resume17, #atlas16 [data-a16=resume17]')).to_have_count(0)
+ close()
  print('PASS loops, shared itinerary, checklists, GPS simulation, start switch and refresh recovery')
  shortcut(4);p.click('#animate17');assert p.input_value('#explode17')=='15'
  p.check('[data-detail17=wire]');do('sun17')

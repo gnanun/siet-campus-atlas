@@ -1,25 +1,27 @@
 export function platform17({api,ctx,options,pages,actions,button:b,show,close,at,$,key,save,guest,toast,enter}){
  const {s,map,state}=api
  const root='https://gnanun.github.io/siet-campus-atlas/'
- const local=/^https?:/.test(location.protocol)&&api.pack
+ const local=/^https?:/.test(location.protocol)&&api.pack&&location.hostname!=='appassets.androidplatform.net'&&location.origin!=='http://127.0.0.1:8765'
  const base=local?new URL('./',location.href).href:root
  const recovery=key+'.resume17'
  function get(){try{return JSON.parse(sessionStorage.getItem(recovery))}catch{return null}}
- const forget=()=>{try{sessionStorage.removeItem(recovery)}catch{}}
+ const forget=()=>{$("resume17")?.remove();try{sessionStorage.removeItem(recovery)}catch{}}
  s.resume17=()=>{
   if(guest())return
   const r=get()
-  if(r&&at(r.dest)&&(r.from==='gps'||at(r.from))&&['walk','chair','bike','cycle','car'].includes(r.mode)&&Date.now()-r.ts<3600000)return r
+  if(r&&Number.isFinite(r.ts)&&r.ts<=Date.now()&&at(r.dest)&&(r.from==='gps'||at(r.from))&&['walk','chair','bike','cycle','car'].includes(r.mode)&&Date.now()-r.ts<3600000)return r
  }
  s.forget17=forget
  s.remember17=(from,dest,mode)=>{
   if(guest())return
   if(!at(dest?.id)||(from!=='gps'&&!at(from)))return forget()
+  const shortcut=$('resume17')
+  if(shortcut)shortcut.textContent='Resume · '+api.name(dest)
   try{sessionStorage.setItem(recovery,JSON.stringify({from,dest:dest.id,mode,ts:Date.now()}))}catch{}
  }
  actions.resume17=()=>{
   const r=s.resume17()
-  if(!r)return toast('No recent trip in this tab.')
+  if(!r){forget();return toast('No recent trip in this tab.')}
   close();s.reveal()
   if(r.from==='gps'){api.liveRoute(at(r.dest),r.mode);toast('Waiting for a fresh outdoor position')}
   else api.manual(at(r.from),at(r.dest),r.mode)

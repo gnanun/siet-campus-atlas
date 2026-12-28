@@ -11,6 +11,7 @@ python tests/browser/workbench.py
 python tests/browser/desktop-navigation.py
 python tests/browser/webgl-handoff.py
 python tests/browser/print-qr.py
+node tests/unit/animation.mjs
 node tests/unit/workspace.mjs
 node tests/unit/atlas.mjs
 python tests/browser/workspace.py index.html

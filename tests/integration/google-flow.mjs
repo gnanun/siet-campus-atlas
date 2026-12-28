@@ -39,4 +39,4 @@ try{
  await post('dashboard',{},403)
  }
  console.log('PASS isolated Google login API with local provider keys, linked college role, unlinked refusal, one-use challenge and admin separation')
-}finally{proc.kill();await new Promise(resolve=>proc.once('close',resolve));rmSync(STORE,{recursive:true})}
+}finally{proc.kill();await new Promise(resolve=>{proc.once('close',resolve)});rmSync(STORE,{recursive:true})}

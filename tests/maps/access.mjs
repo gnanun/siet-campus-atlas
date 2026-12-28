@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import d from '../../explore-campus/maps/outdoor/campus.json' with {type:'json'}
-import {routes,checkGates,accessNetwork,dist,apron,canWalk,clearLine,edges,journey,search,length} from '../../explore-campus/navigation/route.mjs'
+import {routes,checkGates,dist,apron,canWalk,clearLine,edges,search} from '../../explore-campus/navigation/route.mjs'
 assert(checkGates(d))
 const gates=d.places.filter(p=>p.kind==='gate')
 assert.equal(gates.length,2);assert.equal(d.openings.length,2)

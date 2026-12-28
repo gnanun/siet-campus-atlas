@@ -47,7 +47,8 @@ public class MainActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest req){
                 Uri u=req.getUrl();
-                if(req.isForMainFrame()&&req.hasGesture()&&("https".equals(u.getScheme())||"tel".equals(u.getScheme()))){
+                if(req.isForMainFrame()&&ORIGIN.equals(u.getScheme()+"://"+u.getAuthority())&&"/assets/index.html".equals(u.getEncodedPath()))return false;
+                if(req.isForMainFrame()&&req.hasGesture()&&("https".equals(u.getScheme())||"tel".equals(u.getScheme())||"mailto".equals(u.getScheme()))){
                     try{startActivity(new Intent("tel".equals(u.getScheme())?Intent.ACTION_DIAL:Intent.ACTION_VIEW,u));}
                     catch(android.content.ActivityNotFoundException ignored){}
                 }
@@ -58,9 +59,10 @@ public class MainActivity extends Activity {
             @Override public void onGeolocationPermissionsShowPrompt(String origin,GeolocationPermissions.Callback cb){
                 if(!trusted(origin)||location!=null){cb.invoke(origin,false,false);return;}
                 source=origin;location=cb;
-                if(allowed(Manifest.permission.ACCESS_FINE_LOCATION))sendLocation();
+                if(allowed(Manifest.permission.ACCESS_FINE_LOCATION)||allowed(Manifest.permission.ACCESS_COARSE_LOCATION))sendLocation();
                 else requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},1);
             }
+            @Override public void onGeolocationPermissionsHidePrompt(){location=null;source=null;}
             @Override public void onPermissionRequest(PermissionRequest p){
                 if(!trusted(p.getOrigin().toString())||video!=null||!java.util.Arrays.asList(p.getResources()).contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)){p.deny();return;}
                 video=p;
@@ -84,6 +86,10 @@ public class MainActivity extends Activity {
     @Override protected void onActivityResult(int n,int result,Intent i){
         super.onActivityResult(n,result,i);
         if(n==3&&picker!=null){picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,i));picker=null;}
+    }
+    @Override public void onBackPressed(){
+        if(web.canGoBack())web.goBack();
+        else super.onBackPressed();
     }
     @Override protected void onPause(){web.onPause();super.onPause();}
     @Override protected void onResume(){super.onResume();web.onResume();}

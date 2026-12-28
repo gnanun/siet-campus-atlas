@@ -2,7 +2,7 @@ import {localStamp,nextEntry} from './planner.mjs'
 import {length} from '../navigation/route.mjs'
 
 export function lifeDesk(ctx){
- const {api,$,pages,actions,settings,at,btn,field,sel,picker,note,notice,open,save,user,clean,links}=ctx
+ const {api,$,pages,actions,settings,at,btn,field,picker,note,notice,open,save,user,clean}=ctx
  const {places,name,esc,s,monitor}=api
  const stamp=d=>localStamp(d).slice(0,10)
  const today=()=>stamp(new Date())

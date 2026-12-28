@@ -67,13 +67,13 @@ export function walkPlan(data,from,to,strict,style='short',via=null){
  return one&&two?[[...one.slice(0,-1),...two]]:[]
 }
 export function journeys17(ctx){
- const {api,$,at,button:b,picker,sel,close,show,pages,actions,options,save,user,toast,shareText}=ctx
+ const {api,$,at,button:b,picker,sel,close,show,pages,options,save,user,shareText}=ctx
  const {data,s,places,name,esc,state,photoURL}=api
  const gates=places.filter(p=>p.kind==='gate')
  const label=p=>esc(name(p))
  const go=(a,z)=>{close();api.manual(a,z,'walk')}
  const point=p=>center(p)
- let list=[32,8],a=32,z=8,style='short',via=null,playing,goal=1000
+ let list=[32,8],a=32,z=8,style='short',via=null,goal=1000
  const path=(a,b)=>api.runTrip(a,b).paths[0]
  const distance=(a,b)=>{const p=path(a,b);return p?length(p):Infinity}
  function shareable(){return 'https://gnanun.github.io/siet-campus-atlas/#walk17='+list.join(',')}
@@ -130,7 +130,7 @@ export function journeys17(ctx){
    const d=(p,q)=>{const k=p.id+'-'+q.id;if(!costs.has(k))costs.set(k,distance(p,q));return costs.get(k)}
    for(let i=0;i<others.length;i++){
     note('Checking walking loops… '+(i+1)+' / '+others.length)
-    await new Promise(r=>setTimeout(r,0))
+    await new Promise(r=>{setTimeout(r,0)})
     if(!c.isConnected||!ctx.dlg.open)return
     const p=others[i]
     const candidates=others.filter(x=>x!==p).sort((x,y)=>Math.abs(dist(center(start),center(x))+dist(center(p),center(x))+d(start,p)-limit)-Math.abs(dist(center(start),center(y))+dist(center(p),center(y))+d(start,p)-limit)).slice(0,4)

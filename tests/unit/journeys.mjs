@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
 import {closeNames,orderStops,clashes,routeCommand,calendarText,readCalendar,nextEntry} from '../../explore-campus/tools/planner.mjs'
 import {components} from '../../explore-campus/maps/indoor/levels.mjs'
-import {tripMonitor} from '../../explore-campus/navigation/trip.mjs'
-import {journey,length,clearLine,available,dist} from '../../explore-campus/navigation/route.mjs'
+import {journey,length} from '../../explore-campus/navigation/route.mjs'
 import d from '../../explore-campus/maps/outdoor/campus.json' with {type:'json'}
 const places=d.places.filter(p=>!p.restricted&&!['road','boundary'].includes(p.kind))
 const at=id=>places.find(p=>p.id===id)

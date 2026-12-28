@@ -1,4 +1,4 @@
-import {journey,snap,edges,dist,checkGates,length,available} from '../../explore-campus/navigation/route.mjs'
+import {journey,snap,edges,checkGates,length} from '../../explore-campus/navigation/route.mjs'
 import d from '../../explore-campus/maps/outdoor/campus.json' with {type:'json'}
 import assert from 'node:assert/strict'
 const places=d.places.filter(x=>!x.restricted&&(x.point||x.gates))

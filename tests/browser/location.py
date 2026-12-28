@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as w:
  def status(s):
   actual=p.inner_text('#status')
   assert s in actual,(s,actual)
- p.tap('[data-id="8"]');assert p.is_visible('#plan') and not p.is_visible('#view')
+ p.tap('#findPlace');p.tap('[data-id="8"]');assert p.is_visible('#plan') and not p.is_visible('#view')
  p.evaluate('fail({code:1})');status('denied')
  p.select_option('#from','32');assert p.is_visible('#go')
  p.select_option('#from','gps');fix(760,200,78);status('Weak GPS')
