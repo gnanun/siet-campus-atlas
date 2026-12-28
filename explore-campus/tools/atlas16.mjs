@@ -22,6 +22,10 @@ export function atlas16(ctx){
   dispose()
   const item=pages[id]
   if(!item)return
+  if(api.pack?.scene&&['cinema','scene17'].includes(id)){
+   s.reveal()
+   api.loadScene(true)
+  }
   dlg.dataset.panel=id
   dlg.innerHTML='<div class="cap16">'+(id!=='desk'&&!document.body.classList.contains('atHome')?button('desk','‹','back16'):'')+'<h2 id="atlasTitle">'+esc(item[0])+'</h2>'+button('close','×','close16')+'</div><div id="view16"></div>'
   if(!dlg.open)dlg.showModal()
@@ -75,7 +79,7 @@ export function atlas16(ctx){
  pages.health=['System health',c=>{
   const started=performance.now()
   let frames=0,id
-  c.innerHTML='<div id="metrics16"></div><progress id="cache16" max="100" value="0"></progress><p id="cacheText16" role="status"></p>'+button('checkCache','Check offline files')+button('safe','Use 2D')+button('tool:test13','Run diagnostics')
+  c.innerHTML='<div id="metrics16"></div><progress id="cache16" max="100" value="0"></progress><p id="cacheText16" role="status"></p>'+button('checkCache','Check offline files')+(api.pack?.scene?button('cacheMedia','Save 3D and photos offline')+'<p role="status" id="mediaStatus"></p>':'')+button('safe','Use 2D')+button('tool:test13','Run diagnostics')
   const update=()=>{
    const t=(performance.now()-started)/1000
    c.querySelector('#metrics16').innerHTML='<div class="metrics16">'+[['Renderer',state().view3?'WebGL':'Canvas'],['Frame rate',Math.round(frames/Math.max(t,.1))+' fps'],['Connection',navigator.onLine?'Online':'Offline'],['Page load',Math.round(performance.getEntriesByType('navigation')[0]?.duration||0)+' ms'],['Destinations',places.length],['GPS',state().watch!=null?'Active':'Off']].map(([l,v])=>'<div>'+l+'<b>'+v+'</b></div>').join('')+'</div>'
@@ -90,6 +94,18 @@ export function atlas16(ctx){
   if($('cache16')){$('cache16').value=n;$('cacheText16').textContent=message}
  }
  actions.safe=()=>{close();s.reveal();api.view(false);toast('Using the 2D map')}
+ actions.cacheMedia=()=>{
+  if(!s.saveMedia||!navigator.serviceWorker?.controller){$('mediaStatus').textContent='Wait for the map cache to finish, then retry.';return}
+  $('mediaStatus').textContent='Saving media…'
+  s.saveMedia()
+ }
+ navigator.serviceWorker?.addEventListener('message',e=>{
+  if(!e.data?.atlasTotal)return
+  const {atlasSaved:n,atlasTotal:total,atlasDone:done}=e.data
+  const msg=n===total?'3D and photos ready offline':n+' of '+total+' media files saved'+(done?' · reconnect and retry':'')
+  if($('mediaStatus'))$('mediaStatus').textContent=msg
+  if(n===total)s.offlineStatus='Ready offline'
+ })
  actions.checkCache=async()=>{
   if(location.protocol==='file:')return cacheState(100,api.pack?.edition?'Portable edition · '+api.pack.edition:'Portable copy · all 23 campus photos and maps are embedded.')
   if(!('caches' in window))return cacheState(0,'Offline storage unavailable.')
@@ -99,10 +115,15 @@ export function atlas16(ctx){
    let n=0
    for(const url of urls)if(await caches.match(new URL(url,location.href)))n++
    cacheState(n*100/urls.length,n+' of '+urls.length+' core files cached'+(n===urls.length?' · available offline':' · keep the page open'))
+   if(api.pack?.scene&&$('mediaStatus')){
+    const media=[api.pack.scene,api.pack.video,...Object.values(api.pack.photos)]
+    const files=await Promise.all(media.map(path=>caches.match(new URL(path,location.href))))
+    if($('mediaStatus'))$('mediaStatus').textContent=files.filter(Boolean).length+' of '+media.length+' media files saved'
+   }
    if(!n)s.checkUpdate?.().catch(()=>{})
   }catch{cacheState(0,'Storage unavailable in this browser.')}
  }
- navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.atlasProgress){s.cacheAt16=performance.now();cacheState(e.data.atlasProgress,e.data.atlasProgress===100?'100% · Campus files saved':e.data.atlasProgress+'% · Saving campus files')}})
+ navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.atlasProgress){s.cacheAt16=performance.now();cacheState(e.data.atlasProgress,e.data.atlasProgress===100?'100% · Core map saved':e.data.atlasProgress+'% · Saving campus files')}})
  function extras(){
   const nav=document.createElement('div');nav.id='map16';nav.role='navigation';nav.setAttribute('aria-label','Campus shortcuts')
   nav.innerHTML=[['find','Search'],['route','Trip'],['gps','GPS'],['desk','Tools']].map(([k,v])=>button(k,v)).join('')

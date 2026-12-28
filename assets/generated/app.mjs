@@ -3080,7 +3080,15 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       watch();
       ready();
       navigator.serviceWorker.ready.then(() => {
-        if (!r.waiting) s.offlineStatus = "Ready offline";
+        if (!r.waiting) s.offlineStatus = pack2.scene ? "2D ready offline" : "Ready offline";
+        if (!pack2.scene) return;
+        s.saveMedia = () => {
+          if (r.active && !r.waiting) navigator.serviceWorker.controller?.postMessage("saveMedia");
+        };
+        setTimeout(() => {
+          const connection = navigator.connection;
+          if (!document.hidden && navigator.onLine && !s.lite17 && !connection?.saveData && !/2g/.test(connection?.effectiveType || "")) s.saveMedia();
+        }, 45e3);
       });
       s.checkUpdate = async () => {
         await r.update();
@@ -3602,7 +3610,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     for (const card of home.querySelectorAll("[data-school]")) {
       const group = card.querySelector("b").textContent;
       const p = places.find((p2) => p2.name === group && p2.photos?.length);
-      if (p) card.style.setProperty("--photo17", 'url("' + photoURL(p.photos[0]) + '")');
+      if (!p) continue;
+      const preview = () => card.style.setProperty("--photo17", 'url("' + photoURL(p.photos[0]) + '")');
+      if (!api.pack?.scene) preview();
+      else for (const type of ["pointerenter", "focus"]) card.addEventListener(type, preview, { once: true });
     }
     pages.custom17 = ["Personalise dashboard", (c) => {
       const o = options();
@@ -5580,6 +5591,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       dispose();
       const item = pages[id];
       if (!item) return;
+      if (api.pack?.scene && ["cinema", "scene17"].includes(id)) {
+        s.reveal();
+        api.loadScene(true);
+      }
       dlg.dataset.panel = id;
       dlg.innerHTML = '<div class="cap16">' + (id !== "desk" && !document.body.classList.contains("atHome") ? button("desk", "‹", "back16") : "") + '<h2 id="atlasTitle">' + esc(item[0]) + "</h2>" + button("close", "×", "close16") + '</div><div id="view16"></div>';
       if (!dlg.open) dlg.showModal();
@@ -5652,7 +5667,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     pages.health = ["System health", (c) => {
       const started = performance.now();
       let frames = 0, id;
-      c.innerHTML = '<div id="metrics16"></div><progress id="cache16" max="100" value="0"></progress><p id="cacheText16" role="status"></p>' + button("checkCache", "Check offline files") + button("safe", "Use 2D") + button("tool:test13", "Run diagnostics");
+      c.innerHTML = '<div id="metrics16"></div><progress id="cache16" max="100" value="0"></progress><p id="cacheText16" role="status"></p>' + button("checkCache", "Check offline files") + (api.pack?.scene ? button("cacheMedia", "Save 3D and photos offline") + '<p role="status" id="mediaStatus"></p>' : "") + button("safe", "Use 2D") + button("tool:test13", "Run diagnostics");
       const update = () => {
         const t = (performance.now() - started) / 1e3;
         c.querySelector("#metrics16").innerHTML = '<div class="metrics16">' + [["Renderer", state().view3 ? "WebGL" : "Canvas"], ["Frame rate", Math.round(frames / Math.max(t, 0.1)) + " fps"], ["Connection", navigator.onLine ? "Online" : "Offline"], ["Page load", Math.round(performance.getEntriesByType("navigation")[0]?.duration || 0) + " ms"], ["Destinations", places.length], ["GPS", state().watch != null ? "Active" : "Off"]].map(([l, v]) => "<div>" + l + "<b>" + v + "</b></div>").join("") + "</div>";
@@ -5683,6 +5698,21 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       api.view(false);
       toast("Using the 2D map");
     };
+    actions.cacheMedia = () => {
+      if (!s.saveMedia || !navigator.serviceWorker?.controller) {
+        $2("mediaStatus").textContent = "Wait for the map cache to finish, then retry.";
+        return;
+      }
+      $2("mediaStatus").textContent = "Saving media…";
+      s.saveMedia();
+    };
+    navigator.serviceWorker?.addEventListener("message", (e) => {
+      if (!e.data?.atlasTotal) return;
+      const { atlasSaved: n, atlasTotal: total, atlasDone: done } = e.data;
+      const msg = n === total ? "3D and photos ready offline" : n + " of " + total + " media files saved" + (done ? " · reconnect and retry" : "");
+      if ($2("mediaStatus")) $2("mediaStatus").textContent = msg;
+      if (n === total) s.offlineStatus = "Ready offline";
+    });
     actions.checkCache = async () => {
       if (location.protocol === "file:") return cacheState(100, api.pack?.edition ? "Portable edition · " + api.pack.edition : "Portable copy · all 23 campus photos and maps are embedded.");
       if (!("caches" in window)) return cacheState(0, "Offline storage unavailable.");
@@ -5692,6 +5722,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         let n = 0;
         for (const url of urls) if (await caches.match(new URL(url, location.href))) n++;
         cacheState(n * 100 / urls.length, n + " of " + urls.length + " core files cached" + (n === urls.length ? " · available offline" : " · keep the page open"));
+        if (api.pack?.scene && $2("mediaStatus")) {
+          const media = [api.pack.scene, api.pack.video, ...Object.values(api.pack.photos)];
+          const files = await Promise.all(media.map((path) => caches.match(new URL(path, location.href))));
+          if ($2("mediaStatus")) $2("mediaStatus").textContent = files.filter(Boolean).length + " of " + media.length + " media files saved";
+        }
         if (!n) s.checkUpdate?.().catch(() => {
         });
       } catch {
@@ -5701,7 +5736,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     navigator.serviceWorker?.addEventListener("message", (e) => {
       if (e.data?.atlasProgress) {
         s.cacheAt16 = performance.now();
-        cacheState(e.data.atlasProgress, e.data.atlasProgress === 100 ? "100% · Campus files saved" : e.data.atlasProgress + "% · Saving campus files");
+        cacheState(e.data.atlasProgress, e.data.atlasProgress === 100 ? "100% · Core map saved" : e.data.atlasProgress + "% · Saving campus files");
       }
     });
     function extras() {
@@ -9409,6 +9444,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     const actions = {};
     function open(tab = "home") {
+      if (api.pack?.scene && ["display", "explore", "scene13"].includes(tab)) api.loadScene(true);
       s.dismiss?.();
       hub.classList.toggle("library", tab === "home");
       cleanupNow();
@@ -10709,10 +10745,16 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     const photoURL = (n) => {
       n = { 11: 6, 24: 18 }[n] || n;
       let file = "-" + String(n).padStart(2, "0") + ".jpg";
-      return pack?.photos[file] || "/photos/" + file;
+      const src = pack?.photos[file];
+      return pack?.scene && src ? new URL(src, location.href).href : src || "/photos/" + file;
     };
     function switchWorld(on2) {
       s.reveal?.();
+      if (scenePending && !twin) sceneWanted = !!on2;
+      if (on2 && pack?.scene && !twin && !scenePending) {
+        loadScene(true);
+        return;
+      }
       let pose = view3 ? twin.pose() : overview.pose();
       closeTour();
       view3 = !!on2 && !!twin;
@@ -10729,17 +10771,34 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         twin.sync();
       } else overview.restore(pose);
     }
-    let scenePending = false;
-    function loadScene() {
-      if (twin || scenePending) return;
+    let scenePending = false, sceneWanted = true;
+    function loadScene(explicit = false) {
+      if (twin) return;
+      if (scenePending) {
+        if (explicit) sceneWanted = true;
+        return;
+      }
       if (s.lite17) {
         $2("#flatOnly").hidden = false;
         $2("#view").hidden = true;
         $2("#view").textContent = "2D";
         return;
       }
+      if (pack?.scene) {
+        const button = $2("#view");
+        button.textContent = "2D";
+        button.setAttribute("aria-label", button.title = button.dataset.label = "Switch to 3D");
+        if (!explicit && (matchMedia("(max-width: 760px)").matches || navigator.connection?.saveData)) return;
+        button.setAttribute("aria-busy", "true");
+      }
       scenePending = true;
+      sceneWanted = true;
       function mount() {
+        $2("#view").removeAttribute("aria-busy");
+        if (!sceneWanted || document.body.classList.contains("atHome")) {
+          scenePending = false;
+          return;
+        }
         try {
           window.loadAtlasScene?.();
           $2("#viewport").hidden = false;
@@ -10747,6 +10806,8 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           view3 = true;
           $2("#plan").hidden = true;
           document.body.classList.add("virtual");
+          $2("#view").textContent = "3D";
+          $2("#view").setAttribute("aria-label", $2("#view").title = $2("#view").dataset.label = "Switch to 2D");
           new ResizeObserver(() => {
             if (view3) twin?.resize();
           }).observe($2("#viewport"));
@@ -10767,15 +10828,18 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           overview.draw();
         }
       }
-      if (pack || window.startCampus) mount();
+      if (pack && !pack.scene || window.startCampus) mount();
       else {
         const tag = document.createElement("script");
-        tag.src = "/scene.js";
+        tag.src = pack?.scene || "/scene.js";
         tag.onload = mount;
         tag.onerror = () => {
+          tag.remove();
           scenePending = false;
-          $2("#view").hidden = true;
-          $2("#flatOnly").hidden = false;
+          $2("#view").removeAttribute("aria-busy");
+          $2("#view").title = "3D unavailable · tap to retry";
+          $2("#view").setAttribute("aria-label", $2("#view").title);
+          $2("#view").textContent = "2D";
           overview.draw();
         };
         document.head.append(tag);
@@ -12050,6 +12114,13 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
     });
     btn("view", () => {
+      if (!twin) {
+        if (scenePending) {
+          sceneWanted = !sceneWanted;
+          $2("#view").textContent = sceneWanted ? "…" : "2D";
+        } else loadScene(true);
+        return;
+      }
       switchWorld(!view3);
     });
     btn("plus", () => map.zoom(1.3));

@@ -38,7 +38,16 @@ export function installAtlas(pack,s,t){
   worker=r
   const watch=()=>r.installing?.addEventListener('statechange',ready)
   r.addEventListener('updatefound',watch);watch();ready()
-  navigator.serviceWorker.ready.then(()=>{if(!r.waiting)s.offlineStatus='Ready offline'})
+  navigator.serviceWorker.ready.then(()=>{
+   if(!r.waiting)s.offlineStatus=pack.scene?'2D ready offline':'Ready offline'
+   if(!pack.scene)return
+   s.saveMedia=()=>{if(r.active&&!r.waiting)navigator.serviceWorker.controller?.postMessage('saveMedia')}
+   // Leave the first visit free for routing. Offer immediate caching on demand.
+   setTimeout(()=>{
+    const connection=navigator.connection
+    if(!document.hidden&&navigator.onLine&&!s.lite17&&!connection?.saveData&&!/2g/.test(connection?.effectiveType||''))s.saveMedia()
+   },45000)
+  })
   s.checkUpdate=async()=>{await r.update();ready()}
   const refresh=()=>{if(!document.hidden&&navigator.onLine)r.update().catch(()=>{})}
   document.addEventListener('visibilitychange',refresh);setInterval(refresh,600000)

@@ -18,8 +18,19 @@ assert(!/Earlier release|Release timeline|Open previous release|\bV(?:[2-9]|\d{2
 assert.equal((await sharp('site-dist/campus-preview.jpg').metadata()).width,1200)
 assert.equal(JSON.parse(read('node_modules/maplibre-gl/package.json')).version,'5.24.2')
 assert.equal(hash('html/SIET-V'+release.version+'.html'),current)
-assert.equal(hash('site-dist/index.html'),current)
-assert(read('site-dist/offline.js').includes(current))
+const webPage=read('site-dist/index.html')
+const web=JSON.parse(webPage.split('window.ATLAS=')[1].split('\n;')[0])
+const sw=read('site-dist/offline.js')
+assert(sw.includes(hash('site-dist/index.html')))
+assert(!webPage.includes('data:video/')&&!webPage.includes('window.loadAtlasScene='))
+assert(Buffer.byteLength(webPage)<950000)
+for(const path of [web.scene,web.video,...Object.values(web.photos)]){
+ assert(path.startsWith('media/'))
+ const digest=hash('site-dist/'+path)
+ assert(path.includes(digest.slice(0,16))&&sw.includes(digest))
+}
+assert.equal(hash('site-dist/'+web.scene),hash('assets/generated/scene.js'))
+assert.equal(hash('site-dist/'+web.video),hash('frontend/dashboard/engineering.webm'))
 assert.equal(JSON.parse(read('site-dist/app.webmanifest')).name,release.product+' V'+release.version)
 assert.equal(hash('assets/icons/192.png'),hash('android/app/src/main/res/drawable-nodpi/shridevi.png'))
 for(const n of [192,512]){
@@ -48,7 +59,10 @@ for (const name of readdirSync('institutions',{recursive:true}).filter(n=>n.ends
 assert.equal(((read('frontend/dashboard/index.html')+read('frontend/dashboard/footer.html')).match(/{{version}}/g)||[]).length,2)
 const payload=JSON.parse(html.split('window.ATLAS=')[1].split(';\n')[0])
 assert.deepEqual(payload.data,JSON.parse(read(release.outdoor)))
+assert.deepEqual(web.data,payload.data)
+assert.equal(Object.keys(web.photos).length,23)
 for(const [name,data] of Object.entries(payload.photos)){
+ assert.equal(readFileSync('site-dist/'+web.photos[name]).toString('base64'),data.split(',')[1])
  const original=staticFile('/photos/'+name)
  assert.equal((await optimisePhoto(original)).toString('base64'),data.split(',')[1])
 }

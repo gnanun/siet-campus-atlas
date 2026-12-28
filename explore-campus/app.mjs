@@ -54,10 +54,13 @@ let twin,view3=false
 const photoURL=n=>{
  n=({11:6,24:18})[n]||n
  let file='-'+String(n).padStart(2,'0')+'.jpg'
- return pack?.photos[file]||'/photos/'+file
+ const src=pack?.photos[file]
+ return pack?.scene&&src?new URL(src,location.href).href:src||'/photos/'+file
 }
 function switchWorld(on){
  s.reveal?.()
+ if(scenePending&&!twin)sceneWanted=!!on
+ if(on&&pack?.scene&&!twin&&!scenePending){loadScene(true);return}
  let pose=view3?twin.pose():overview.pose()
  closeTour()
  view3=!!on&&!!twin
@@ -69,26 +72,48 @@ function switchWorld(on){
  $('#view').setAttribute('aria-label',switchLabel)
  if(view3){twin.resize();twin.restore(pose);twin.sync()}else overview.restore(pose)
 }
-let scenePending=false
-function loadScene(){
- if(twin||scenePending)return
+let scenePending=false,sceneWanted=true
+function loadScene(explicit=false){
+ if(twin)return
+ if(scenePending){if(explicit)sceneWanted=true;return}
  if(s.lite17){$('#flatOnly').hidden=false;$('#view').hidden=true;$('#view').textContent='2D';return}
- scenePending=true
+ if(pack?.scene){
+  const button=$('#view')
+  button.textContent='2D'
+  button.setAttribute('aria-label',button.title=button.dataset.label='Switch to 3D')
+  if(!explicit&&(matchMedia('(max-width: 760px)').matches||navigator.connection?.saveData))return
+  button.setAttribute('aria-busy','true')
+ }
+ scenePending=true;sceneWanted=true
  function mount(){
+ $('#view').removeAttribute('aria-busy')
+ if(!sceneWanted||document.body.classList.contains('atHome')){scenePending=false;return}
  try{
  window.loadAtlasScene?.()
  $('#viewport').hidden=false
  twin=window.startCampus(data,s,choose,photoURL,{center,edges,inside,dist,accessNetwork,snap,clearLine,canWalk})
  view3=true;$('#plan').hidden=true;document.body.classList.add('virtual')
+ $('#view').textContent='3D'
+ $('#view').setAttribute('aria-label',$('#view').title=$('#view').dataset.label='Switch to 2D')
  new ResizeObserver(()=>{if(view3)twin?.resize()}).observe($('#viewport'))
  if(s.path)fitRoute();else if(s.dest)twin.fit(s.dest.pts)
  $('#world').addEventListener('webglcontextlost',e=>{e.preventDefault();switchWorld(false);$('#view').hidden=true;$('#flatOnly').hidden=false;twin=null})
 }catch(e){console.warn('2D fallback',e);$('#viewport').hidden=true;$('#view').hidden=true;$('#flatOnly').hidden=false;overview.draw()}
  }
- if(pack||window.startCampus)mount()
+ if((pack&&!pack.scene)||window.startCampus)mount()
  else{
   const tag=document.createElement('script')
-  tag.src='/scene.js';tag.onload=mount;tag.onerror=()=>{scenePending=false;$('#view').hidden=true;$('#flatOnly').hidden=false;overview.draw()};document.head.append(tag)
+  tag.src=pack?.scene||'/scene.js'
+  tag.onload=mount
+  tag.onerror=()=>{
+   tag.remove();scenePending=false
+   $('#view').removeAttribute('aria-busy')
+   $('#view').title='3D unavailable · tap to retry'
+   $('#view').setAttribute('aria-label',$('#view').title)
+   $('#view').textContent='2D'
+   overview.draw()
+  }
+  document.head.append(tag)
  }
 }
 const current=()=>view3?twin:overview
@@ -796,7 +821,14 @@ btn('clear',()=>{q.value='';category='';refreshPlaces();q.focus()})
 btn('endRoute',clearRoute)
 btn('reportMenu',()=>{expandTrip(true);const issue=$('#issue');if(issue){$('.deckTabs [data-section=actions]')?.click();issue.open=true;issue.scrollIntoView({block:'start'})}})
 
-btn('view',()=>{switchWorld(!view3)})
+btn('view',()=>{
+ if(!twin){
+  if(scenePending){sceneWanted=!sceneWanted;$('#view').textContent=sceneWanted?'…':'2D'}
+  else loadScene(true)
+  return
+ }
+ switchWorld(!view3)
+})
 btn('plus',()=>map.zoom(1.3));btn('minus',()=>map.zoom(.77));btn('rotate',()=>map.rotate(Math.PI/6));btn('compass',()=>{heading=false;map.rotate(null)})
 btn('recenter',()=>{if(s.position){closeTour();map.fit([s.position])}})
 btn('reset',map.home);btn('gps',()=>{

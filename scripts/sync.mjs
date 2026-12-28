@@ -1,4 +1,4 @@
-// Keep the public standalone and live homepage identical.
+// The repository entry point and portable download stay byte-identical. Pages derives its light shell from this same build.
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {readFileSync, readdirSync, writeFileSync, mkdtempSync, rmSync, existsSync} from 'node:fs'

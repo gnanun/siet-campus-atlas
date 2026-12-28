@@ -9,6 +9,7 @@ node tests/integration/publication.mjs
 node tests/integration/archive.mjs
 python tests/integration/ops.py
 python tests/integration/resilience.py
+python tests/browser/performance.py
 python tests/browser/workbench.py
 python tests/browser/desktop-navigation.py
 python tests/browser/webgl-handoff.py
