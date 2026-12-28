@@ -8,10 +8,25 @@ export function inside([x,y],pts){
  return c
 }
 export const center=p=>p.pts.reduce(([x,y],[a,b])=>[x+a/p.pts.length,y+b/p.pts.length],[0,0])
-const norm=s=>s.toLowerCase().replace(/[\s.\-_]/g,'')
+// Compare the actual display names in all languages before partial or descriptive matches.
+const norm=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu,'')
 export function search(list,q){
- return list.filter(p=>!p.restricted&&!["road","boundary"].includes(p.kind)&&q.trim().split(/\s+/).every(w=>norm([p.name,p.kn,p.hindi||"",p.alias,p.id===8?"central library ಗ್ರಂಥಾಲಯ पुस्तकालय":"",p.kind,p.description,...(p.gates||[]).map(g=>g.label)].join(' ')).includes(norm(w))))
- .sort((a,b)=>Number(norm(b.name).startsWith(norm(q)))-Number(norm(a.name).startsWith(norm(q)))||a.name.localeCompare(b.name))
+ const query=norm(q)
+ if(q.trim()&&!query)return []
+ const tokens=q.trim().split(/\s+/).map(norm).filter(Boolean)
+ const words=tokens.length>1&&tokens.every(w=>/^[a-z]$/.test(w))?[query]:tokens
+ const matches=[]
+ for(const p of list){
+  if(p.restricted||['road','boundary'].includes(p.kind))continue
+  const names=[p.name,p.kn,p.hindi].map(norm).filter(Boolean)
+  const exact=names.includes(query)
+  const fields=[...names,p.alias,p.id===8?'central library ಗ್ರಂಥಾಲಯ पुस्तकालय':'',p.kind,p.description,...(p.gates||[]).map(g=>g.label)].map(norm)
+  if(!exact&&!words.every(w=>fields.some(f=>f.includes(w))))continue
+  matches.push({p,rank:exact?0:names.some(n=>n.startsWith(query))?1:2})
+ }
+ // A short exact course code such as MBA must not also match the middle of Durgamba.
+ const code=/^[a-z]{2,3}$/.test(query)&&matches.some(m=>m.rank===0)
+ return matches.filter(m=>!code||m.rank===0).sort((a,b)=>a.rank-b.rank||a.p.name.localeCompare(b.p.name)).map(m=>m.p)
 }
 export function project(p,a,b){
  const t=Math.min(1,Math.max(0,((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/(dist(a,b)**2||1)))

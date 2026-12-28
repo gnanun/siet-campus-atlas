@@ -1,7 +1,16 @@
 import * as r from '../../explore-campus/navigation/route.mjs'
 import d from '../../explore-campus/maps/outdoor/campus.json' with {type:'json'}
+import {hindiPlaces} from '../../frontend/i18n/locale.mjs'
 import assert from 'node:assert/strict'
 let ps=d.places.filter(p=>!p.restricted&&!['boundary','road'].includes(p.kind)),count=0,alts=0,zero=0
+const directory=ps.map(p=>({...p,hindi:hindiPlaces[p.id]}))
+for(const p of directory)for(const term of [p.name,p.kn,p.hindi]){
+ assert.equal(r.search(directory,term)[0]?.id,p.id,term)
+}
+for(const [query,ids] of [['N B H',[12]],['MBA',[9]],['---',[]],['S.I.E.T. gate',[32]],['medical gate',[33]],['ಬಾಸ್ಕೆಟ್ಬಾಲ್',[6]]]){
+ assert.deepEqual(r.search(d.places,query).map(p=>p.id),ids,query)
+}
+console.log('PASS 84 exact multilingual top matches and six abbreviation, punctuation and entrance checks')
 for(let p of ps){
  assert(r.search(ps,p.name).includes(p));assert(r.search(ps,p.kn).includes(p))
  assert(r.dist(r.local(...r.gps(r.center(p))),r.center(p))<.001)

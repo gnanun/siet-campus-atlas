@@ -92,7 +92,8 @@ export function discover({api,at,user,links,button:b,actions,pages,show,close,pr
   let mode=grouped?'groups':'az'
   function refresh(){
    const input=$('search16'),q=input.value.trim().toLowerCase(),result=$('results16')
-   const list=search(places,q).sort(byName)
+   const list=search(places,q)
+   if(!q)list.sort(byName)
    const row=p=>{
     const n=p.photos?.[0]
     return '<div class="result16"><button data-a16="go:'+p.id+'">'+(n?'<img loading="lazy" alt="" src="'+photoURL(n)+'">':'<span>'+esc(name(p)[0])+'</span>')+'<span>'+mark(name(p),q)+'</span></button><button data-fav="'+p.id+'" aria-label="Favourite '+esc(name(p))+'" aria-pressed="'+user().favs.includes(p.id)+'">'+(user().favs.includes(p.id)?'★':'☆')+'</button></div>'
@@ -104,7 +105,7 @@ export function discover({api,at,user,links,button:b,actions,pages,show,close,pr
    if(mode==='az'){
     if(!q)html+=section('Recent',mini(user().history.map(at)))
     if(!q)html+='<div class="letters16">'+[...new Set(list.map(p=>name(p)[0].toUpperCase()))].map(l=>'<button data-letter16="'+list.findIndex(p=>name(p)[0].toUpperCase()===l)+'">'+esc(l)+'</button>').join('')+'</div>'
-    html+=section('A–Z · '+list.length,list.map(row).join(''))
+    html+=section((q?api.t('Places'):'A–Z')+' · '+list.length,list.map(row).join(''))
     if(q)html+=section('Tools',toolList)+section('Official websites',web)
    }else if(mode==='groups')html=groups.map(g=>section(g.title,g.items.filter(p=>list.includes(p)||g.title.toLowerCase().includes(q)).map(row).join(''))).join('')
    else if(mode==='tools')html=toolList

@@ -10,6 +10,16 @@ with sync_playwright() as pw:
  p.set_default_timeout(20000)
  p.on('pageerror',lambda e:errors.append(str(e)))
  p.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok,bad){window.loc=ok;window.reject=bad;return 1},clearWatch(){}}})""")
+ # Record the last plan frame so we can check the actual drawn label against the floating toolbar.
+ p.add_init_script("""{
+  const proto=CanvasRenderingContext2D.prototype
+  const clear=proto.clearRect,write=proto.fillText
+  proto.clearRect=function(...a){if(this.canvas.id==='plan')window.labels=[];return clear.apply(this,a)}
+  proto.fillText=function(name,x,y,...a){
+   if(this.canvas.id==='plan')window.labels?.push([name,x,y,this.measureText(name).width])
+   return write.call(this,name,x,y,...a)
+  }
+ }""")
  p.goto(url)
  p.wait_for_function("document.getElementById('heroPhoto').naturalWidth===1120")
  p.evaluate("document.getElementById('skipWelcome')?.click()");p.click('#exploreCampus')
@@ -27,6 +37,58 @@ with sync_playwright() as pw:
  assert p.locator('#siteFooter a[href^="https:"]').count()==8
  assert p.locator('meta[property="og:image"]').get_attribute("content").endswith('campus-preview.jpg')
  assert p.locator('meta[name=description]').count()==1
+ p.click('#exploreCampus')
+ p.set_viewport_size(dict(width=320,height=568))
+ p.click('#findPlace')
+ p.fill('#query','ಊಟದ ಮನೆ');p.keyboard.press('Enter')
+ assert p.input_value('#to')=='17'
+ p.evaluate('reject({code:1})')
+ # The selected entrance dot must remain outside the controls on short phones.
+ def visible_entrance():
+  return p.evaluate("""()=>{
+   const c=plan.getBoundingClientRect(),r=mapButtons.getBoundingClientRect()
+   const pixels=plan.getContext('2d').getImageData(0,0,plan.width,plan.height).data
+   for(let i=0;i<pixels.length;i+=4){
+    if(pixels[i]!==250||pixels[i+1]!==119||pixels[i+2]!==49)continue
+    const x=c.left+i/4%plan.width,y=c.top+Math.floor(i/4/plan.width)
+    if(x<r.left||x>r.right||y>r.bottom)return true
+   }
+   return false
+  }""")
+ p.select_option('#to','11')
+ def left_controls(value):
+  p.click('#map16 [data-a16=desk]')
+  p.click('#atlas16 [data-a16=view]')
+  p.locator('[data-switch=left]').set_checked(value)
+  p.click('#atlas16 .close16')
+ for left in (False,True):
+  if left:left_controls(True)
+  p.select_option('#to','17')
+  p.wait_for_function("document.querySelector('#to').value==='17'")
+  assert visible_entrance(),('hidden marker',left)
+  p.select_option('#to','11')
+  p.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))")
+  assert p.evaluate("""()=>{
+   const r=mapButtons.getBoundingClientRect(),c=plan.getBoundingClientRect()
+   return labels.some(([n,x,y,w])=>n==='Boys Mess' && (c.left+x+w+9<=r.left || c.left+x-9>=r.right || c.top+y-16>=r.bottom))
+  }"""),('label covered',left)
+ left_controls(False)
+ p.click('#findPlace')
+ p.fill('#query','मेस');p.keyboard.press('Enter')
+ assert p.input_value('#to')=='17'
+ p.click('#findPlace')
+ p.fill('#query','---');p.keyboard.press('Enter')
+ assert p.is_visible('#directory') and not p.locator('#hits .item').count()
+ p.fill('#query','gate');p.keyboard.press('ArrowDown');p.keyboard.press('ArrowDown')
+ assert p.evaluate('document.activeElement.dataset.id')=='33'
+ p.keyboard.press('ArrowUp');p.keyboard.press('Enter')
+ assert p.input_value('#to')=='32'
+ p.click('#findPlace');p.select_option('#category','gate')
+ assert p.evaluate("document.activeElement.id")=='category'
+ p.click('#clear');p.keyboard.press('Escape')
+ print('PASS localized Enter, invalid input, keyboard navigation, category focus and both mobile toolbar positions')
+ p.set_viewport_size(dict(width=390,height=844))
+ p.click('#homeButton')
  p.click('#findEngineering');assert p.input_value('#to')=='8'
  p.evaluate('reject({code:1})')
  assert p.is_visible('#pickStart')

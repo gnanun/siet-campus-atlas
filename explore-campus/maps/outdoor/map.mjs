@@ -4,12 +4,29 @@ export function createMap(canvas,d,s,select){
  let w,h,z,ox,oy,angle=0,tilt=1,cx=410,cy=250,scale=1,labels=[],hits=[],anim=0
  const small=()=>innerWidth<760
  // Use the long dimension of the phone for the east–west campus.
- let firstFrame=true
+ const rail=document.getElementById('mapButtons')
+ let firstFrame=true,framed=null
+ // Fit the destination or route beside the controls, even after the GPS badge changes the grid.
+ // Single-point recentering still uses the physical centre of the canvas.
+ function freeSpace(){
+  const r=rail?.getBoundingClientRect(),box=canvas.getBoundingClientRect()
+  if(!r?.width||r.bottom<=box.top||r.top>=box.bottom)return {left:0,right:w}
+  const before=r.left-box.left-5,after=r.right-box.left+5
+  if(Math.max(before,w-after)<96)return {left:0,right:w}
+  return before>=w-after?{left:0,right:Math.min(w,before)}:{left:Math.max(0,after),right:w}
+ }
+ function camera(box,space){
+  const {left,right}=space
+  const base=Math.max(.2,Math.min((w-64)/840,(h-60)/500))
+  const k=Math.max(.1,Math.min(15,(right-left-(small()?28:80))/(box.width+31)/base,(h*.78)/(box.height+31)/base))
+  return [box.x+(w-right-left)/(2*k*base),box.y,k]
+ }
+
  function project([x,y],height=0){
  x-=cx;y-=cy
  return [ox+(x*Math.cos(angle)-y*Math.sin(angle))*z,oy+((x*Math.sin(angle)+y*Math.cos(angle))*tilt-height*Math.sqrt(1-tilt*tilt))*z]
  }
- function move(x,y){
+ function move(x,y){framed=null;
  y/=tilt
  cx-=(x*Math.cos(angle)+y*Math.sin(angle))/z
  cy-=(-x*Math.sin(angle)+y*Math.cos(angle))/z
@@ -27,6 +44,15 @@ export function createMap(canvas,d,s,select){
  if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=w*ratio;canvas.height=h*ratio}
  c.setTransform(ratio,0,0,ratio,0,0)
  ox=w/2;oy=h/2
+ if(framed){
+  const space=freeSpace(),layout=[w,h,space.left,space.right].join()
+  if(layout!==framed.layout){
+   framed.layout=layout
+   anim++
+   const [x,y,k]=camera(framed,space)
+   cx=x;cy=y;scale=k
+  }
+ }
  if(firstFrame){
   firstFrame=false
   if(small()&&h>w*1.15){
@@ -108,14 +134,22 @@ export function createMap(canvas,d,s,select){
  if(s.path?.length){let [x,y]=project(s.path[0]);labels.push([x-8,y,16,null])}
  if(s.position){let [px,py]=project(s.position);labels.push([px-15,py,30,null])}
  if(!s.hidden.has('labels')){
+ // The toolbar can change sides or grow to several columns after GPS or the trip sheet opens.
+ const bounds=canvas.getBoundingClientRect(),controls=rail?.getBoundingClientRect()
+ const half=small()?15:12
  c.font='600 '+(s.large?16:small()?13:12)+'px system-ui';c.textBaseline='middle'
  for(let p of [...visible].filter(p=>!p.restricted&&!['boundary','road'].includes(p.kind)).sort((a,b)=>priority(b)-priority(a))){
  let [x,y]=project(center(p)),name=s.name(p),width=c.measureText(name).width+18,left=x-width/2
- if(small()&&x>=0&&x<w&&y>=0&&y<h&&(p===s.dest||p.kind==='gate')){
-  const right=w-(y<360?65:10)
-  if(width<right-7){left=Math.max(6,Math.min(left,right-width));x=left+width/2}
+ let lo=5,hi=w-8
+ if(controls?.width&&y+half>=controls.top-bounds.top&&y-half<=controls.bottom-bounds.top){
+  const before=controls.left-bounds.left-5,after=controls.right-bounds.left+5
+  if(before>=w-after)hi=Math.min(hi,before)
+  else lo=Math.max(lo,after)
  }
- if(p.kind==='gate'&&s.hidden.has('entrances')||small()&&left+width>w-62&&y<360||left<4||y<16||x+width/2>w-8||y>h-12||labels.some(([a,b,l])=>Math.abs(b-y)<(small()?34:27)&&a<left+width+4&&a+l+4>left))continue
+ if(x>=0&&x<w&&(p===s.dest||p.kind==='gate')&&width<=hi-lo){
+  left=Math.max(lo,Math.min(left,hi-width))
+ }
+ if(p.kind==='gate'&&s.hidden.has('entrances')||left<lo||y<half+1||left+width>hi||y>h-half||labels.some(([a,b,l])=>Math.abs(b-y)<(small()?34:27)&&a<left+width+4&&a+l+4>left))continue
  labels.push([left,y,width,p]);c.fillStyle=s.dest===p?'#0264dc':s.matches.has(p)?'#915100':'#09202de8'
  c.beginPath();c.roundRect(left,y-(small()?15:11),width,small()?30:23,8);c.fill();c.fillStyle='white';c.fillText(name,left+9,y+1)
  }
@@ -142,10 +176,14 @@ export function createMap(canvas,d,s,select){
  } frame()
  }
  function fit(pts,routeView=false){
- draw();angle=0;let xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),a=Math.min(...xs),b=Math.max(...xs),u=Math.min(...ys),v=Math.max(...ys)
- const margin=small()&&routeView?64:0
- const k=Math.max(.3,Math.min(15,(w-margin-(small()?48:130))/(b-a+31)*scale/z,(h*.78)/(v-u+31)*scale/z))
- fly((a+b)/2+margin*scale/(2*k*z),(u+v)/2,k)
+ framed=null
+ draw();angle=0
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),a=Math.min(...xs),b=Math.max(...xs),u=Math.min(...ys),v=Math.max(...ys)
+ const box={x:(a+b)/2,y:(u+v)/2,width:b-a,height:v-u}
+ const auto=pts.length>1&&(routeView||!!s.dest)
+ const space=auto?freeSpace():{left:0,right:w}
+ if(auto)framed={...box,layout:[w,h,space.left,space.right].join()}
+ fly(...camera(box,space))
  }
  let pointers=new Map(),moved=false
  canvas.onpointerdown=e=>{anim++;if(e.isTrusted)canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);moved=pointers.size>1}
@@ -171,12 +209,14 @@ export function createMap(canvas,d,s,select){
  let p=labels.find(([a,b,l])=>x>=a&&x<=a+l&&Math.abs(y-b)<(small()?18:13))?.[3]||[...hits].reverse().find(([pts])=>inside([x,y],pts))?.[1]
  if(p)select(p)
  }
- canvas.onwheel=e=>{e.preventDefault();anim++;let old=scale;scale=Math.max(.4,Math.min(48,scale*Math.exp(-e.deltaY*.001)));move((e.clientX-canvas.getBoundingClientRect().left-ox)*(old/scale-1),(e.clientY-canvas.getBoundingClientRect().top-oy)*(old/scale-1));draw()}
+ canvas.onwheel=e=>{framed=null;e.preventDefault();anim++;let old=scale;scale=Math.max(.4,Math.min(48,scale*Math.exp(-e.deltaY*.001)));move((e.clientX-canvas.getBoundingClientRect().left-ox)*(old/scale-1),(e.clientY-canvas.getBoundingClientRect().top-oy)*(old/scale-1));draw()}
  canvas.onkeydown=e=>{let v={ArrowLeft:[45,0],ArrowRight:[-45,0],ArrowDown:[0,-45],ArrowUp:[0,45]}[e.key];if(v){e.preventDefault();move(...v);draw()}}
- new ResizeObserver(draw).observe(canvas)
+ const resize=new ResizeObserver(draw)
+ resize.observe(canvas)
+ if(rail)resize.observe(rail)
  addEventListener('resize',draw)
  function pose(){return {x:cx,y:cy,angle,ppm:z}}
- function restore(v){anim++;draw();cx=v.x;cy=v.y;angle=v.angle;scale*=v.ppm/z;draw()}
+ function restore(v){framed=null;anim++;draw();cx=v.x;cy=v.y;angle=v.angle;scale*=v.ppm/z;draw()}
  draw()
- return {pose,restore,draw,fit,home(){angle=0;fly(427,250,1)},zoom(k){anim++;scale=Math.max(.4,Math.min(48,scale*k));draw()},rotate(a){angle=a===null?0:angle+a;draw()},heading(h){angle=-h*Math.PI/180;draw()}}
+ return {pose,restore,draw,fit,home(){framed=null;angle=0;fly(427,250,1)},zoom(k){framed=null;anim++;scale=Math.max(.4,Math.min(48,scale*k));draw()},rotate(a){framed=null;angle=a===null?0:angle+a;draw()},heading(h){framed=null;angle=-h*Math.PI/180;draw()}}
 }
