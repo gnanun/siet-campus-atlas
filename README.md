@@ -26,9 +26,9 @@ Open the HTTPS site for phone GPS and offline installation. For a portable copy,
 
 See the [visitor guide and field limitations](docs/guide.md).
 
-## Build from Git
+## Build from a checkout or source ZIP
 
-Use Node.js 24 and Git from the repository root. Stage any new source files before building so the checksum list includes them.
+Run these commands from the project root using Node.js 24. Extract the full ZIP first if you downloaded the source archive. Keep `SHA256SUMS.txt` with the extracted files so the builder can verify them without Git. In a Git checkout, stage new files before building so the checksum list includes them.
 
 ```sh
 npm ci

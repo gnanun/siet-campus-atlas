@@ -1,3 +1,0 @@
-PASS unavailable, stale fix rejection, zero watch ID, manual to live recovery
-PASS revoked permission, explicit retry, back/forward cache resume
-PASS manual road ends, identical start/end, validation and retry

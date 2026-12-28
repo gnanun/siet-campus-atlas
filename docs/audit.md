@@ -1,37 +1,104 @@
-# SIET Campus Atlas V1 code audit
+# SIET Campus Atlas V1 QA report
 
-28 December 2026
+28 December 2026 · [Tested application](https://github.com/gnanun/siet-campus-atlas/commit/b4f80022cd08f39ca67c510770b4b1ea87cd4995) · [Validation log](https://github.com/gnanun/siet-campus-atlas/actions/runs/52241117798) · [Deployment checks](https://github.com/gnanun/siet-campus-atlas/actions/workflows/standalone.yml)
 
-This review covers the first-party web app, map geometry and routing, GPS guidance, admin and server operations, offline use, build output and the Android wrapper. The results below distinguish software tests from campus measurements. The [release workflow](https://github.com/gnanun/siet-campus-atlas/actions/workflows/standalone.yml) records the checks for each published commit.
+## Result
 
-## Findings and regression checks
+**58 automated checks passed, 0 failed. Three new defects were reproduced and corrected.** Five field and service checks remain open. This is software validation for V1. It does not certify real-world directions or accessibility.
 
-| ID | Feature | Expected result | Observation and correction | Evidence |
+Each row counts one test program or a cross-browser scenario. The total includes 30 browser programs, 25 unit, integration and map programs, and three additional browser-engine runs. The 3,780 route combinations are assertions within this set. Reruns, component assertions and skipped field work do not increase the pass count.
+
+## Fixes and cleanup
+
+| Observation before correction | Cause and change | Retest |
+| --- | --- | --- |
+| Verification failed from the extracted GitHub ZIP | The build always ran Git. Extracted copies now use the validated list of paths in the included checksum file. A checkout still uses Git. | TC-49 |
+| Clearing weather could bring rain back | An earlier network response overwrote a later action. The map ignores outdated weather responses and incomplete measurements. | TC-21 |
+| A missing satellite tile could hide roads | The app hid local road surfaces before the imagery was complete and restored them only if all tiles failed. The full plan now stays visible while loading and on incomplete imagery. Cancelled tile requests cannot change a later layer. | TC-21 |
+
+Removed 47 unreferenced historical text logs. No visitor assets, building records, floor-guide folders, survey data, licenses, launchers or public downloads were removed. Of the 70 JavaScript files checked in the application source trees, 68 were reachable through the build and server entry points. The other two are service workers used separately by Pages and the optional server.
+
+The map uses a local Canvas plan and a Three.js scene. The optional server loads MapLibre GL JS 5.24.2 for OpenStreetMap context. The standalone download links to OpenStreetMap. Satellite imagery is an optional Esri layer. Automated tests use controlled tile responses and check the external link targets.
+
+The Engineering Entrance and Medical Entrance are on the same boundary edge. The three other road ends are internal starting points. They do not cut additional entrances in the campus wall. Model clearance from the asphalt is 3.125 m for Quarters West, 4.111 m for Quarters North and 3.500 m for the Mess. See [clearances](clearances.csv) and [gate coordinates](openings.csv).
+
+## Test register
+
+| Test ID | Feature | Expected result | Actual result | Status |
 | --- | --- | --- | --- | --- |
-| A01 | Route network | Connect every distinct ordered pair | 756 pairs in each of five modes connected. A route on the graph does not establish physical accessibility. | Pass, maps/audit.mjs |
-| A02 | Campus geometry | Keep roads and approaches clear of buildings | 71 road and path segments, 30 approaches and both named gates passed the geometry checks. | Pass, maps/geo.py |
-| A03 | Exit previews | Follow an exterior path from a mapped door | 621 walking pairs across 23 exits, with 1,201 paths checked. | Pass, maps/exit-paths.mjs |
-| A04 | GPS sequencing | Ignore older fixes delivered after a fresh position | The watch and one-shot callbacks could arrive out of order. The current watch now rejects older samples before they can clear the route. | Pass, browser/recovery.py |
-| A05 | GPS arrivals | Reach each mapped door | All 30 simulated arrivals succeeded, including alternate doors. Live phone checks remain open. | Pass, browser/location.py |
-| A06 | Vehicle guidance | Show estimated access and the final walk | The full warning was inside collapsed details. Manual previews now surface it with the final walking distance. Guidance recalculates after a location interruption. | Pass, browser/desktop-navigation.py and browser/webgl-handoff.py |
-| A07 | Tour export | Save a playable silent 3D video | The recorder lacked the shared download function. Slow WebGL also produced a 110-byte header without frames. Recording now waits for rendering and releases its tracks. A Chromium export decoded to two non-blank frames in a software-rendering smoke test. | Pass, local Chromium and FFmpeg. Browser regression in browser/field.py |
-| A08 | Floor publishing | Reject malformed data and invalid connections | JSON parsing and validation now run before the database write. The editor and server share one plan validator. Bad input returns HTTP 400. A stale revision returns 409. | Pass, integration/ops.py |
-| A09 | Trip recovery | Remove a forgotten trip from the menu | The old shortcut could remain after clearing the session record. The shortcut now follows the saved destination and is removed on forget. Invalid and future timestamps are rejected. | Pass, browser/atlas.py |
-| A10 | Offline use | Open Lite without a network connection | An offline query URL missed the server's cached root document. Navigation now uses the cached shell. All 23 cached photos and the Lite reload passed. Cache cleanup is restricted to this app's public cache prefix. | Pass, browser/cache.py |
-| A11 | Reports and closures | Save reports and react to published road changes | The hosted and standalone clients submitted reports to an isolated SQLite server. The admin resolved them. Publishing a closure stopped active guidance and showed the new revision. | Pass, browser/submission.py and browser/workbench.py |
-| A12 | Optional sign-in | Keep college login available if the identity SDK fails | The admin page now handles a missing SDK and initialization exceptions. The browser test substitutes an empty SDK. | Simulated provider, browser/desktop-navigation.py |
-| A13 | Android | Respect Back, approximate location and email links | The wrapper now uses WebView history, accepts an existing approximate grant, clears dismissed prompts and handles email links. Edition links from packaged assets and the GPS launcher use the public download location. | Source review only for Android |
-| A14 | Test maintenance | Exercise the current interface | Older checks addressed hidden controls and a previous turn layout. They now open the visible menus and verify route changes even when Chromium briefly reports an unavailable location between simulated fixes. | Repaired browser tests and expanded release workflow |
+| TC-01 | [Dashboard](../tests/browser/highlights.py) | Load the welcome screen and control the gallery | Group footer, auto-advance, pause, arrows and muted video worked. Touch controls checked at eight sizes. | Pass |
+| TC-02 | [Visitor dashboard](../tests/browser/atlas.py) | Restore layout and saved settings | Screenshots matched at four widths. Kannada and Hindi labels, trip recovery and forgetting the trip passed. | Pass |
+| TC-03 | [Workspace](../tests/browser/workspace.py) | Open the directory and replay a walk | Welcome, favourites, clusters, checkpoints, GIF export and manual road starts passed. | Pass |
+| TC-04 | [Small screens](../tests/browser/responsive.py) | Keep controls and the trip sheet usable | Route tabs fit seven viewports. Back, permission fallback, library search, Kannada and JavaScript-off messaging passed. | Pass |
+| TC-05 | [WebGL](../tests/browser/field.py) | Draw the campus and export a tour | 3D model controls, photo comparison, split view and video download and decode passed. | Pass |
+| TC-06 | [Student tools](../tests/browser/student.py) | Exercise saved routes, study and plans | The scripted route, study and planning tasks finished without reported failures. | Pass |
+| TC-07 | [Visitor tools](../tests/browser/visitor.py) | Keep mobile tools usable | 18 panels fit without horizontal overflow. QR, saved places, guest separation and simulated camera and speech ran. | Pass |
+| TC-08 | [Local launchers](../tests/browser/local-gps.py) | Serve only the campus file and recover GPS | Both launchers served the expected bytes. Browser denial, retry, routing and stop worked. | Pass |
+| TC-09 | [Hosted paths](../tests/browser/journeys.py) | Use a deployment below a URL prefix | Search, navigation, floor editor, planner, profiles, offline and visual scenarios completed. | Pass |
+| TC-10 | [Manual to live](../tests/browser/gps-switch.py) | Restore GPS after each switch | Ten returns to live GPS succeeded at each of two widths. | Pass |
+| TC-11 | [Position ordering](../tests/browser/recovery.py) | Preserve a fresh position when an old sample arrives | A delayed off-campus reading was ignored. Permission revocation, retry and page restoration passed. | Pass |
+| TC-12 | [Vehicle handoff](../tests/browser/field-replay.py) | Avoid restarting the drive during the last walk | Ambiguous walk, manual parking, interrupted GPS, manual arrival and cancellation were exercised. | Pass |
+| TC-13 | [2D exit preview](../tests/browser/indoor2d.py) | Start outdoor directions at a mapped door | Alternate doors, same-building behaviour, language changes and 19 building origins passed. | Pass |
+| TC-14 | [3D exit preview](../tests/browser/indoor3d.py) | Keep GPS active through the outdoor handoff | Engineering to Canteen, weak signal and fresh-fix handoff worked in software WebGL. | Pass |
+| TC-15 | [GPS access](../tests/browser/permissions.py) | Explain denial and permit manual fallback | Simulated denial, retry, approximate marker and stopping the watch passed. | Pass |
+| TC-16 | [Search and controls](../tests/browser/controls.py) | Exclude roads and restricted records | Six categories, invalid searches, default GPS, recentering, photo decoding and seven main layouts passed. | Pass |
+| TC-17 | [Stale location](../tests/browser/stationary.py) | Prevent guidance from a stale fix | Last-known status appeared after 25 seconds. Expiry and recovery passed with a simulated clock. | Pass |
+| TC-18 | [Destination selection](../tests/browser/directory.py) | Select every place from either main gate | 54 non-self trips matched their destination headers and offered directions. | Pass |
+| TC-19 | [Offline reload](../tests/browser/cache.py) | Keep map, gallery and Lite query available | Reopened offline, found 28 destinations and retrieved 23 cached images. | Pass |
+| TC-20 | [MapLibre and OpenStreetMap](../tests/browser/context.py) | Load the optional map and recover from failure | Fixture tiles, attribution, marker and boundary loaded. Local guidance survived offline and forced WebGL loss. | Pass |
+| TC-21 | [Weather and satellite recovery](../tests/browser/layers.py) | Keep cleared effects off and retain roads on tile failures | Delayed weather was ignored. Total and partial imagery failures, retry, removal and starting guidance passed. | Pass |
+| TC-22 | [Printed directory](../tests/browser/print-qr.py) | Include all destination IDs | 28 IDs matched the map and printed on seven A4 pages. | Pass |
+| TC-23 | [Simulated GPS](../tests/browser/location.py) | Handle all door arrivals and reroute | All 30 mapped door arrivals, denial, timeout, weak signal, reroute, vehicle handoff and stop passed. | Pass |
+| TC-24 | [Issue reporting](../tests/browser/submission.py) | Persist both types of submissions | Hosted and standalone reports reached an isolated SQLite instance and could be resolved. | Pass |
+| TC-25 | [Live changes](../tests/browser/workbench.py) | Respect revocation and closures | A live share was revoked. A published closure suspended guidance and exposed its reason. | Pass |
+| TC-26 | [Hosted navigation](../tests/browser/desktop-navigation.py) | Return from manual travel to live guidance | Three vehicle modes, rerouting, arrivals, reporting and fallback from missing login SDK passed. | Pass |
+| TC-27 | [Repeated use](../tests/browser/soak.py) | Avoid accumulating DOM nodes and handlers | 30 cycles after warmup. DOM nodes held at 1,638 and listeners at 185. Retained heap changed from 5.90 to 6.27 MB. | Pass |
+| TC-28 | [Render workload](../tests/browser/workload.py) | Produce measurable aerial and ground frames | Measured 350 draw calls and 271,481 triangles aerially, 182 and 324,074 at ground level. No frame rate claim. | Pass |
+| TC-29 | [3D to 2D](../tests/browser/webgl-handoff.py) | Preserve guidance after switching view | Three vehicle previews, simulated position updates, a recalculated route and arrival passed. | Pass |
+| TC-30 | [End-to-end](../tests/browser/browser.py) | Keep hosted and standalone flows available | Mobile and desktop preview, GPS, reporting, admin, offline PWA, ground view and local report completed. | Pass |
+| TC-31 | [Walking routes](../tests/unit/core.mjs) | Connect each pair with correct endpoints | 756 pairs, 710 alternatives, 56 bilingual searches and 28 coordinate round trips passed. | Pass |
+| TC-32 | [Campus entrances](../tests/maps/access.mjs) | Allow exactly two named same-side openings | Engineering Entrance and Medical Entrance share one edge. Three internal road ends remained closed at the wall. 300 approach checks passed. | Pass |
+| TC-33 | [Vehicle routing](../tests/maps/motor.mjs) | Drive to parking and walk when needed | 390 estimated journeys and the parking-closure checks passed. | Pass |
+| TC-34 | [Identity verification](../tests/integration/identity.mjs) | Accept the valid test identity and reject mismatches | Local token and six negative-claim checks passed. | Pass |
+| TC-35 | [Login roles](../tests/integration/google-flow.mjs) | Keep unlinked accounts out of staff tools | Local provider fixtures covered linked identities, denial, one-use challenges and admin separation. | Pass |
+| TC-36 | [HTTP API](../tests/integration/api.mjs) | Return expected responses and enforce roles | 59 response checks passed, including revisions, reporting and logout. | Pass |
+| TC-37 | [Floor routing](../tests/maps/indoor-graph.mjs) | Handle steps and disconnected floors | Synthetic competing paths, stair exclusion, reverse direction, disconnection and zero distance passed. | Pass |
+| TC-38 | [Routing policy](../tests/maps/audit.mjs) | Do not invent surveyed access or silently walk | All five modes were checked. Reordered records, closed parking and closed driving segments passed. | Pass |
+| TC-39 | [Outdoor clearance](../tests/maps/exit-paths.mjs) | Keep selected exits connected to exterior paths | 23 exits and 621 walking pairs yielded 1,201 checked paths including alternatives. | Pass |
+| TC-40 | [Trip combinations](../tests/unit/journeys.mjs) | Route all valid distinct pairs in every mode | 3,780 journeys passed across walk, provisional wheelchair, bicycle, bike and car. | Pass |
+| TC-41 | [Scene motion](../tests/unit/animation.mjs) | Respect hidden layers and motion settings | 200 frames covered vehicles, pedestrians, fountain and reduced motion. | Pass |
+| TC-42 | [Navigation calculations](../tests/unit/student.mjs) | Keep prediction, calibration and GPX consistent | Calibration, drift, expiry, wrong direction and GPX fixtures passed. | Pass |
+| TC-43 | [Field utilities](../tests/unit/field.mjs) | Compute access and route intersections | Directory, attendance, GPS, ink and intersection checks passed. | Pass |
+| TC-44 | [Design validation](../tests/unit/workspace.mjs) | Catch problematic floor layouts | Templates, disconnected stairs, overlaps, marker positions and junctions passed. | Pass |
+| TC-45 | [Map calculations](../tests/unit/atlas.mjs) | Transform floors and omit GPS coordinates from reports | Door suggestion, floor transforms, shadow and coordinate-free reporting passed. | Pass |
+| TC-46 | [Database upgrade](../tests/integration/upgrade.py) | Keep prior data and allow repeated upgrades | Previous revision, counts, reports, default discovery and explicit store path checks passed. | Pass |
+| TC-47 | [Operations](../tests/integration/ops.py) | Reject bad plans without overwriting saved data | Invalid data and stale revisions were rejected. Roles, live-share revoke and database recovery passed. | Pass |
+| TC-48 | [Release assets](../tests/integration/publication.mjs) | Publish one V1 with correct records and images | Dashboard, 19 building records, 10 groups, logo, bundled photos, boundaries and public filenames matched. | Pass |
+| TC-49 | [Source ZIP](../tests/integration/archive.mjs) | Verify and regenerate without Git metadata | Rebuilt a missing standalone file from an extracted tree. The HTML and checksum manifest matched exactly. | Pass |
+| TC-50 | [Portable HTML](../tests/unit/standalone.mjs) | Bundle executable code and local images | One complete HTML document parsed with 23 photos, GPS and reporting code. | Pass |
+| TC-51 | [Campus geometry](../tests/maps/geo.py) | Check model geometry against the supplied KML | 54 rings and one line matched within 7.2 mm of conversion rounding. 20 footprints, 71 segments and 30 approaches passed clearance checks. | Pass |
+| TC-52 | [Driving and access network](../tests/maps/connectivity.mjs) | Keep every driving leg on a permitted road | No unreachable pairs. Each of three vehicle modes checked 1,446 driving legs including alternatives. | Pass |
+| TC-53 | [Survey restriction](../tests/maps/strict-proof.mjs) | Reject unsupported strict routes | Synthetic surveyed connections worked. Estimated junctions and closed approaches stayed blocked. | Pass |
+| TC-54 | [Survey editing](../tests/maps/survey.mjs) | Invalidate verification when a point moves | Drag, manual entry, undo, staging and invalid evidence checks passed. | Pass |
+| TC-55 | [Ground preview](../tests/maps/walk.mjs) | Render each test destination | 78 ground renders ran at 26 destinations. | Pass |
+| TC-56 | Chromium 143 | Complete the four-edition 2D smoke test | All four editions passed with no captured page exceptions. | Pass |
+| TC-57 | Firefox 153 | Complete the four-edition 2D smoke test | All four editions passed with no captured page exceptions. | Pass |
+| TC-58 | WebKit 26.5 | Complete the four-edition 2D smoke test | All four editions passed in the Linux WPE runner with no captured page exceptions. | Pass |
 
-## Reproduction
+## Open verification
 
-Use Node 24 and the dependencies in the lockfile. Run `npm ci`, `npm run compile` and `node scripts/sync.mjs --check`. Run `sh tests/check.sh` for core checks or `sh tests/full.sh` for extended coverage. The local extended checks require Chromium, Python with Playwright and Pillow, and GDAL's Python bindings for the geometry audit. Set `CHROME` to the browser executable. Test filenames in the table are relative to `tests/`.
+| ID | Feature | Expected result | Actual result | Status |
+| --- | --- | --- | --- | --- |
+| F-01 | On-campus GPS | Follow the outdoor path and recognize arrival | Controlled coordinates exercised the logic. Accuracy near real buildings, parking and battery use need a campus walk. | Device required |
+| F-02 | Survey and accessibility | Confirm safe entrances, widths and slopes | All 30 approaches remain estimated. Strict mode stays disabled and wheelchair access is unverified. The model assumes four levels and 12.8 m for each building. | Site survey required |
+| F-03 | Native Android and iOS | Verify hardware permissions, file handling and navigation | Android wrapper inspected. No signed APK build or iPhone Safari session was run. Linux WebKit does not verify iOS behaviour. | Device required |
+| F-04 | Live integrations | Verify current tiles, weather and real sign-in | Mock services and local account fixtures exercised success and failure. Real provider availability, credentials and imagery freshness were not tested. | External services unverified |
+| F-05 | Indoor plans and QR cards | Verify actual rooms and printed scans | Synthetic floor plans and print output were checked. No surveyed floor plans or physical camera scans were supplied. | Field verification required |
 
-## Limits
+## Reproduction and scope
 
-- The 30 entrances remain estimates. Strict routing cannot claim surveyed access. Wheelchair results still require checks for gradients, steps, kerbs and lift access.
-- Indoor routing tests use fixtures. No new floor plans, emergency exits or survey results were inferred.
-- Browser geolocation was simulated. Verify permissions, actual locations, battery behaviour and parking handoff on campus. Test Android system Back and device permissions in a signed build. Check Safari on an iPhone.
-- Authentication and reporting used local test services. The static Pages deployment does not host the optional SQLite backend. External identity accounts were not used.
-- This is a functional and source-quality review. Third-party library internals, real traffic capacity and every possible hardware combination are outside the tested scope.
+Install Node.js 24 and run `npm ci` and `npm run build` from the project root. The extended suite uses `sh tests/full.sh` with Chromium, Python, Playwright, Pillow and GDAL available to the geometry script. Set `CHROME` to the Chromium executable. The linked GitHub run covers the release workflow. Local checks supplement it with geometry, additional WebGL, repetition and browser-engine tests.
 
+For TC-56 through TC-58, serve `site-dist` on loopback after running `node scripts/pages.mjs`. Test each portable edition with `?lite=1` to isolate Canvas behaviour. Use widths of 390 px for Full and Gallery and 1280 px for Lite and Model. Check default live position, search for “engg”, select Engineering, simulate location denial, choose Engineering Entrance, start and stop a preview, then switch the destination to Medical Entrance. Each test checked the first instruction and uncaught page exceptions.
+
+The checks cover selected workflows and source paths. They do not demonstrate exhaustive event-handler coverage, zero memory leaks, every browser combination or a penetration test. The optional server was tested separately from the static Pages site.

@@ -34,8 +34,15 @@ try {
   assert(bytes.includes('<title>SIET') && bytes.includes('Campus Atlas V' + version))
   for (const path of outputs) sync(path, bytes)
 
-  // Only hash tracked paths, plus the new HTML on the first build of a version.
-  const tracked = execFileSync('git', ['ls-files', '-z'], {encoding:'utf8'}).split('\0').filter(Boolean)
+  // A GitHub source ZIP has no Git metadata. Reuse its exact manifest
+  // so local dependencies, credentials and data never enter a rebuilt archive.
+  const tracked = existsSync('.git')
+    ? execFileSync('git', ['ls-files', '-z'], {encoding:'utf8'}).split('\0').filter(Boolean)
+    : readFileSync('SHA256SUMS.txt','utf8').trimEnd().split(/\r?\n/).map(line=>{
+        const path=/^[a-f0-9]{64}  (.+)$/.exec(line)?.[1]
+        assert(path && !/[:\\]/.test(path) && path.split('/').every(part=>part && part!=='.' && part!=='..'), 'Invalid archive manifest path')
+        return path
+      })
   const paths = new Set([...tracked, ...outputs])
   paths.delete('SHA256SUMS.txt')
   const sums = [...paths].sort().map(path => {

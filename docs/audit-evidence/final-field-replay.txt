@@ -1,7 +1,0 @@
-PASS car missed parking, two footpath fixes, walking progress, automatic arrival
-PASS bike missed parking, two footpath fixes, walking progress, automatic arrival
-PASS cycle missed parking, two footpath fixes, walking progress, automatic arrival
-PASS ambiguous walking prompts instead of vehicle reroute, parked override, weak arrival, cancel and confirm
-PASS parking while GPS is unavailable and walking recovery
-PASS strict disabled with explanation, wheelchair label and warning, reload language, contrast, size and layers
-PASS standalone export content, no coordinates, no server default, no external requests or uncaught errors
