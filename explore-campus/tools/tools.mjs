@@ -354,7 +354,7 @@ export function campusTools(api){
  '<h3>Add to schedule</h3>'+sel('kind',['Class','Exam','Event'].map(x=>[x,x]),'Class')+field('subject','Title')+field('when','Local date and time','','datetime-local')+picker('venue',target().id,'Venue')+field('duration','Duration in minutes',60,'number')+'<label><input id="repeat" type="checkbox"> Repeat weekly</label>'+btn('addEvent','Save to timetable','primary')
  }
  actions.profile=()=>{user.profile=$('#nickname').value.trim();save();open('student')}
- actions.guest=()=>{if(share)throw Error('Stop location sharing first');connection=null;guest=!guest;user=guest?fresh():read();suite.clear();next.clear();group=[];$('#legBar')?.remove();api.guest();apply();s.refresh16?.();open('student')}
+ actions.guest=()=>{if(share||pendingShare)throw Error('Stop location sharing first');connection=null;guest=!guest;user=guest?fresh():read();suite.clear();next.clear();group=[];$('#legBar')?.remove();api.guest();apply();s.refresh16?.();open('student')}
  actions.addEvent=()=>{
  let date=$('#when').value,title=$('#subject').value.trim(),d=new Date(date)
  if(!title||!Number.isFinite(+d))throw Error('Enter a title and valid time')
@@ -400,25 +400,46 @@ export function campusTools(api){
  c.innerHTML=btn('once','Share current GPS once')+btn('gpsOn','Enable GPS')+note('A shared location can be forwarded. Live updates require a recent campus GPS fix, this tab open and the same campus server.')+(hosted?(share?btn('sendURL','Share live link')+btn('revoke','Stop sharing')+note('Expires '+new Date(share.until).toLocaleTimeString()):btn('beacon','Start 15-minute sharing')):off())+(s.peer?btn('hidePeer','Remove shared pin'):'')
  }
  actions.once=()=>{if(!freshPoint())throw Error('No fresh GPS fix');return shareText('SIET · ±'+Math.ceil(s.accuracy)+' m https://maps.google.com/?q='+gps(freshPoint()).join(','))}
- let peerTimer
- actions.hidePeer=()=>{clearInterval(peerTimer);s.peer=null;map.draw();history.replaceState(null,'',location.pathname);open('location')}
- function clearShare(){clearInterval(shareTimer);share=null;$('#liveBadge')?.remove()}
+ let peerTimer,peerGeneration=0,pendingShare
+ function clearPeer(){peerGeneration++;clearInterval(peerTimer);if(s.peer){s.peer=null;map.draw()}}
+ actions.hidePeer=()=>{clearPeer();history.replaceState(null,'',location.pathname);open('location')}
+ function clearShare(){pendingShare=null;clearInterval(shareTimer);share=null;$('#liveBadge')?.remove()}
  actions.revoke=async()=>{let old=share;clearShare();open('location');if(old)await call('beacon',{...old,action:'stop'})}
  actions.beacon=async()=>{
+ if(share||pendingShare)return
  if(!freshPoint())throw Error('Enable GPS and wait for a fresh campus fix.')
  if(!isSecureContext)throw Error('Open the campus server over HTTPS.');if(!confirm(api.t('Share your approximate campus location with anyone who has the link for up to 15 minutes?')))return
- if(share)return
- share=await call('beacon',{action:'start'})
+ const token={}
+ pendingShare=token
+ cleanup=()=>{if(pendingShare===token)pendingShare=null}
+ let session
+ try{
+  session=await call('beacon',{action:'start'})
+  if(pendingShare!==token||!freshPoint()){
+   await call('beacon',{...session,action:'stop'})
+   if(pendingShare===token)notice('Sharing cancelled. Check GPS.')
+   return
+  }
+ }finally{if(pendingShare===token)pendingShare=null}
+ share=session
+ let sending=false
  const update=async()=>{
- if(!share||share.until<=Date.now())return clearShare()
- if(freshPoint())await call('beacon',{...share,point:freshPoint(),action:'push'})
+ if(share!==session)return
+ if(session.until<=Date.now())return clearShare()
+ const point=freshPoint()
+ if(!point||sending)return
+ sending=true
+ try{await call('beacon',{...session,point,action:'push'})}finally{sending=false}
  }
  const badge=document.createElement('button');badge.id='liveBadge';badge.textContent='Sharing GPS · Manage';badge.onclick=()=>open('location');$('aside').prepend(badge)
  shareTimer=setInterval(()=>update().catch(()=>notice('Offline · sharing paused')),8000)
  open('location');await update()
  }
- actions.sendURL=()=>shareText(location.origin+'/#live='+share.code)
- addEventListener('pagehide',()=>{if(share){fetch('/api/beacon',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({...share,action:'stop'})}).catch(()=>{});clearShare()}cleanupNow()})
+ actions.sendURL=()=>{
+ if(!share||share.until<=Date.now()){clearShare();open('location');return}
+ return shareText(location.origin+'/#live='+share.code)
+ }
+ addEventListener('pagehide',()=>{if(share){fetch('/api/beacon',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({...share,action:'stop'})}).catch(()=>{})}clearShare();cleanupNow()})
  function decode(raw){
  const room=String(raw).match(/^SIETROOM:(\d+):(\d+):(.+)$/)
  if(room&&at(room[1])?.kind==='building'){connection={id:+room[1],start:+room[2],anchor:decodeURIComponent(room[3])};open('floors');connection=null;return}
@@ -433,15 +454,32 @@ export function campusTools(api){
  async function camera(scan){
  if(scan&&!window.BarcodeDetector)throw Error('Camera decoding unavailable. Use your phone scanner and paste the code.')
  if(!navigator.mediaDevices)throw Error('Camera access requires a supported secure browser.')
- const video=hub.querySelector('video'),stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})
- let timer,dead=false
- const stop=()=>{dead=true;stream.getTracks().forEach(t=>t.stop());clearTimeout(timer)}
- if(!video?.isConnected||!hub.open)return stop()
- cleanupNow();cleanup=stop;video.srcObject=stream;await video.play()
+ const video=hub.querySelector('video')
+ if(!video?.isConnected||!hub.open)return false
+ cleanupNow()
+ let timer,stream,dead=false
+ const stop=()=>{
+  dead=true;clearTimeout(timer)
+  stream?.getTracks().forEach(t=>t.stop())
+  if(stream&&video.srcObject===stream)video.srcObject=null
+ }
+ cleanup=stop
+ try{
+ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})
+ if(dead||!video.isConnected||!hub.open){stop();return false}
+ video.srcObject=stream;await video.play()
+ if(dead||!video.isConnected||!hub.open){stop();return false}
  if(scan){
  const reader=new BarcodeDetector({formats:['qr_code']})
- const next=async()=>{if(dead)return;try{const [r]=await reader.detect(video);if(r&&!dead)return decode(r.rawValue)}catch(e){notice(e.message)}if(!dead)timer=setTimeout(next,300)}
+ const next=async()=>{if(dead)return;try{const [r]=await reader.detect(video);if(r&&!dead)return decode(r.rawValue)}catch(e){if(!dead)notice(e.message)}if(!dead)timer=setTimeout(next,300)}
  next()
+ }
+ return true
+ }catch(error){
+  const cancelled=dead
+  stop()
+  if(!cancelled)throw error
+  return false
  }
  }
  actions.camera=()=>camera(true)
@@ -450,8 +488,9 @@ export function campusTools(api){
  }
  actions.arStart=async()=>{
  if(!freshPoint())throw Error('Wait for a recent GPS fix before opening the camera.')
+ const video=hub.querySelector('video')
  if(window.DeviceOrientationEvent?.requestPermission)await DeviceOrientationEvent.requestPermission()
- await camera(false)
+ if(!video?.isConnected||!hub.open||!await camera(false))return
  let heading,timer
  const on=e=>{if(Number.isFinite(e.webkitCompassHeading))heading=e.webkitCompassHeading;else if(e.absolute&&Number.isFinite(e.alpha))heading=360-e.alpha}
  for(let k of ['deviceorientationabsolute','deviceorientation'])addEventListener(k,on)
@@ -476,14 +515,19 @@ export function campusTools(api){
  return dist(center(p),pt)<46?' · '+name(p):''
  }
  async function hash(){
+ clearPeer()
  if(extras.routeHash(location.hash.slice(1)))return
  let q=new URLSearchParams(location.hash.slice(1))
  if(q.has('place')&&at(q.get('place')))choose(at(q.get('place')))
  if(q.has('live')&&hosted){
- clearInterval(peerTimer)
- let first=true
+ const generation=peerGeneration
+ let first=true,busy=false
  async function update(){
- let r=await call('beacon',{action:'read',code:q.get('live')})
+ if(busy||generation!==peerGeneration)return
+ busy=true
+ let r
+ try{r=await call('beacon',{action:'read',code:q.get('live')})}finally{busy=false}
+ if(generation!==peerGeneration)return
  if(!r||!r.point||Date.now()-r.at>30000){
  s.peer=null;map.draw();if(!r)clearInterval(peerTimer)
  if(first){open('location');notice('Shared location expired or waiting for a fresh position.')}
@@ -491,7 +535,7 @@ export function campusTools(api){
  }
  s.peer=r.point;if(first){api.view(false);map.fit([r.point]);first=false}map.draw()
  }
- peerTimer=setInterval(()=>update().catch(()=>{s.peer=null;map.draw()}),8000);await update()
+ peerTimer=setInterval(()=>update().catch(()=>{if(generation===peerGeneration){s.peer=null;map.draw()}}),8000);await update()
  }
  }
  function launch(){

@@ -9924,7 +9924,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       open("student");
     };
     actions.guest = () => {
-      if (share) throw Error("Stop location sharing first");
+      if (share || pendingShare) throw Error("Stop location sharing first");
       connection = null;
       guest = !guest;
       user = guest ? fresh() : read();
@@ -10029,15 +10029,22 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       if (!freshPoint()) throw Error("No fresh GPS fix");
       return shareText("SIET · ±" + Math.ceil(s.accuracy) + " m https://maps.google.com/?q=" + gps(freshPoint()).join(","));
     };
-    let peerTimer;
-    actions.hidePeer = () => {
+    let peerTimer, peerGeneration = 0, pendingShare;
+    function clearPeer() {
+      peerGeneration++;
       clearInterval(peerTimer);
-      s.peer = null;
-      map.draw();
+      if (s.peer) {
+        s.peer = null;
+        map.draw();
+      }
+    }
+    actions.hidePeer = () => {
+      clearPeer();
       history.replaceState(null, "", location.pathname);
       open("location");
     };
     function clearShare() {
+      pendingShare = null;
       clearInterval(shareTimer);
       share = null;
       $2("#liveBadge")?.remove();
@@ -10049,14 +10056,39 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       if (old) await call("beacon", { ...old, action: "stop" });
     };
     actions.beacon = async () => {
+      if (share || pendingShare) return;
       if (!freshPoint()) throw Error("Enable GPS and wait for a fresh campus fix.");
       if (!isSecureContext) throw Error("Open the campus server over HTTPS.");
       if (!confirm(api.t("Share your approximate campus location with anyone who has the link for up to 15 minutes?"))) return;
-      if (share) return;
-      share = await call("beacon", { action: "start" });
+      const token = {};
+      pendingShare = token;
+      cleanup = () => {
+        if (pendingShare === token) pendingShare = null;
+      };
+      let session;
+      try {
+        session = await call("beacon", { action: "start" });
+        if (pendingShare !== token || !freshPoint()) {
+          await call("beacon", { ...session, action: "stop" });
+          if (pendingShare === token) notice("Sharing cancelled. Check GPS.");
+          return;
+        }
+      } finally {
+        if (pendingShare === token) pendingShare = null;
+      }
+      share = session;
+      let sending = false;
       const update = async () => {
-        if (!share || share.until <= Date.now()) return clearShare();
-        if (freshPoint()) await call("beacon", { ...share, point: freshPoint(), action: "push" });
+        if (share !== session) return;
+        if (session.until <= Date.now()) return clearShare();
+        const point2 = freshPoint();
+        if (!point2 || sending) return;
+        sending = true;
+        try {
+          await call("beacon", { ...session, point: point2, action: "push" });
+        } finally {
+          sending = false;
+        }
       };
       const badge = document.createElement("button");
       badge.id = "liveBadge";
@@ -10067,13 +10099,20 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       open("location");
       await update();
     };
-    actions.sendURL = () => shareText(location.origin + "/#live=" + share.code);
+    actions.sendURL = () => {
+      if (!share || share.until <= Date.now()) {
+        clearShare();
+        open("location");
+        return;
+      }
+      return shareText(location.origin + "/#live=" + share.code);
+    };
     addEventListener("pagehide", () => {
       if (share) {
         fetch("/api/beacon", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...share, action: "stop" }) }).catch(() => {
         });
-        clearShare();
       }
+      clearShare();
       cleanupNow();
     });
     function decode(raw) {
@@ -10097,31 +10136,49 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     async function camera(scan) {
       if (scan && !window.BarcodeDetector) throw Error("Camera decoding unavailable. Use your phone scanner and paste the code.");
       if (!navigator.mediaDevices) throw Error("Camera access requires a supported secure browser.");
-      const video = hub.querySelector("video"), stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-      let timer, dead = false;
+      const video = hub.querySelector("video");
+      if (!video?.isConnected || !hub.open) return false;
+      cleanupNow();
+      let timer, stream, dead = false;
       const stop = () => {
         dead = true;
-        stream.getTracks().forEach((t) => t.stop());
         clearTimeout(timer);
+        stream?.getTracks().forEach((t) => t.stop());
+        if (stream && video.srcObject === stream) video.srcObject = null;
       };
-      if (!video?.isConnected || !hub.open) return stop();
-      cleanupNow();
       cleanup = stop;
-      video.srcObject = stream;
-      await video.play();
-      if (scan) {
-        const reader = new BarcodeDetector({ formats: ["qr_code"] });
-        const next2 = async () => {
-          if (dead) return;
-          try {
-            const [r] = await reader.detect(video);
-            if (r && !dead) return decode(r.rawValue);
-          } catch (e) {
-            notice(e.message);
-          }
-          if (!dead) timer = setTimeout(next2, 300);
-        };
-        next2();
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        if (dead || !video.isConnected || !hub.open) {
+          stop();
+          return false;
+        }
+        video.srcObject = stream;
+        await video.play();
+        if (dead || !video.isConnected || !hub.open) {
+          stop();
+          return false;
+        }
+        if (scan) {
+          const reader = new BarcodeDetector({ formats: ["qr_code"] });
+          const next2 = async () => {
+            if (dead) return;
+            try {
+              const [r] = await reader.detect(video);
+              if (r && !dead) return decode(r.rawValue);
+            } catch (e) {
+              if (!dead) notice(e.message);
+            }
+            if (!dead) timer = setTimeout(next2, 300);
+          };
+          next2();
+        }
+        return true;
+      } catch (error) {
+        const cancelled = dead;
+        stop();
+        if (!cancelled) throw error;
+        return false;
       }
     }
     actions.camera = () => camera(true);
@@ -10130,8 +10187,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     actions.arStart = async () => {
       if (!freshPoint()) throw Error("Wait for a recent GPS fix before opening the camera.");
+      const video = hub.querySelector("video");
       if (window.DeviceOrientationEvent?.requestPermission) await DeviceOrientationEvent.requestPermission();
-      await camera(false);
+      if (!video?.isConnected || !hub.open || !await camera(false)) return;
       let heading, timer;
       const on2 = (e) => {
         if (Number.isFinite(e.webkitCompassHeading)) heading = e.webkitCompassHeading;
@@ -10170,14 +10228,23 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       return dist(center(p), pt2) < 46 ? " · " + name(p) : "";
     }
     async function hash() {
+      clearPeer();
       if (extras.routeHash(location.hash.slice(1))) return;
       let q = new URLSearchParams(location.hash.slice(1));
       if (q.has("place") && at2(q.get("place"))) choose(at2(q.get("place")));
       if (q.has("live") && hosted) {
-        clearInterval(peerTimer);
-        let first = true;
+        const generation = peerGeneration;
+        let first = true, busy = false;
         async function update() {
-          let r = await call("beacon", { action: "read", code: q.get("live") });
+          if (busy || generation !== peerGeneration) return;
+          busy = true;
+          let r;
+          try {
+            r = await call("beacon", { action: "read", code: q.get("live") });
+          } finally {
+            busy = false;
+          }
+          if (generation !== peerGeneration) return;
           if (!r || !r.point || Date.now() - r.at > 3e4) {
             s.peer = null;
             map.draw();
@@ -10197,8 +10264,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           map.draw();
         }
         peerTimer = setInterval(() => update().catch(() => {
-          s.peer = null;
-          map.draw();
+          if (generation === peerGeneration) {
+            s.peer = null;
+            map.draw();
+          }
         }), 8e3);
         await update();
       }

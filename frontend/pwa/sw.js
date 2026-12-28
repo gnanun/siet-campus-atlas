@@ -6,13 +6,14 @@ self.addEventListener('fetch',e=>{
  let u=new URL(e.request.url)
  if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname.includes('admin')||u.pathname.startsWith('/api/')&&u.pathname!=='/api/data')return
  e.respondWith((async()=>{
- const c=await caches.open(key)
+ let c
+ try{c=await caches.open(key)}catch{return fetch(e.request)}
  // The server serves the same shell for / and /?lite=1. Preserve the query in the address bar.
  const lookup=e.request.mode==='navigate'&&u.pathname==='/'?'/':e.request
  if(!navigator.onLine||u.pathname.startsWith('/photos/')){
- let local=await c.match(lookup);if(local)return local
+ let local=await c.match(lookup).catch(()=>null);if(local)return local
  }
  try{let r=await fetch(e.request);if(r.ok)await c.put(lookup,r.clone()).catch(()=>{});return r}
- catch{return await c.match(lookup)||Response.error()}
+ catch{return await c.match(lookup).catch(()=>null)||Response.error()}
  })())
 })

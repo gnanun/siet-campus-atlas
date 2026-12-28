@@ -28,7 +28,8 @@ self.addEventListener('fetch',e=>{
  const wanted=path===root||path===url('index.html')?url('index.html'):assets.includes(path)?path:null
  if(!wanted)return
  e.respondWith((async()=>{
-  const cached=await (await caches.open(key)).match(wanted)
+  let cached
+  try{cached=await (await caches.open(key)).match(wanted)}catch{return fetch(e.request)}
   if(e.request.mode==='navigate'){
    try{const r=await fetch(e.request);if(r.ok)return r}catch{}
   }

@@ -22,14 +22,16 @@ with sync_playwright() as w:
     const source=document.querySelector('#from')
     source.value="32";source.dispatchEvent(new Event('change'))
     document.querySelector('#go').click()
+    if(document.querySelector('#turn').hidden||!document.querySelector('#steps progress'))throw Error('No guidance')
     document.querySelector('#go').click()
-    document.querySelector('#clear').click()
+    document.querySelector('#endRoute').click()
+    if(!document.querySelector('#turn').hidden||document.querySelector('#steps')||document.querySelector('#to').value)throw Error('Route still present')
    }
   }""",n)
  loops(3);before=report()
- for j in range(3):
+ for j in range(10):
   loops(10);after=report()
   assert p.locator('[data-id]').count()==28
  assert not errors and after['jsEventListeners']-before['jsEventListeners']<10,(before,after,errors)
- print('PASS 30 repeated choose, preview, stop and clear cycles after warmup')
+ print('PASS 100 repeated choose, preview, stop and clear cycles after warmup')
  b.close()

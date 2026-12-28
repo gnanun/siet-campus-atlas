@@ -65,7 +65,29 @@ if(process.argv[2]==='link-google'){
 }
 const googleClient=process.env.GOOGLE_CLIENT_ID||'', challenges=new Map()
 const cookieFlags='; HttpOnly; SameSite=Strict; Path=/'+(process.env.SECURE==='1'?'; Secure':'')
-const ops=operations(db,sql,dir,latest)
+// The map is append-only. Reuse one serialized snapshot until a new revision exists.
+const revision=db.prepare('SELECT id FROM revisions ORDER BY id DESC LIMIT 1')
+let snapshot
+function publicMap(){
+ if(snapshot?.id!==revision.get().id){
+  const {id,body}=latest()
+  snapshot={id,bytes:Buffer.from(JSON.stringify({...JSON.parse(body),_rev:id}))}
+ }
+ return snapshot.bytes
+}
+// Run both sides of a report change synchronously on the same connection.
+function atomic(write){
+ db.exec('BEGIN IMMEDIATE')
+ try{
+  const result=write()
+  db.exec('COMMIT')
+  return result
+ }catch(error){
+  if(db.isTransaction)db.exec('ROLLBACK')
+  throw error
+ }
+}
+const ops=operations(db,sql,dir,latest,atomic)
 let rates=new Map()
 setInterval(()=>{rates.clear();for(let [k,v] of challenges)if(v.until<Date.now())challenges.delete(k);for(let [k,v] of sessions)if(v.until<Date.now())sessions.delete(k)},60000).unref()
 http.createServer(async(req,res)=>{
@@ -80,7 +102,7 @@ http.createServer(async(req,res)=>{
  res.setHeader('Set-Cookie','sid='+sid+cookieFlags+'; Max-Age=3600')
  return send(200,role)
  }
- function send(code,x,type='application/json'){res.writeHead(code,{'Content-Type':type});res.end(type==='application/json'?JSON.stringify(x):x)}
+ function send(code,x,type='application/json'){res.writeHead(code,{'Content-Type':type});res.end(type==='application/json'&&!Buffer.isBuffer(x)?JSON.stringify(x):x)}
  try{
  const fileReport=url==='/api/report'&&req.headers.origin==='null'&&process.env.FILE_REPORTS==='1'
  if(fileReport){
@@ -97,7 +119,7 @@ http.createServer(async(req,res)=>{
  if(!type)return send(404,'Missing')
  return send(200,readFileSync(file),type)
  }
- if(url==='/api/data'&&method==='GET')return send(200,{...JSON.parse(latest().body),_rev:latest().id})
+ if(url==='/api/data'&&method==='GET')return send(200,publicMap())
  if(method!=='POST'||req.headers['content-type']!=='application/json'||!fileReport&&req.headers['sec-fetch-site']==='cross-site')return send(403,'Denied')
  let key=req.socket.remoteAddress+url
  rates.set(key,(rates.get(key)||0)+1)
@@ -131,7 +153,13 @@ http.createServer(async(req,res)=>{
  }
  if(url==='/api/report'&&typeof b.text==='string'&&b.text.trim()&&b.text.length<=800){
  if(b.id!=null&&!JSON.parse(latest().body).places.some(p=>p.id===b.id&&!['road','boundary'].includes(p.kind)))return send(400,'Invalid destination')
- let [receipt]=sql('INSERT INTO reports(place,message) VALUES(?,?) RETURNING id',b.id??null,b.text.trim());receipt.tracking=token();sql("insert into tasks values(?,'','Open',?)",receipt.id,receipt.tracking);return send(201,receipt)
+ const receipt=atomic(()=>{
+  const [row]=sql('INSERT INTO reports(place,message) VALUES(?,?) RETURNING id',b.id??null,b.text.trim())
+  row.tracking=token()
+  sql("insert into tasks values(?,'','Open',?)",row.id,row.tracking)
+  return row
+ })
+ return send(201,receipt)
  }
  if(url==='/api/login'){
  let u=sql('SELECT * FROM users WHERE login=?',b.login)[0]
@@ -144,7 +172,13 @@ http.createServer(async(req,res)=>{
  if(url==='/api/logout'){sessions.delete(sid);return send(200,true)}
  if(!user||user.until<Date.now()||user.role!=='admin')return send(403,'Admin required')
  if(url==='/api/dashboard')return send(200,{rev:latest().id,data:JSON.parse(latest().body),reports:sql('SELECT * FROM reports ORDER BY id DESC'),counts:sql('SELECT * FROM counts ORDER BY total DESC'),audit:sql('SELECT id,created FROM revisions ORDER BY id DESC')})
- if(url==='/api/resolve'){sql("UPDATE tasks SET state='Resolved' WHERE report=?",b.id);sql('UPDATE reports SET resolved=1 WHERE id=?',b.id);return send(200,true)}
+ if(url==='/api/resolve'){
+  atomic(()=>{
+   sql("UPDATE tasks SET state='Resolved' WHERE report=?",b.id)
+   sql('UPDATE reports SET resolved=1 WHERE id=?',b.id)
+  })
+  return send(200,true)
+ }
  if(url==='/api/save'){
  let prev=latest()
  if(prev.id!==b.rev)return send(409,'Reload before editing')
@@ -152,5 +186,8 @@ http.createServer(async(req,res)=>{
  sql('INSERT INTO revisions(body) VALUES(?)',JSON.stringify(b.data));return send(200,true)
  }
  send(400,'Invalid request')
- }catch{send(400,'Invalid input')}
+ }catch(error){
+  if(error.code==='ERR_SQLITE_ERROR')return send(503,'Storage unavailable. Please retry.')
+  send(400,'Invalid input')
+ }
 }).listen(Number(process.env.PORT||8080),process.env.HOST||'127.0.0.1',()=>console.log('SIET listening on port '+(process.env.PORT||8080)))
