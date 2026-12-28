@@ -14,7 +14,7 @@ export function recover(dir,day){
  if(existsSync(dst))copyFileSync(dst,dir+'/pre-restore-'+Date.now()+'.db')
  renameSync(dst+'.restore',dst)
 }
-export function operations(db,sql,dir,latest){
+export function operations(db,sql,dir,latest,atomic){
  db.exec(`CREATE TABLE IF NOT EXISTS board(id INTEGER PRIMARY KEY,kind TEXT,place INTEGER,body TEXT,whenAt TEXT,state TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);
  CREATE TABLE IF NOT EXISTS tasks(report INTEGER PRIMARY KEY,owner TEXT,state TEXT,tracking TEXT UNIQUE);
  CREATE TABLE IF NOT EXISTS floors(place INTEGER PRIMARY KEY,body TEXT,stamp TEXT);`)
@@ -55,8 +55,11 @@ export function operations(db,sql,dir,latest){
  case '/api/job':
   if(!staff)return deny()
   if(!sql('select id from reports where id=?',b.id).length||!['Open','In progress','Resolved'].includes(b.state)||typeof b.owner!=='string'||b.owner.length>80)return err(400,'Check work order')
-  sql('insert into tasks(report,owner,state) values(?,?,?) on conflict(report) do update set owner=excluded.owner,state=excluded.state',b.id,b.owner,b.state)
-  sql('update reports set resolved=? where id=?',Number(b.state==='Resolved'),b.id);return ok(true)
+  atomic(()=>{
+   sql('insert into tasks(report,owner,state) values(?,?,?) on conflict(report) do update set owner=excluded.owner,state=excluded.state',b.id,b.owner,b.state)
+   sql('update reports set resolved=? where id=?',Number(b.state==='Resolved'),b.id)
+  })
+  return ok(true)
  case '/api/receipt':return ok(sql("select r.id,case when r.resolved then 'Resolved' else t.state end as state from tasks t join reports r on r.id=t.report where tracking=?",b.tracking)[0]||null)
  case '/api/floor':
   return ok(sql('SELECT * from floors where place=?',b.place)[0]||null)

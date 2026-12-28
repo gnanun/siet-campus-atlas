@@ -39,7 +39,7 @@ try {
   const tracked = existsSync('.git')
     ? execFileSync('git', ['ls-files', '-z'], {encoding:'utf8'}).split('\0').filter(Boolean)
     : readFileSync('SHA256SUMS.txt','utf8').trimEnd().split(/\r?\n/).map(line=>{
-        const path=/^[a-f0-9]{64}  (.+)$/.exec(line)?.[1]
+        const path=/^[a-f0-9]{64}[ ]{2}(.+)$/.exec(line)?.[1]
         assert(path && !/[:\\]/.test(path) && path.split('/').every(part=>part && part!=='.' && part!=='..'), 'Invalid archive manifest path')
         return path
       })

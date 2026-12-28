@@ -1,5 +1,43 @@
 # SIET Campus Atlas V1 QA report
 
+## System strength recheck · 28 December 2026
+
+[Starting revision](https://github.com/gnanun/siet-campus-atlas/commit/b052934f5179b9d5cc60595b41b40ffafdad59ca) · [Release test runs](https://github.com/gnanun/siet-campus-atlas/actions/workflows/standalone.yml)
+
+**14 focused checks passed, 0 failed.** I reproduced ten failure cases and verified their corrections. Three involved interrupted database changes, five involved delayed browser actions and two involved offline storage. These counts describe this recheck alone. The earlier assessment below has a separate scope.
+
+The static site supports outdoor route planning. The optional Node server handles reports and live sharing. The server results below apply to that separate deployment. No load test ran against the public website.
+
+| Test ID | Feature | Expected result | Actual result after correction | Status |
+| --- | --- | --- | --- | --- |
+| R01 | Mixed local load | Return valid maps and unique receipts | 96 reads and 24 reports completed with 12 workers | Pass |
+| R02 | Concurrent map edits | Accept one edit per base revision | One commit, seven conflicts and an immediate read of revision 2 | Pass |
+| R03 | New report | No report without a task | Forced task failure returned 503 and rolled back the report | Pass |
+| R04 | Assignment | Keep owner and report status together | Forced report failure restored the original task and owner | Pass |
+| R05 | Resolution | Keep task and report in sync | Forced report failure left both open | Pass |
+| R06 | Server restart | Preserve map and receipt status | Revision 2 and 24 matching receipts, including one resolved | Pass |
+| R07 | Close before camera permission | End stream without starting guidance | Tracks ended and no new bearing timer survived | Pass |
+| R08 | Camera playback rejection | Release camera on error | All simulated tracks ended | Pass |
+| R09 | Double tap on sharing | Start a single session | One start request | Pass |
+| R10 | Leave while sharing starts | No position sent after cancellation | Stop requested, no push or sharing badge | Pass |
+| R11 | Change away from a shared link | Ignore the late position | No shared pin returned | Pass |
+| R12 | Pages worker | Permit online use when storage fails | Network returned the app, saved fallback worked offline with readable storage | Pass |
+| R13 | Server worker | Permit online use despite cache failure | Denied storage, failed read and full quota handled, private requests excluded | Pass |
+| R14 | Repeated manual previews | Clear destination, turns and progress after every trip | 100 cycles completed with stable listener and node counts | Pass |
+
+### Measurements and fixes
+
+- [Server test](../tests/integration/resilience.py) · Each report operation now uses one SQLite transaction. Temporary test triggers aborted the second write. This simulates statement failure, not loss of power or a damaged disk. Reads reuse the serialized map until its revision changes.
+- Five alternating pairs of local 120-request runs gave median throughput of 357.2 requests/s before and 498.4 after. Median per-run 95th percentile latency changed from 43.2 to 35.3 ms. The highest post-change 95th percentile was 74.8 ms. Short runs vary with scheduling. These figures cannot establish a maximum visitor count.
+- [Browser interruptions](../tests/browser/interruptions.py) · Camera cleanup is registered before the permission prompt. Sharing tracks pending requests and ignores obsolete responses. The test uses simulated media, positions and sharing responses. Closing a tab cannot guarantee delivery of a remote stop request during a network outage.
+- [Worker tests](../tests/unit/worker.mjs) · Both workers fall back to the network if storage cannot open. If both storage and the network are unavailable, a fresh load still requires connectivity.
+- [Repetition test](../tests/browser/soak.py) · The old test cleared search. The revised test explicitly ends the trip. After three warm-ups, Chromium 143 retained 1,511 DOM nodes and 167 listeners at both endpoints. Collected JavaScript heap went from 5.85 to 6.00 MB. This short 2D run cannot rule out long-session or GPU leaks.
+- Static review covered 89 first-party JavaScript files in the selected source, build and test paths with ESLint 9 recommended rules and additional checks. The manifest delimiter now uses an explicit two-space pattern. The final scan returned no diagnostics. Bundled third-party internals were outside that scan.
+
+**Release limits** · The five field and service checks below still apply. The 3,780 connected origin, destination and mode combinations establish graph connectivity only. All doors remain estimated. A campus survey is required for verified approaches, wheelchair access and strict routing. Real Android and iPhone GPS, compass and camera behaviour remain unverified.
+
+## Earlier V1 validation
+
 28 December 2026 · [Tested application](https://github.com/gnanun/siet-campus-atlas/commit/b4f80022cd08f39ca67c510770b4b1ea87cd4995) · [Validation log](https://github.com/gnanun/siet-campus-atlas/actions/runs/52241117798) · [Deployment checks](https://github.com/gnanun/siet-campus-atlas/actions/workflows/standalone.yml)
 
 ## Result
