@@ -1,4 +1,5 @@
 import {vaultPrefix} from '../../explore-campus/navigation/field.mjs'
+import release from '../../config/release.json' with {type:'json'}
 export function profileDesk(ctx){
  const {api,$,pages,actions,at,btn,field,sel,check,note,notice,download,open,settings,store,guest,save,key,names,events,battery}=ctx
  const {s,places,data,esc}=api
@@ -38,7 +39,7 @@ export function profileDesk(ctx){
     })
     const x=item.profile,extra=x?.suite||{}
     const invalid=()=>{throw Error('Unsupported or incomplete profile.')}
-    if(item.type!=='SIET-12'||!x?.prefs||![x.favs,x.history,x.board,x.schedule,x.receipts].every(Array.isArray))invalid()
+    if(!['SIET-profile','SIET-12'].includes(item.type)||!x?.prefs||![x.favs,x.history,x.board,x.schedule,x.receipts].every(Array.isArray))invalid()
     if([...x.favs,...x.history,...x.schedule.map(a=>a.place),...(extra.visits||[]).map(a=>a.place)].some(id=>!at(id)))invalid()
     if(x.contact&&!/^\+?\d{3,15}$/.test(x.contact))invalid()
     if(x.schedule.some(a=>!isFinite(+new Date(a.date))||!/^\d\d:\d\d$/.test(a.time)||!Number.isInteger(a.day)||a.day<0||a.day>6||!['Class','Exam','Event'].includes(a.type)))invalid()
@@ -72,9 +73,9 @@ export function profileDesk(ctx){
     versions[p.id]=JSON.parse(localStorage.getItem(k+'.versions')||'[]')
    }
   }
-  download('SIET-profile.json',JSON.stringify({type:'SIET-12',profile:ctx.user(),settings:JSON.parse(localStorage.getItem(api.settingsKey)||'{}'),plans,versions}))
+  download('SIET-profile.json',JSON.stringify({type:'SIET-profile',version:release.version,profile:ctx.user(),settings:JSON.parse(localStorage.getItem(api.settingsKey)||'{}'),plans,versions}))
  }
- const diagnostic=()=>({version:12,online:navigator.onLine,secure:isSecureContext,webGL:!!api.twin(),gpsAPI:!!navigator.geolocation,screenWake:!!navigator.wakeLock,storage:canStore(),places:places.length,photos:document.querySelectorAll('#preferences img').length||new Set(places.flatMap(p=>p.photos)).size,offline:s.offlineStatus||'Unknown',battery:battery()?Math.round(100*battery().level)+'%':'Unavailable',errors:events})
+ const diagnostic=()=>({version:release.version,online:navigator.onLine,secure:isSecureContext,webGL:!!api.twin(),gpsAPI:!!navigator.geolocation,screenWake:!!navigator.wakeLock,storage:canStore(),places:places.length,photos:document.querySelectorAll('#preferences img').length||new Set(places.flatMap(p=>p.photos)).size,offline:s.offlineStatus||'Unknown',battery:battery()?Math.round(100*battery().level)+'%':'Unavailable',errors:events})
  function canStore(){try{localStorage.setItem('atlas.check','1');localStorage.removeItem('atlas.check');return true}catch{return false}}
  pages.device=c=>{
   const o=settings()

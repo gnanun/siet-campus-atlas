@@ -6916,6 +6916,16 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
   }
 
+  // config/release.json
+  var release_default = {
+    version: 1,
+    archive: "html",
+    product: "SIET Campus Atlas",
+    dashboard: "frontend/dashboard/index.html",
+    campus: "explore-campus/layout.html",
+    outdoor: "explore-campus/maps/outdoor/campus.json"
+  };
+
   // frontend/components/profile.mjs
   function profileDesk(ctx) {
     const { api, $: $2, pages, actions, at: at2, btn, field, sel, check, note, notice, download: download2, open, settings, store, guest, save, key: key2, names, events, battery } = ctx;
@@ -6962,7 +6972,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           const invalid = () => {
             throw Error("Unsupported or incomplete profile.");
           };
-          if (item.type !== "SIET-12" || !x?.prefs || ![x.favs, x.history, x.board, x.schedule, x.receipts].every(Array.isArray)) invalid();
+          if (!["SIET-profile", "SIET-12"].includes(item.type) || !x?.prefs || ![x.favs, x.history, x.board, x.schedule, x.receipts].every(Array.isArray)) invalid();
           if ([...x.favs, ...x.history, ...x.schedule.map((a) => a.place), ...(extra.visits || []).map((a) => a.place)].some((id) => !at2(id))) invalid();
           if (x.contact && !/^\+?\d{3,15}$/.test(x.contact)) invalid();
           if (x.schedule.some((a) => !isFinite(+new Date(a.date)) || !/^\d\d:\d\d$/.test(a.time) || !Number.isInteger(a.day) || a.day < 0 || a.day > 6 || !["Class", "Exam", "Event"].includes(a.type))) invalid();
@@ -7006,9 +7016,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           versions[p.id] = JSON.parse(localStorage.getItem(k + ".versions") || "[]");
         }
       }
-      download2("SIET-profile.json", JSON.stringify({ type: "SIET-12", profile: ctx.user(), settings: JSON.parse(localStorage.getItem(api.settingsKey) || "{}"), plans, versions }));
+      download2("SIET-profile.json", JSON.stringify({ type: "SIET-profile", version: release_default.version, profile: ctx.user(), settings: JSON.parse(localStorage.getItem(api.settingsKey) || "{}"), plans, versions }));
     };
-    const diagnostic = () => ({ version: 12, online: navigator.onLine, secure: isSecureContext, webGL: !!api.twin(), gpsAPI: !!navigator.geolocation, screenWake: !!navigator.wakeLock, storage: canStore(), places: places.length, photos: document.querySelectorAll("#preferences img").length || new Set(places.flatMap((p) => p.photos)).size, offline: s.offlineStatus || "Unknown", battery: battery() ? Math.round(100 * battery().level) + "%" : "Unavailable", errors: events });
+    const diagnostic = () => ({ version: release_default.version, online: navigator.onLine, secure: isSecureContext, webGL: !!api.twin(), gpsAPI: !!navigator.geolocation, screenWake: !!navigator.wakeLock, storage: canStore(), places: places.length, photos: document.querySelectorAll("#preferences img").length || new Set(places.flatMap((p) => p.photos)).size, offline: s.offlineStatus || "Unknown", battery: battery() ? Math.round(100 * battery().level) + "%" : "Unavailable", errors: events });
     function canStore() {
       try {
         localStorage.setItem("atlas.check", "1");

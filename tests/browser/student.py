@@ -65,8 +65,8 @@ with sync_playwright() as engine:
   (p.is_visible('#query') or p.click('#findPlace'));p.fill('#query','WorkshopXYZ');assert p.locator('[data-id="8"]').count()
   tab('navigator');p.check('#arrows');p.check('#heat');do('navSave')
   tab('device');p.select_option('#vision','purple');do('access12')
-  assert json.loads(file('report12'))['version']==12
-  tab('identity');backup=file('backup12');assert json.loads(backup)['type']=='SIET-12'
+  assert json.loads(file('report12'))['version']==1
+  tab('identity');backup=file('backup12');assert json.loads(backup)['type']=='SIET-profile' and json.loads(backup)['version']==1
   with p.expect_navigation():p.set_input_files('#restore12',dict(name='profile.json',mimeType='application/json',buffer=backup))
   p.wait_for_selector('[data-id]',state='attached');(p.is_visible('#query') or p.click('#findPlace'));p.fill('#query','WorkshopXYZ');assert p.locator('[data-id="8"]').count()
   assert p.evaluate("!!localStorage.getItem('atlas.active')")
