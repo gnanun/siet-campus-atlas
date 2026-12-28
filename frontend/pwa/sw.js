@@ -1,4 +1,4 @@
-const key='atlas-16.0'
+const key='atlas-17.0'
 const photos=Array.from({length:25},(_,i)=>i+1).filter(n=>n!==11&&n!==24).map(n=>'/photos/-'+String(n).padStart(2,'0')+'.jpg')
 self.addEventListener('install',e=>e.waitUntil(caches.open(key).then(c=>c.addAll([...photos,'/','/api/data','/scene.js','/emblem.png','/shridevi.png','/app.mjs','/style.css','/app.webmanifest','/192.png','/512.png']))))
 self.addEventListener('activate',e=>e.waitUntil(Promise.all([self.clients.claim(),caches.keys().then(names=>Promise.all(names.filter(k=>k.startsWith('atlas-')&&k!==key).map(k=>caches.delete(k))))])))

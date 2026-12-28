@@ -148,7 +148,7 @@ export function createMap(canvas,d,s,select){
  fly((a+b)/2+margin*scale/(2*k*z),(u+v)/2,k)
  }
  let pointers=new Map(),moved=false
- canvas.onpointerdown=e=>{anim++;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);moved=pointers.size>1}
+ canvas.onpointerdown=e=>{anim++;if(e.isTrusted)canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);moved=pointers.size>1}
  canvas.onpointermove=e=>{
  let a=pointers.get(e.pointerId);if(!a)return
  let b=[e.clientX,e.clientY];if(!moved&&dist(a,b)<4)return

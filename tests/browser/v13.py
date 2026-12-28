@@ -22,7 +22,7 @@ with sync_playwright() as engine:
   p.wait_for_function("document.querySelector('.crest').naturalWidth>0 && document.querySelector('.welcomeBrand').naturalWidth>0")
   assert p.locator('[data-school]').count()==10
   assert p.evaluate("campusHome.scrollWidth<=campusHome.clientWidth+1")
-  if os.getenv('GITHUB_REF_NAME')=='v16-validation':
+  if os.getenv('ATLAS_CAPTURE'):
    print('ATLAS13_SHOT_'+base64.b64encode(p.screenshot(type='jpeg',quality=45)).decode())
   return b,p
  def click(q):p.locator(q).first.evaluate('x=>x.click()')
@@ -34,7 +34,7 @@ with sync_playwright() as engine:
   assert 'Coming soon' in card.inner_text() and card.is_enabled()
   card.hover();card.click();assert p.is_visible('#guideSoon');p.keyboard.press('Escape');assert p.is_visible('#campusHome') and p.is_hidden('#hub')
  def shot():
-  if os.getenv('GITHUB_REF_NAME')=='v16-validation':
+  if os.getenv('ATLAS_CAPTURE'):
    print('ATLAS13_SHOT_'+base64.b64encode(p.screenshot(type='jpeg',quality=40)).decode())
  p.evaluate("document.getElementById('skipWelcome')?.click()");p.click('#exploreCampus')
  assert p.input_value('#from')=='gps' and p.input_value('#to')==''
@@ -108,6 +108,20 @@ with sync_playwright() as engine:
  p.wait_for_function("document.querySelectorAll('.pair16').length===2 && [...document.querySelectorAll('.pair16')].every(i=>i.naturalWidth>0)")
  p.click('#atlas16 .close16')
  print('PASS V16 WebGL photo comparison')
+ p.keyboard.press('Alt+4')
+ p.select_option('#build17','8')
+ p.click('#blend17')
+ p.wait_for_selector('#mix17')
+ p.locator('#mix17').evaluate("e=>{e.value='75';e.dispatchEvent(new Event('input'))}")
+ assert p.locator('.blend17').evaluate("e=>e.style.getPropertyValue('--pct')")=='75%'
+ p.click('#atlas16 .close16')
+ p.keyboard.press('Alt+4')
+ p.locator('#focus17').evaluate("e=>{e.value='80';e.dispatchEvent(new Event('input',{bubbles:true}))}")
+ p.check('[data-detail17=wire]')
+ p.click('#open3d17')
+ p.evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(1))))')
+ assert p.is_visible('#viewport') and not errors,errors
+ print('PASS V17 WebGL model reveal, wireframe and lens rendering')
  tab('scene13')
  for k in ['fog','wind','wild','puddles','progressive','split']:p.check('#'+k)
  p.select_option('#crowd13','8');do('style13')

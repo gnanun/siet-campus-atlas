@@ -46,6 +46,9 @@ export function motionLayer({data,scene,groups,state,network,paved,dist,vec,unit
      actor.wheels.push(w)
     }
    }
+   actor.signals=[-1,1].map(x=>add(obj,unit,0xff9d00,1.98*x,.68,.73,.06,.16,.16))
+   const contact=new T.Mesh(new T.PlaneGeometry(4.05,1.9),new T.MeshBasicMaterial({transparent:true,color:0x12222e,opacity:.31,depthWrite:false}))
+   contact.rotation.x=-Math.PI/2;contact.position.y=.024;obj.add(contact)
    cars.push(actor)
   }else{
    add(obj,sphere,0xaa704a,0,1.57,0,.145,.18,.145)
@@ -64,7 +67,7 @@ export function motionLayer({data,scene,groups,state,network,paved,dist,vec,unit
  for(const actor of people.slice()){
   const obj=new T.Group()
   for(const child of actor.obj.children)obj.add(child.clone())
-  const copy={...actor,obj,phase:actor.phase+.76,limbs:actor.limbs.map(({pivot,sign})=>({pivot:obj.children[actor.obj.children.indexOf(pivot)],sign}))}
+  const copy={...actor,obj,pair:true,phase:actor.phase,limbs:actor.limbs.map(({pivot,sign})=>({pivot:obj.children[actor.obj.children.indexOf(pivot)],sign}))}
   obj.userData.walker=copy;people.push(copy);root.add(obj)
  }
  const wind={value:0},gust={value:1}
@@ -75,7 +78,8 @@ export function motionLayer({data,scene,groups,state,network,paved,dist,vec,unit
    shader.uniforms.breeze=wind;shader.uniforms.gust=gust
    shader.vertexShader='uniform float breeze,gust;\n'+shader.vertexShader.replace('#include <project_vertex>',`
     #ifdef USE_INSTANCING
-    transformed.x+=gust*.025*sin(breeze+instanceMatrix[3].x*.14+instanceMatrix[3].z*.17)*max(0.,position.y+.45);
+    transformed.x+=gust*.049*sin(breeze+instanceMatrix[3].x*.14+instanceMatrix[3].z*.17)*max(0.,position.y+.45);
+    transformed.z+=gust*.024*sin(breeze*.82+instanceMatrix[3].z*.26+position.y*2.)*max(0.,position.y+.55);
     #endif
     #include <project_vertex>`)
   }
@@ -88,18 +92,22 @@ export function motionLayer({data,scene,groups,state,network,paved,dist,vec,unit
   if(root.visible)for(const item of [...cars,...people]){
    const {obj,a,b,len,heading,phase,wheels,limbs}=item
    obj.visible=!state.hidden.has(wheels?'road':'paths')
-   if(!wheels&&people.indexOf(item)>=(state.v13?.crowd??normalCount))obj.visible=false
+   if(!wheels&&people.indexOf(item)>=(state.details17?.pairs?people.length:(state.v13?.crowd??normalCount)))obj.visible=false
    if(!obj.visible)continue
    const u=(t*(wheels?4.5:1.22)/(len-8)+phase)%2
    const angle=heading+(u>=1?Math.PI:0),f=1-Math.abs(u-1),pct=(4+(wheels?f*f*(3-2*f):f)*(len-8))/len
    obj.position.copy(vec(a,.13)).lerp(vec(b,.13),pct)
    obj.rotation.y=angle
    if(wheels){
+    const turn=Math.min(1,(u%1-.88)/.12)
+    if(turn>0)obj.rotation.y+=Math.PI*turn*turn*(3-2*turn)
+    for(const lamp of item.signals)lamp.visible=u%1>.76&&Math.sin(t*11)>0
     item.beams.visible=!!state.night
     obj.translateZ(-1.38)
     wheels.forEach(w=>w.rotation.y=(Math.floor(u)+(f*f*(3-2*f)))*(len-8)/.34)
     occupied.push([obj.position,2.8])
    }else{
+    if(item.pair){obj.translateX(-.96);obj.translateZ(.45)}
     const block=()=>occupied.some(([p,r])=>Math.hypot(obj.position.x-p.x,obj.position.z-p.z)<r)
     if(block()){
      const origin=obj.position.clone()

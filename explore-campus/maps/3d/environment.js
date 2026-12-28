@@ -1,17 +1,8 @@
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 
-// Solar direction in local east, up and south axes. Angles are in radians.
-export function sunlight(date,latitude=13.376,longitude=77.096){
- const rad=Math.PI/180,days=date.getTime()/86400000-10957.5
- const mean=(357.529+.98560028*days)*rad
- const lambda=(280.459+.98564736*days+1.915*Math.sin(mean)+.020*Math.sin(2*mean))*rad
- const tilt=(23.439-.00000036*days)*rad
- const ra=Math.atan2(Math.cos(tilt)*Math.sin(lambda),Math.cos(lambda))
- const dec=Math.asin(Math.sin(tilt)*Math.sin(lambda)),lat=latitude*rad
- const hour=(280.46061837+360.98564736629*days+longitude)*rad-ra
- return new T.Vector3(-Math.cos(dec)*Math.sin(hour),Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(hour),Math.sin(lat)*Math.cos(dec)*Math.cos(hour)-Math.cos(lat)*Math.sin(dec))
-}
+import {sunVector} from './sun.mjs'
+export function sunlight(date,latitude,longitude){return new T.Vector3(...sunVector(date,latitude,longitude))}
 export function effects({groups,scene,cam,sky,hemi,sun,gpu,state,lamps,water,road,glow,network}){
  const lights=new T.Group();groups.road.add(lights)
  const lamp=new T.MeshBasicMaterial({color:0xffedb1}),bulb=new T.SphereGeometry(.24,6,6)
@@ -24,6 +15,11 @@ export function effects({groups,scene,cam,sky,hemi,sun,gpu,state,lamps,water,roa
  let mirror
  if(water){
   mirror=new Reflector(new T.CircleGeometry(2.29,48),{color:0x4dabbc,textureWidth:256,textureHeight:256,clipBias:.003,multisample:0})
+  const sh=mirror.material
+  if(sh.fragmentShader.includes('texture2DProj')){
+   sh.uniforms.ripple17={value:0}
+   sh.fragmentShader='uniform float ripple17;\n'+sh.fragmentShader.replace('void main() {','void main() { vec4 poolUV=vUv;poolUV.xy+=sin(poolUV.yx*92.+ripple17)*.0024*poolUV.w;').replace(/texture2DProj\( tDiffuse, vUv \)/g,'texture2DProj( tDiffuse, poolUV )')
+  }
   mirror.rotation.x=-Math.PI/2;mirror.position.set(water[0],.774,water[1]);groups.fountain.add(mirror)
  }
  const splashes=new T.InstancedMesh(new T.RingGeometry(.73,1,10),new T.MeshBasicMaterial({color:0xd5f7ff,transparent:true,opacity:.5,depthWrite:false}),240)
@@ -38,6 +34,7 @@ export function effects({groups,scene,cam,sky,hemi,sun,gpu,state,lamps,water,roa
  return function update(time,move,force=false){
   if(move)sky.material.uniforms.drift.value=time*.002
   const rain=!!state.v12?.rain||!!document.querySelector('#weatherFx.rain:not([hidden])')
+  if(mirror?.material.uniforms.ripple17)mirror.material.uniforms.ripple17.value=move?time*3:0
   if(mirror)mirror.visible=cam.position.distanceTo(mirror.position)<105&&!state.eco
   splashes.visible=rain&&move
   if(splashes.visible){
@@ -49,9 +46,9 @@ export function effects({groups,scene,cam,sky,hemi,sun,gpu,state,lamps,water,roa
   if(!force&&time-last<30&&prior===rain)return
   prior=rain;last=time
   for(const m of road){m.roughness=rain?.14:.95;m.metalness=rain?.35:0;m.color.setHex(rain?0x879da6:0xffffff)}
-  const real=state.v12?.solar
+  const real=state.v12?.solar||state.sun17
   if(real){
-   const v=sunlight(new Date())
+   const v=sunlight(state.sun17?new Date(state.sun17):new Date())
    state.night=v.y<-.06
    sun.position.copy(sun.target.position).addScaledVector(v,465)
    sun.intensity=Math.max(0,v.y)*2.7

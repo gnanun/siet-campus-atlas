@@ -75,6 +75,7 @@ export function positionDesk({api,$,pref,pages,actions,button,close,show,save,to
    $('read16').textContent='±'+a+' m · '+(hit.point?Math.round(hit.d)+' m from nearest path':'No open paths')
   }
   function stop(){clearInterval(interval);interval=null;$('demo16').textContent='Play sample'}
+  canvas.key17=(x,y)=>{stop();pt=view.world([x*canvas.width/canvas.clientWidth,y*canvas.height/canvas.clientHeight]);paint()}
   canvas.onpointerdown=e=>{stop();canvas.setPointerCapture(e.pointerId);canvas.onpointermove(e)}
   canvas.onpointermove=e=>{
    if(!canvas.hasPointerCapture(e.pointerId))return

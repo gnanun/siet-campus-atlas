@@ -4,7 +4,7 @@ import {center,dist} from '../../explore-campus/navigation/route.mjs'
 export function discover({api,at,user,links,button:b,actions,pages,show,close,pref,save,$,search,tools}){
  const {s,places,name,photoURL,esc,languageCode}=api
  const home=$('campusHome'),hero=$('heroPhoto'),original=hero.src
- const pool=[null,...Array.from({length:25},(_,i)=>i+1).filter(i=>i!==11&&i!==24)]
+ const pool=[null,...(api.pack?.edition&&!Object.keys(api.pack.photos).length?[]:Array.from({length:25},(_,i)=>i+1).filter(i=>i!==11&&i!==24))]
  const label=n=>n===null?'Engineering entrance':places.filter(p=>p.photos?.includes(n)).map(name).join(' · ')||'Campus photograph '+n
  const pic=n=>n===null?original:photoURL(n)
  let slide=0,grouped=false
@@ -37,16 +37,17 @@ export function discover({api,at,user,links,button:b,actions,pages,show,close,pr
  $('homeControls').innerHTML='<button data-a16="find" class="search16" aria-label="Search campus">⌕ <span>Search campus & tools</span></button><select aria-label="Dashboard language" id="hl16"><option value="en">EN</option><option value="kn">ಕನ್ನಡ</option><option value="hi">हिन्दी</option></select><button id="homeMode" aria-label="Toggle dashboard theme"></button><button data-a16="custom" aria-label="Customise dashboard">⚙</button>'
  $('homeMode').onclick=()=>{pref().dark=!pref().dark;save();shortcuts()}
  $('hl16').onchange=e=>{api.language(e.target.value);shortcuts()}
- hero.insertAdjacentHTML('afterend','<section class="slide16"><button data-a16="prev" aria-label="Previous photo">‹</button><button data-a16="gallery" id="slideNum">1 / 24</button><button data-a16="next" aria-label="Next photo">›</button></section>')
+ hero.insertAdjacentHTML('afterend','<section class="slide16"><button data-a16="prev" aria-label="Previous photo">‹</button><button data-a16="gallery" id="slideNum">1 / '+pool.length+'</button><button data-a16="next" aria-label="Next photo">›</button></section>')
+ if(pool.length===1)hero.parentElement.querySelector('.slide16').hidden=true
  function set(i){
   slide=(i+pool.length)%pool.length;hero.src=pic(pool[slide]);hero.alt=label(pool[slide])
   hero.classList.toggle('archive',slide!==0)
-  $('slideNum').textContent=(slide+1)+' / 24'
+  $('slideNum').textContent=(slide+1)+' / '+pool.length
  }
  actions.prev=()=>set(slide-1);actions.next=()=>set(slide+1)
  pages.gallery=['Campus photographs',c=>{
   const display=()=>{
-   c.innerHTML='<img class="lightbox16" alt="'+esc(label(pool[slide]))+'" src="'+pic(pool[slide])+'"><div class="quick16"><button id="prev16">←</button><b>'+(slide+1)+' / 24 · '+esc(label(pool[slide]))+'</b><button id="next16">→</button><button id="full16">Full screen</button></div>'
+   c.innerHTML='<img class="lightbox16" alt="'+esc(label(pool[slide]))+'" src="'+pic(pool[slide])+'"><div class="quick16"><button id="prev16">←</button><b>'+(slide+1)+' / '+pool.length+' · '+esc(label(pool[slide]))+'</b><button id="next16">→</button><button id="full16">Full screen</button></div>'
    $('prev16').onclick=()=>{actions.prev();display()}
    $('next16').onclick=()=>{actions.next();display()}
    $('full16').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else c.classList.contains('expanded16')?c.classList.remove('expanded16'):c.requestFullscreen?c.requestFullscreen().catch(()=>c.classList.add('expanded16')):c.classList.add('expanded16')}
@@ -102,7 +103,7 @@ export function discover({api,at,user,links,button:b,actions,pages,show,close,pr
     return '<div class="result16"><button data-a16="go:'+p.id+'">'+(n?'<img loading="lazy" alt="" src="'+photoURL(n)+'">':'<span>'+esc(name(p)[0])+'</span>')+'<span>'+mark(name(p),q)+'</span></button><button data-fav="'+p.id+'" aria-label="Favourite '+esc(name(p))+'" aria-pressed="'+user().favs.includes(p.id)+'">'+(user().favs.includes(p.id)?'★':'☆')+'</button></div>'
    }
    const section=(label,html)=>html?'<h3>'+esc(label)+'</h3>'+html:''
-   const toolList=Object.entries(links).filter(([k,v])=>v.some(n=>String(n).toLowerCase().includes(q))).map(([k,v])=>b('tool:'+k,v[languageCode()==='kn'?1:languageCode()==='hi'?2:0])).join('')+Object.entries(pages).filter(([k,[v]])=>!['find','pin16','compare'].includes(k)&&v.toLowerCase().includes(q)).map(([k,[v]])=>b(k,v)).join('')
+   const toolList=Object.entries(links).filter(([k,v])=>v.some(n=>String(n).toLowerCase().includes(q))).map(([k,v])=>b('tool:'+k,v[languageCode()==='kn'?1:languageCode()==='hi'?2:0])).join('')+Object.entries(pages).filter(([k,[v]])=>!['find','pin16','compare','blend17','parking17'].includes(k)&&(v.toLowerCase().includes(q)||api.t(v).toLowerCase().includes(q))).map(([k,[v]])=>b(k,v)).join('')
    const web=sites.filter(([n,url])=>(n+' '+url).toLowerCase().includes(q)).map(([n,url])=>'<a class="link16" href="'+url+'" target="_blank" rel="noreferrer">'+mark(n,q)+' ↗</a>').join('')
    let html=''
    if(mode==='az'){

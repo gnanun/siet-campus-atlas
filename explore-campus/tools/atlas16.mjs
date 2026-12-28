@@ -1,3 +1,4 @@
+import {launch17} from './workspace17.mjs'
 import {discover} from '../../frontend/dashboard/discover.mjs'
 import {tripDesk} from '../navigation/desk.mjs'
 import {positionDesk} from '../navigation/position.mjs'
@@ -43,7 +44,7 @@ export function atlas16(ctx){
  actions.tool=k=>{if(k==='home'||Object.hasOwn(links,k))tools(k)}
  actions.go=id=>{const p=at(id);if(p){close();s.reveal();api.choose(p)}}
  pages.desk=['Campus workspace',c=>{
-  c.innerHTML='<div class="tiles16">'+['find','route','range','gps','cinema','view','health','saved'].map((k,i)=>button(k,['Find a place or tool','Route studio','Walking range','GPS assistant','3D showcase','Display & access','System health','Route collections'][i])).join('')+button('tool:floors','Floor studio')+button('tool:home','All tools')+'</div>'
+  c.innerHTML='<div class="tiles16">'+button('studio17','V17 workspace')+['find','route','range','gps','cinema','view','health','saved'].map((k,i)=>button(k,['Find a place or tool','Route studio','Walking range','GPS assistant','3D showcase','Display & access','System health','Route collections'][i])).join('')+button('tool:floors','Floor studio')+button('tool:home','All tools')+'</div>'
  }]
  function apply(){
   const p=pref(),b=document.body
@@ -90,7 +91,7 @@ export function atlas16(ctx){
  }
  actions.safe=()=>{close();s.reveal();api.view(false);toast('Using the 2D map')}
  actions.checkCache=async()=>{
-  if(location.protocol==='file:')return cacheState(100,'Portable copy · all 23 campus photos and maps are embedded.')
+  if(location.protocol==='file:')return cacheState(100,api.pack?.edition?'Portable edition · '+api.pack.edition:'Portable copy · all 23 campus photos and maps are embedded.')
   if(!('caches' in window))return cacheState(0,'Offline storage unavailable.')
   try{
    if(s.cache16?.[0]>0&&s.cache16[0]<100&&performance.now()-(s.cacheAt16||0)<20000)return cacheState(...s.cache16)
@@ -115,7 +116,7 @@ export function atlas16(ctx){
   $('gps').insertAdjacentHTML('afterend','<button id="signal16" hidden data-a16="gps" aria-label="GPS accuracy"></button>')
  }
  extras()
- discover({...base,search});tripDesk(base);positionDesk(base);sceneDesk(base)
+ discover({...base,search});tripDesk(base);positionDesk(base);sceneDesk(base);launch17(base)
  s.refresh16=()=>{s.scene16=pref().scene||{};apply()}
  apply()
  // Bind once so redrawing the map and changing languages do not add listeners.

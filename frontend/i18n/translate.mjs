@@ -1,6 +1,7 @@
 import {dict} from './strings.mjs'
 import {hindi} from './locale.mjs'
 
+import {language16,dynamic16} from './v16.mjs'
 const interfaceRows=`
 More|ಇನ್ನಷ್ಟು|और
 Minimise|ಕುಗ್ಗಿಸಿ|छोटा करें
@@ -471,6 +472,10 @@ Back|पीछे
 Location blocked by page policy|पेज नीति से स्थान अवरुद्ध है
 Use a valid HTTPS server address.|सही HTTPS सर्वर पता डालें।
 `.trim().split('\n').map(row=>row.split('|'))))
+ for(const row of language16.trim().split('\n')){
+  const [en,kn,hi]=row.split('|')
+  dict[en]??=kn;hindi[en]??=hi
+ }
  for(const row of interfaceRows.trim().split('\n')){
   const [en,kn,hi]=row.split('|')
   dict[en]=kn;hindi[en]=hi
@@ -488,7 +493,8 @@ export function translateInterface(language,t){
    const key=prior?.last===token?prior.key:token
    let result=t(key)
    if(result===key&&language()!=='en'){
-    const dynamic=key.match(/^(Level|Leg|Time to leave|Disconnected groups|Next class|Unverified schematic|Parked|Optimising…|Imported|Screen lock active|Closed|Hazard|Report|Post|Check issue)([ ·#].*)$/)
+    result=dynamic16(result,language())
+    const dynamic=result.match(/^(Level|Leg|Time to leave|Disconnected groups|Next class|Unverified schematic|Parked|Optimising…|Imported|Screen lock active|Closed|Hazard|Report|Post|Check issue)([ ·#].*)$/)
     if(dynamic)result=t(dynamic[1])+dynamic[2]
     result=result.split(' · ').map(part=>t(part)).join(' · ')
     for(const label of ['places','road closures','points. No indoor GPS. Check corridors before use.']){
