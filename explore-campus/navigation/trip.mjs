@@ -1,4 +1,4 @@
-import {dist,length,clearLine} from './route.mjs'
+import {dist,clearLine} from './route.mjs'
 import {localStamp} from '../tools/planner.mjs'
 
 export function tripMonitor(s,data){

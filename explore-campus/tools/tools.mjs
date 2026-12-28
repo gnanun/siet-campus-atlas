@@ -5,7 +5,7 @@ import {addSuite} from './suite.mjs'
 import {vaultPrefix} from '../navigation/field.mjs'
 import {extendTools} from './extras.mjs'
 import {nextEntry,clashes,orderStops,routeCommand,closeNames} from './planner.mjs'
-import {center,dist,edges,approach,length,gps,turns,journey,clearLine} from '../navigation/route.mjs'
+import {center,dist,edges,approach,length,gps,journey} from '../navigation/route.mjs'
 import {floorEditor} from '../maps/indoor/floors.mjs'
 
 export function campusTools(api){
@@ -244,7 +244,7 @@ export function campusTools(api){
    if(!$('#startTrip'))return
    notice('Optimising… '+(cost.length+1)+' / '+ids.length)
    cost.push(ids.map(b=>{if(a===b)return 0;const path=api.runTrip(at(a),at(b)).paths[0];return path?length(path):Infinity}))
-   await new Promise(resolve=>setTimeout(resolve,0))
+   await new Promise(resolve=>{setTimeout(resolve,0)})
   }
   if(ids.join()!==[+base,...group].join()||!$('#startTrip'))return
   group=orderStops(group,cost);$('#legBar')?.remove();open('trip');notice('Shortest stop order')

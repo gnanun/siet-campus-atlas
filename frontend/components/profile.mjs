@@ -2,7 +2,7 @@ import {vaultPrefix} from '../../explore-campus/navigation/field.mjs'
 import release from '../../config/release.json' with {type:'json'}
 export function profileDesk(ctx){
  const {api,$,pages,actions,at,btn,field,sel,check,note,notice,download,open,settings,store,guest,save,key,names,events,battery}=ctx
- const {s,places,data,esc}=api
+ const {s,places,data}=api
  const prefix=vaultPrefix(),root=key.slice(prefix.length),prefs=api.settingsKey.slice(prefix.length)
  const profiles=()=>JSON.parse(localStorage.getItem('atlas.people')||'{}')
  const switchTo=id=>{localStorage.setItem('atlas.active',id);location.reload()}

@@ -44,8 +44,14 @@ with TemporaryDirectory() as t:
   print('PASS simulated live-share start, protected update, read and revoke')
   plan=dict(place=8,body='{"nodes":[],"links":[]}',stamp='')
   call('publish-floor',plan,student,403)
+  for bad in ['{','null','{"nodes":[]}', '{"nodes":[null],"links":[]}', '{"nodes":[],"links":[[0,1]]}']:
+   call('publish-floor',dict(plan,body=bad),admin,400)
+  assert call('floor',plan)==None
   stamp=call('publish-floor',plan,admin);assert stamp==call('floor',plan)['stamp']
   call('publish-floor',plan,admin,409)
+  call('publish-floor',dict(plan,body='{',stamp=stamp),admin,400)
+  assert call('floor',plan)['stamp']==stamp
+  print('PASS invalid floor plans rejected without replacing existing revision')
   d=call('dashboard',{},admin);data=d['data'];data['closed'].append(0);data['reasons']={'0':'repairs'}
   call('save',dict(rev=d['rev'],data=data),admin)
   assert call('version')>d['rev'] and 0 in json.load(urlopen(base+'data'))['closed']

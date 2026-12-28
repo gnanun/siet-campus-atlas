@@ -20,7 +20,7 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
   p.set_default_timeout(18000);p.on('dialog',lambda d:d.accept());p.on('pageerror',lambda e:errors.append(str(e)))
   p.goto(url+'/#place=8');p.wait_for_selector('#go')
   assert p.input_value('#to')=='8'
-  p.click('#tools');p.click('[data-do=board]');p.wait_for_selector('#posts:has-text("Workshop")')
+  p.click('#others');p.click('#tools');p.click('[data-do=board]');p.wait_for_selector('#posts:has-text("Workshop")')
   p.click('[data-do=back]');p.click('[data-do=location]');p.click('[data-do=beacon]');p.wait_for_selector('#liveBadge',state='attached')
   p.click('[data-do=revoke]');p.wait_for_selector('#liveBadge',state='detached')
   print('PASS hosted deep link, admin notice, public board and controlled live location')
@@ -29,7 +29,7 @@ with TemporaryDirectory() as tmp,sync_playwright() as pw:
   a.wait_for_selector('#ops h2:has-text("revision 2")')
   p.wait_for_selector('#revision',timeout=40000)
   assert not p.is_visible('#turn')
-  p.click('#revision');p.wait_for_selector('#tools');p.click('#tools');p.click('[data-do=site]');p.wait_for_selector('#content:has-text("Maintenance")')
+  p.click('#revision');p.click('#others');p.click('#tools');p.click('[data-do=site]');p.wait_for_selector('#content:has-text("Maintenance")')
   print('PASS closure saved, active guidance suspended, new map retrieved with reason')
   assert not errors,errors
   b.close()

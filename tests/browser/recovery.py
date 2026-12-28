@@ -16,6 +16,9 @@ with sync_playwright() as w:
  assert 'unavailable' in p.inner_text('#status')
  p.evaluate('sample(26000)');assert 'Weak' in p.inner_text('#status') and not p.is_visible('#go')
  p.evaluate('sample(0)');assert p.is_visible('#go')
+ p.evaluate('sample(7000,200,850)')
+ assert p.is_visible('#go') and 'GPS ±' in p.inner_text('#status')
+ print('PASS delayed off-campus reading ignored after fresh outdoor fix')
  p.select_option('#from','32');assert p.evaluate('stopCount')==1
  p.select_option('#from','gps');p.evaluate('sample(35000)');assert not p.is_visible('#go')
  p.evaluate('sample(0)');assert p.is_visible('#go')

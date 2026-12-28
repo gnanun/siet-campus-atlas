@@ -37,4 +37,4 @@ try{
  await check('/api/save',409,{rev,data})
  await check('/api/logout',200,{});await check('/api/dashboard',403,{})
  console.log('PASS',n,'HTTP responses including assets, authentication, roles, reporting, revisions, logout')
-}finally{server.kill();await new Promise(ok=>server.once('close',ok));rmSync(env.STORE,{recursive:true})}
+}finally{server.kill();await new Promise(ok=>{server.once('close',ok)});rmSync(env.STORE,{recursive:true})}

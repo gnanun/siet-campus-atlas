@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {journey,edges,length,dist} from '../../explore-campus/navigation/route.mjs'
+import {journey} from '../../explore-campus/navigation/route.mjs'
 import d from '../../explore-campus/maps/outdoor/campus.json' with {type:'json'}
 let n=0
 for(let mode of ['car','bike','cycle'])for(let from of [...d.openings,...d.roadStarts].map(o=>o.point))for(let q of d.places.filter(p=>p.gates)){

@@ -74,7 +74,7 @@ function rectify(source,corners,contrast){
  pen.putImageData(dst,0,0);return work
 }
 export function edit13(u){
- const {$,plan,floor,tools,building,esc,save,notice,download,backgrounds,bgKey,render,draw,autoLabel,replace,nodeIndex,indices,getPath}=u
+ const {$,plan,floor,tools,building,esc,save,notice,download,backgrounds,bgKey,draw,autoLabel,replace,nodeIndex,indices,getPath}=u
  const n=plan.nodes[nodeIndex],layers=tools.layers??={},zones=()=>plan.zones??=[]
  const b=(key,l)=>'<button data-edit="'+key+'">'+l+'</button>'
  const box=document.createElement('details');box.open=!!tools.more;box.id='advanced13'

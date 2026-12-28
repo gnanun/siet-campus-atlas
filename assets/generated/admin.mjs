@@ -442,20 +442,30 @@
     if (!cfg.enabled) return;
     const el = $("#google"), script = document.createElement("script");
     script.src = "https://accounts.google.com/gsi/client";
+    const unavailable = () => {
+      el.hidden = true;
+      if (!$("form").hidden) status.textContent = "Google is unavailable. Use your college login.";
+    };
     script.onload = () => {
       if ($("form").hidden) return;
-      el.hidden = false;
-      google.accounts.id.initialize({ client_id: cfg.client, nonce: cfg.nonce, auto_select: false, callback: async ({ credential }) => {
-        try {
-          await signedIn(await api("google/login", { credential }));
-        } catch {
-          el.hidden = true;
-          status.textContent += " · Reload to retry";
-        }
-      } });
-      google.accounts.id.renderButton(el, { theme: "outline", size: "large" });
+      const id = window.google?.accounts?.id;
+      if (!id) return unavailable();
+      try {
+        el.hidden = false;
+        id.initialize({ client_id: cfg.client, nonce: cfg.nonce, auto_select: false, callback: async ({ credential }) => {
+          try {
+            await signedIn(await api("google/login", { credential }));
+          } catch {
+            el.hidden = true;
+            status.textContent += " · Reload to retry";
+          }
+        } });
+        id.renderButton(el, { theme: "outline", size: "large" });
+      } catch {
+        unavailable();
+      }
     };
-    script.onerror = () => status.textContent = "Google is unavailable. Use your college login.";
+    script.onerror = unavailable;
     document.head.append(script);
   }
   guarded(googleButton)();

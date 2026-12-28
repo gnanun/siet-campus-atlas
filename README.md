@@ -1,5 +1,7 @@
 # SIET Campus Atlas V1
 
+[Code audit and test coverage](docs/audit.md)
+
 [Open the live campus map](https://gnanun.github.io/siet-campus-atlas/) · [SIET-V1.html](html/SIET-V1.html) · [Source ZIP](https://github.com/gnanun/siet-campus-atlas/archive/refs/heads/main.zip) · [Build and deployment checks](https://github.com/gnanun/siet-campus-atlas/actions/workflows/standalone.yml)
 
 The first dashboard visit in each tab shows a skippable ten-second welcome. Use **Explore campus → More → My campus** for personal shortcuts. Open **More → Map tools** for the planner, GPS coach and offline downloads.

@@ -3,7 +3,7 @@ import {discover} from '../../frontend/dashboard/discover.mjs'
 import {tripDesk} from '../navigation/desk.mjs'
 import {positionDesk} from '../navigation/position.mjs'
 import {sceneDesk} from '../maps/3d/controls.mjs'
-import {search,center,dist} from '../navigation/route.mjs'
+import {search} from '../navigation/route.mjs'
 
 export function atlas16(ctx){
  const {api,save,user,open,at,links}=ctx

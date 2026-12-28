@@ -28,6 +28,8 @@ jobs:
         run: |
           npm test
           node tests/maps/indoor-graph.mjs
+          node tests/maps/audit.mjs
+          node tests/maps/exit-paths.mjs
           node tests/unit/journeys.mjs
           node tests/unit/animation.mjs
           node tests/unit/student.mjs
@@ -53,7 +55,7 @@ jobs:
           python -m pip install -q playwright pillow
           export CHROME="$(which google-chrome)"
           failed=0
-          for suite in highlights atlas workspace responsive field student visitor local-gps journeys gps-switch recovery field-replay indoor2d indoor3d permissions controls stationary directory cache context print-qr; do
+          for suite in highlights atlas workspace responsive field student visitor local-gps journeys gps-switch recovery field-replay indoor2d indoor3d permissions controls stationary directory cache context print-qr location submission workbench desktop-navigation; do
             echo "Testing $suite"
             python -u "tests/browser/$suite.py" index.html || failed=1
           done

@@ -99,7 +99,7 @@ export function extendTools(ctx){
     if(p.id===from.id||kind&&p.kind!==kind||photos&&!p.photos.length||saved&&!user().favs.includes(p.id))continue
     const m=direct?dist(Array.isArray(from)?from:ctx.point(from),ctx.point(p)):walk(from,p),minutes=Math.ceil(m/monitor.pace())
     if(isFinite(m)&&(direct||!limit||minutes<=limit))found.push({p,m,minutes})
-    if(found.length%3===0)await new Promise(r=>setTimeout(r,0))
+    if(found.length%3===0)await new Promise(r=>{setTimeout(r,0)})
    }
    if(!dest.isConnected||token!==serial)return
    dest.innerHTML=found.sort((a,b)=>a.m-b.m).map(({p,m,minutes})=>btn('nearGo:'+p.id,name(p)+' · '+Math.round(m)+' m'+(direct?'':' · '+minutes+' min'),'item')).join('')||note('No results')

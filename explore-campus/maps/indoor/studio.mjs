@@ -1,7 +1,7 @@
 import {diagramPDF} from '../../navigation/field.mjs'
 
 export function floorExtensions(u){
- const {c,$,floor,building,buildings,plan,end,esc,options,notice,download,save,store,guest,qr,openLevel,restore,tools,trace}=u
+ const {$,floor,building,buildings,plan,end,esc,options,notice,download,save,store,guest,qr,openLevel,restore,tools,trace}=u
  const n=plan.nodes[end],here=plan.nodes.map((p,i)=>[i,p]).filter(([,p])=>p.floor===floor)
  const val=(id,limit,min=0)=>Math.min(limit,Math.max(min,Number($(id).value)||0))
  const meta=plan.guides?.[floor]||{}

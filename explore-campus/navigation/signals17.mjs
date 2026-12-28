@@ -10,11 +10,11 @@ export function report17(rows,threshold=20){
 }
 export function signals17({api,$,at,options,actions,button:b,pages,picker,show,close,save,sel,toast,download}){
  const {s,state,data}=api
- let rows=[],redraw,lastAlert=0,lastAsk=0,failed='',returnToCar=false
+ let rows=[],redraw,lastAlert=0,lastAsk=0,returnToCar=false
  const warning=()=>options().warning||20
- const reset=()=>{rows=[];lastAlert=lastAsk=0;failed='';redraw?.()}
+ const reset=()=>{rows=[];lastAlert=lastAsk=0;returnToCar=false;redraw?.()}
  s.cancel17=reset
- s.issue17=code=>{if(code)failed=code;redraw?.()}
+ s.issue17=()=>redraw?.()
  s.adapt17=!!options().adaptive
  s.sample17=(p,accuracy,ts)=>{
   const raw=s.raw16||p,offset=s.path?.length>1?snap(p,edges([s.path])).d:null

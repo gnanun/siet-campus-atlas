@@ -470,7 +470,7 @@ function render(){
  main.querySelectorAll('[data-path]').forEach(b=>b.onclick=()=>{index=+b.dataset.path;plan();fitRoute()})
  if($('#locate'))btn('locate',()=>{requested=true;track(true)})
  if($('#preview'))btn('preview',tour)
- if(manual&&s.path)manualDeck(main,t,mode==='chair'?t('Unverified wheelchair route. Ramps, steps, slopes and kerbs have not been surveyed.'):leg? t(phase)+(leg.walk.length?' · '+t('Park and walk')+' '+measure(length(leg.walk)):''):null)
+ if(manual&&s.path)manualDeck(main,t,mode==='chair'?t('Unverified wheelchair route. Ramps, steps, slopes and kerbs have not been surveyed.'):leg? t('Estimated vehicle access · confirm permission and signs')+(leg.walk.length?' · '+t('Park and walk')+' '+measure(length(leg.walk)):''):null)
  if(exitStart&&s.path)steps()
  if($('#go')){btn('go',()=>{if(active){stop();setStatus(from==='gps'?(s.loc?'GPS':'GPS pending'):'Manual preview');if(from==='gps'&&!s.loc)plan();else render();map.draw();return}begin()})
  if(pendingWalk||length(s.path)<=1){
@@ -658,10 +658,14 @@ function track(focus=false){
  try{provider=navigator.geolocation}catch{return blocked('denied')}
  if(typeof provider?.watchPosition!=='function')return blocked('unavailable')
  $('#gps').setAttribute('aria-pressed','true');setStatus('GPS pending')
+ let newest=0
  function fix({coords,timestamp}){
  if(session!==serial)return
+ // An adaptive one-shot reading can overtake a queued watch callback.
+ if(timestamp<newest)return
  const {latitude,longitude,accuracy}=coords
  if(![latitude,longitude,accuracy,timestamp].every(Number.isFinite)||Math.abs(latitude)>90||Math.abs(longitude)>180||accuracy<0||Date.now()-timestamp>20000||timestamp>Date.now()+5000)return lost('Weak GPS','stale')
+ newest=timestamp
  if(accuracy>100)return lost('Weak GPS','weak')
  let p=local(latitude,longitude)
  s.raw16=p.slice()
