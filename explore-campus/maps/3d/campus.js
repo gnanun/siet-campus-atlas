@@ -9,13 +9,19 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 
 
 
-window.startCampus=function(data,state,select,photoURL,geometry){
+window.startCampus=function(data,state,select,photoURL,geometry,onFailure){
  const {center,edges,inside,dist,accessNetwork,snap,clearLine,canWalk}=geometry
  const perimeter=data.places.find(p=>p.kind==='boundary')
  const scenery=data.places.filter(p=>p!==perimeter)
  const park=scenery.find(p=>p.appearance?.shrubs)
  const $=id=>document.getElementById(id),canvas=$('world'),view=$('viewport'),V=T.Vector3
- const gpu=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+ // Limit graphics memory on WebKit and touch devices. Avoid a second GPU
+ // allocation for multisampling and do not force a discrete GPU on laptops.
+ const compact=matchMedia('(pointer:coarse)').matches||/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg\//.test(navigator.userAgent)
+ const attrs={antialias:!compact,alpha:false,powerPreference:compact?'default':'high-performance'}
+ const context=canvas.getContext('webgl2',attrs)||canvas.getContext('webgl2',{antialias:false,alpha:false})
+ if(!context||context.isContextLost())throw Error('WebGL 2 unavailable')
+ const gpu=new T.WebGLRenderer({canvas,context,...attrs})
  const gl=gpu.getContext(),hardware=gl.getExtension('WEBGL_debug_renderer_info')
  const software=hardware&&/swiftshader|llvmpipe/i.test(gl.getParameter(hardware.UNMASKED_RENDERER_WEBGL))
  const cam=new T.PerspectiveCamera(47,1,.16,3600),scene=new T.Scene(),orbit=new OrbitControls(cam,canvas)
@@ -47,7 +53,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  const hemi=new T.HemisphereLight(0xf1f7ff,0xd6c3b0,1.51);scene.add(hemi)
  const sun=new T.DirectionalLight(0xffefd7,2.32)
  sun.position.set(196,380,65);sun.target.position.set(460,0,260);scene.add(sun,sun.target)
- gpu.shadowMap.enabled=innerWidth>760&&!software;gpu.shadowMap.type=T.PCFSoftShadowMap;gpu.shadowMap.autoUpdate=false;gpu.shadowMap.needsUpdate=true
+ gpu.shadowMap.enabled=innerWidth>760&&!software&&!compact;gpu.shadowMap.type=T.PCFSoftShadowMap;gpu.shadowMap.autoUpdate=false;gpu.shadowMap.needsUpdate=true
  sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-400,right:400,bottom:-330,top:330,near:1,far:1000});sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(software?2048:4096,software?2048:4096);sun.shadow.radius=2;sun.shadow.bias=-.00035;sun.shadow.normalBias=.16
  const arcs=[]
  const unit=new T.BoxGeometry(),round=new T.CylinderGeometry(1,1,1,12),leaf=new T.IcosahedronGeometry(1,0)
@@ -798,7 +804,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
   }
  }
  const leafMat=new T.MeshLambertMaterial({side:T.DoubleSide})
- const baseMat=software?new T.MeshLambertMaterial():new T.MeshStandardMaterial({roughness:.82})
+ const baseMat=software||compact?new T.MeshLambertMaterial():new T.MeshStandardMaterial({roughness:.82})
  const stoneMat=baseMat.clone();stoneMat.map=grain('#f1ede5',2)
  const fine=[],midRange=[]
  const roadMat=baseMat.clone();roadMat.map=grain('#eeeeee',3)
@@ -964,10 +970,13 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  orbit.addEventListener('change',()=>{dirty=true})
  orbit.addEventListener('start',()=>{flight=null;panStart=arrival=0})
  function resize(){
- if(!canvas.clientWidth)return
- gpu.setPixelRatio((Number(state.scene16?.quality)||Math.min(quality,state.v13?.quality||1))*(software?Math.min(1,900/canvas.clientWidth):Math.min(1.5,devicePixelRatio)))
- gpu.setSize(canvas.clientWidth,canvas.clientHeight,false)
- cam.aspect=canvas.clientWidth/canvas.clientHeight;cam.updateProjectionMatrix();dirty=true
+ const w=canvas.clientWidth,h=canvas.clientHeight
+ if(!w||!h||gl.isContextLost())return
+ const requested=(Number(state.scene16?.quality)||Math.min(quality,state.v13?.quality||1))*(software?Math.min(1,900/w):Math.min(1.5,devicePixelRatio))
+ const ratio=compact?Math.min(requested,Math.sqrt(1400000/(w*h)),gpu.capabilities.maxTextureSize/Math.max(w,h)):requested
+ // One drawing-buffer update per actual size change, including rotation.
+ if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))gpu.setDrawingBufferSize(w,h,ratio)
+ cam.aspect=w/h;cam.updateProjectionMatrix();dirty=true
  }
  function fly(target,eye,instant=false){
  panStart=0;drone=false;avatar=arrival=0
@@ -1094,9 +1103,25 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  tag.classList.toggle('chosen',p===state.dest||state.matches.has(p))
  }
  }
+ let frame,failed=false
  function tick(time){
- if(gl.isContextLost())return
- requestAnimationFrame(tick)
+  if(gl.isContextLost()||failed)return
+  try{renderFrame(time)}catch(error){
+   failed=true
+   if(onFailure)onFailure(error)
+   else throw error
+   return
+  }
+  frame=requestAnimationFrame(tick)
+ }
+ canvas.addEventListener('webglcontextlost',()=>cancelAnimationFrame(frame))
+ canvas.addEventListener('webglcontextrestored',()=>{
+  if(failed)return
+  cancelAnimationFrame(frame)
+  previous=performance.now();dirty=true;gpu.shadowMap.needsUpdate=true
+  frame=requestAnimationFrame(tick)
+ })
+ function renderFrame(time){
  let dt=Math.min(.1,(time-previous)/1000);previous=time
  if(view.hidden||document.hidden||document.body.classList.contains('atHome'))return
  const wet=!!state.v12?.rain||!!document.querySelector('#weatherFx.rain:not([hidden])')
@@ -1201,7 +1226,7 @@ window.startCampus=function(data,state,select,photoURL,geometry){
  }
  resize();home(true,true)
  if(!state.reduced&&!software){cam.position.multiplyScalar(1.14);home(false,true)}
- sync();requestAnimationFrame(tick)
+ sync();frame=requestAnimationFrame(tick)
  addEventListener('resize',resize)
  function pose(){
  let v=ground?cam.position:orbit.target

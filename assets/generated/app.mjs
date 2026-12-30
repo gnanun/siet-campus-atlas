@@ -5585,6 +5585,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       clearTimeout(timer);
       timer = setTimeout(() => t.hidden = true, 3800);
     };
+    s.modelNote = toast;
     const dispose = () => {
       teardown();
       teardown = () => {
@@ -10455,6 +10456,23 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       c.arc(x, y, r, 0, 7);
       c.fill();
     }
+    const elevation = (p) => tilt < 1 && p.kind === "building" ? p.height || 12.8 : 0;
+    function facades(p, base, roof, active) {
+      const walls = base.map((a, i) => [a, base[(i + 1) % base.length], roof[(i + 1) % base.length], roof[i]]);
+      walls.sort((a, b) => a[0][1] + a[1][1] - b[0][1] - b[1][1]);
+      for (const face of walls) {
+        const [a, b, u, v] = face;
+        const light = (b[0] - a[0]) * (b[1] - a[1]) > 0;
+        shape(face, active ? light ? "#539dc6" : "#3178a2" : light ? "#bbafa1" : "#85939a", "#6d7e84", 0.6);
+        if (!p.restricted) hits.push([face, p]);
+        if (z < 1.4 || Math.abs(a[0] - b[0]) < 5) continue;
+        const floors = p.floors || 4;
+        for (let i = 0; i < floors; i++) {
+          const edge = (a2, b2, r) => [a2[0], a2[1] + (b2[1] - a2[1]) * (i + r) / floors];
+          shape([edge(a, v, 0.28), edge(b, u, 0.28), edge(b, u, 0.73), edge(a, v, 0.73)], light ? "#46667e" : "#284a61");
+        }
+      }
+    }
     function draw() {
       if (canvas.hidden || !canvas.clientWidth) return;
       w = canvas.clientWidth;
@@ -10545,7 +10563,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       }
       let blocks = visible.filter((p) => p.kind === "building").sort((a, b) => project2(center(a))[1] - project2(center(b))[1]);
       for (let p of blocks) {
-        let roof = poly(p), active = s.dest === p;
+        const base = poly(p), height = elevation(p), active = s.dest === p;
+        const roof = height ? p.pts.map((v) => project2(v, height)) : base;
+        if (height) facades(p, base, roof, active);
         shape(roof, active ? "#80daff" : s.matches.has(p) ? "#ffd575" : "#e0e8e3", active ? "#168bff" : "#faf9e9", active ? 3 : 1);
         if (!p.restricted) hits.push([roof, p]);
       }
@@ -10601,7 +10621,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         c.font = "600 " + (s.large ? 16 : small() ? 13 : 12) + "px system-ui";
         c.textBaseline = "middle";
         for (let p of [...visible].filter((p2) => !p2.restricted && !["boundary", "road"].includes(p2.kind)).sort((a, b) => priority(b) - priority(a))) {
-          let [x, y] = project2(center(p)), name = s.name(p), width = c.measureText(name).width + 18, left = x - width / 2;
+          let [x, y] = project2(center(p), elevation(p)), name = s.name(p), width = c.measureText(name).width + 18, left = x - width / 2;
           let lo = 5, hi = w - 8;
           if (controls?.width && y + half >= controls.top - bounds.top && y - half <= controls.bottom - bounds.top) {
             const before = controls.left - bounds.left - 5, after = controls.right - bounds.left + 5;
@@ -10614,8 +10634,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
           if (p.kind === "gate" && s.hidden.has("entrances") || left < lo || y < half + 1 || left + width > hi || y > h - half || labels.some(([a, b, l]) => Math.abs(b - y) < (small() ? 34 : 27) && a < left + width + 4 && a + l + 4 > left)) continue;
           labels.push([left, y, width, p]);
           c.fillStyle = s.dest === p ? "#0264dc" : s.matches.has(p) ? "#915100" : "#09202de8";
+          const top = y - (small() ? 15 : 11), height = small() ? 30 : 23;
           c.beginPath();
-          c.roundRect(left, y - (small() ? 15 : 11), width, small() ? 30 : 23, 8);
+          if (typeof c.roundRect === "function") c.roundRect(left, top, width, height, 8);
+          else c.rect(left, top, width, height);
           c.fill();
           c.fillStyle = "white";
           c.fillText(name, left + 9, y + 1);
@@ -10733,7 +10755,11 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       draw();
     }
     draw();
-    return { pose, restore, draw, fit, home() {
+    return { pose, restore, draw, fit, relief(on2) {
+      tilt = on2 ? 0.72 : 1;
+      canvas.dataset.projection = on2 ? "relief" : "plan";
+      draw();
+    }, home() {
       framed = null;
       angle = 0;
       fly(427, 250, 1);
@@ -10806,6 +10832,10 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
     };
     function switchWorld(on2) {
       s.reveal?.();
+      if (unavailable) {
+        relief(!!on2);
+        return;
+      }
       if (scenePending && !twin) sceneWanted = !!on2;
       if (on2 && pack?.scene && !twin && !scenePending) {
         loadScene(true);
@@ -10827,79 +10857,125 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         twin.sync();
       } else overview.restore(pose);
     }
-    let scenePending = false, sceneWanted = true;
+    let scenePending = false, sceneWanted = true, unavailable = false, basic = false, suspended;
+    const viewButton = $2("#view"), basicButton = $2("#basicView");
+    function relief(on2) {
+      basic = on2;
+      overview.relief(on2);
+      basicButton.textContent = on2 ? "3D" : "2D";
+      basicButton.title = basicButton.dataset.label = on2 ? "Switch to 2D" : "Switch to simplified 3D";
+      basicButton.setAttribute("aria-label", t(basicButton.title));
+    }
+    basicButton.onclick = () => relief(!basic);
+    function fallback(error, lost2 = false) {
+      const showModel = lost2 ? false : sceneWanted;
+      scenePending = false;
+      unavailable = true;
+      console.warn("Detailed 3D unavailable", error);
+      viewButton.removeAttribute("aria-busy");
+      viewButton.hidden = true;
+      basicButton.hidden = false;
+      if (view3) closeTour();
+      view3 = false;
+      twin = null;
+      document.body.classList.remove("virtual");
+      $2("#viewport").hidden = true;
+      $2("#plan").hidden = false;
+      relief(showModel);
+      if (s.path) fitRoute();
+      else if (s.dest) overview.fit(s.dest.pts);
+      const message = lost2 ? ["3D paused. Showing the map in 2D.", "3D ನಿಂತಿದೆ. 2D ನಕ್ಷೆ ತೋರಿಸಲಾಗುತ್ತಿದೆ.", "3D रुका है। 2D नक्शा दिख रहा है।"] : ["Showing simplified 3D. Directions are still available.", "ಸರಳ 3D ನಕ್ಷೆ. ಮಾರ್ಗದರ್ಶನ ಲಭ್ಯವಿದೆ.", "सरल 3D नक्शा। दिशा निर्देश उपलब्ध हैं।"];
+      if (!document.body.classList.contains("atHome")) queueMicrotask(() => s.modelNote?.(message[hi ? 2 : kn ? 1 : 0]));
+    }
+    const world = $2("#world");
+    world.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      if (!twin) return;
+      suspended = twin;
+      fallback("Graphics context lost", true);
+    });
+    world.addEventListener("webglcontextrestored", () => {
+      if (!suspended) return;
+      twin = suspended;
+      suspended = null;
+      unavailable = false;
+      if (basic) relief(false);
+      basicButton.hidden = true;
+      viewButton.hidden = false;
+      viewButton.textContent = "2D";
+      viewButton.title = viewButton.dataset.label = "Switch to 3D";
+      viewButton.setAttribute("aria-label", t(viewButton.title));
+    });
+    new ResizeObserver(() => {
+      if (view3) twin?.resize();
+    }).observe($2("#viewport"));
     function loadScene(explicit = false) {
-      if (twin) return;
+      if (twin || unavailable) return;
       if (scenePending) {
         if (explicit) sceneWanted = true;
         return;
       }
       if (s.lite17) {
         $2("#flatOnly").hidden = false;
-        $2("#view").hidden = true;
-        $2("#view").textContent = "2D";
+        viewButton.hidden = true;
+        viewButton.textContent = "2D";
         return;
       }
-      if (pack?.scene) {
-        const button = $2("#view");
-        button.textContent = "2D";
-        button.setAttribute("aria-label", button.title = button.dataset.label = "Switch to 3D");
-        if (!explicit && (matchMedia("(max-width: 760px)").matches || navigator.connection?.saveData)) return;
-        button.setAttribute("aria-busy", "true");
-      }
+      viewButton.textContent = "2D";
+      viewButton.setAttribute("aria-label", viewButton.title = viewButton.dataset.label = "Switch to 3D");
+      if (pack?.scene && !explicit && (matchMedia("(max-width: 760px)").matches || navigator.connection?.saveData)) return;
+      viewButton.setAttribute("aria-busy", "true");
+      viewButton.textContent = "…";
       scenePending = true;
       sceneWanted = true;
       function mount() {
-        $2("#view").removeAttribute("aria-busy");
-        if (!sceneWanted || document.body.classList.contains("atHome")) {
-          scenePending = false;
-          return;
-        }
+        scenePending = false;
+        viewButton.removeAttribute("aria-busy");
+        viewButton.textContent = "2D";
+        if (!sceneWanted || document.body.classList.contains("atHome")) return;
         try {
-          window.loadAtlasScene?.();
+          if (!window.startCampus) window.loadAtlasScene?.();
           $2("#viewport").hidden = false;
-          twin = window.startCampus(data, s, choose, photoURL, { center, edges, inside, dist, accessNetwork, snap, clearLine, canWalk });
+          twin = window.startCampus(data, s, choose, photoURL, { center, edges, inside, dist, accessNetwork, snap, clearLine, canWalk }, fallback);
           view3 = true;
           $2("#plan").hidden = true;
           document.body.classList.add("virtual");
-          $2("#view").textContent = "3D";
-          $2("#view").setAttribute("aria-label", $2("#view").title = $2("#view").dataset.label = "Switch to 2D");
-          new ResizeObserver(() => {
-            if (view3) twin?.resize();
-          }).observe($2("#viewport"));
+          viewButton.textContent = "3D";
+          viewButton.setAttribute("aria-label", viewButton.title = viewButton.dataset.label = "Switch to 2D");
           if (s.path) fitRoute();
           else if (s.dest) twin.fit(s.dest.pts);
-          $2("#world").addEventListener("webglcontextlost", (e) => {
-            e.preventDefault();
-            switchWorld(false);
-            $2("#view").hidden = true;
-            $2("#flatOnly").hidden = false;
-            twin = null;
-          });
         } catch (e) {
-          console.warn("2D fallback", e);
-          $2("#viewport").hidden = true;
-          $2("#view").hidden = true;
-          $2("#flatOnly").hidden = false;
-          overview.draw();
+          fallback(e);
         }
       }
-      if (pack && !pack.scene || window.startCampus) mount();
-      else {
-        const tag = document.createElement("script");
-        tag.src = pack?.scene || "/scene.js";
-        tag.onload = mount;
-        tag.onerror = () => {
-          tag.remove();
-          scenePending = false;
-          $2("#view").removeAttribute("aria-busy");
-          $2("#view").title = "3D unavailable · tap to retry";
-          $2("#view").setAttribute("aria-label", $2("#view").title);
-          $2("#view").textContent = "2D";
-          overview.draw();
-        };
-        document.head.append(tag);
+      if (pack && !pack.scene || window.startCampus) {
+        mount();
+        return;
       }
+      const tag = document.createElement("script");
+      tag.src = pack?.scene || "/scene.js";
+      function finish() {
+        clearTimeout(timer);
+        tag.onload = tag.onerror = null;
+        tag.remove();
+      }
+      function retry() {
+        finish();
+        scenePending = false;
+        viewButton.removeAttribute("aria-busy");
+        viewButton.title = viewButton.dataset.label = "3D unavailable · tap to retry";
+        viewButton.setAttribute("aria-label", t(viewButton.title));
+        viewButton.textContent = "2D";
+        if (sceneWanted) s.modelNote?.(hi ? "3D लोड नहीं हुआ। फिर से प्रयास करने के लिए दृश्य दबाएँ।" : kn ? "3D ಲೋಡ್ ಆಗಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ವೀಕ್ಷಣೆ ಒತ್ತಿ." : "3D didn’t load. Tap View to retry.");
+        overview.draw();
+      }
+      const timer = setTimeout(retry, 3e4);
+      tag.onload = () => {
+        finish();
+        mount();
+      };
+      tag.onerror = retry;
+      document.head.append(tag);
     }
     const current = () => view3 ? twin : overview;
     const map = {
@@ -12035,6 +12111,18 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         lost("Last known position · waiting for GPS", "last", true);
       }
     }, 5e3);
+    let backgroundAt = null;
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        backgroundAt = watch != null ? Date.now() : null;
+        return;
+      }
+      const since = backgroundAt;
+      backgroundAt = null;
+      if (since == null || watch == null || from !== "gps" || Date.now() - since < 25e3 || Date.now() - lastFix < 25e3) return;
+      if (s.position) lost("Last known position · waiting for GPS", "last", Date.now() - lastFix <= 6e4);
+      track();
+    });
     let resumeGPS = false;
     addEventListener("pagehide", () => {
       resumeGPS = watch != null;

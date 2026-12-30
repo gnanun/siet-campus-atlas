@@ -37,6 +37,25 @@ export function createMap(canvas,d,s,select){
  if(line){c.lineWidth=width;c.strokeStyle=line;c.stroke()}
  }
  function dot([x,y],r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+ // Low-memory axonometric projection. It shares the plan's real footprints,
+ // route, picking, GPS and rotation even when the GPU is unavailable.
+ const elevation=p=>tilt<1&&p.kind==='building'?p.height||12.8:0
+ function facades(p,base,roof,active){
+  const walls=base.map((a,i)=>[a,base[(i+1)%base.length],roof[(i+1)%base.length],roof[i]])
+  walls.sort((a,b)=>a[0][1]+a[1][1]-b[0][1]-b[1][1])
+  for(const face of walls){
+   const [a,b,u,v]=face
+   const light=(b[0]-a[0])*(b[1]-a[1])>0
+   shape(face,active?(light?'#539dc6':'#3178a2'):(light?'#bbafa1':'#85939a'),'#6d7e84',.6)
+   if(!p.restricted)hits.push([face,p])
+   if(z<1.4||Math.abs(a[0]-b[0])<5)continue
+   const floors=p.floors||4
+   for(let i=0;i<floors;i++){
+    const edge=(a,b,r)=>[a[0],a[1]+(b[1]-a[1])*(i+r)/floors]
+    shape([edge(a,v,.28),edge(b,u,.28),edge(b,u,.73),edge(a,v,.73)],light?'#46667e':'#284a61')
+   }
+  }
+ }
  function draw(){
  if(canvas.hidden||!canvas.clientWidth)return
  w=canvas.clientWidth;h=canvas.clientHeight
@@ -106,7 +125,9 @@ export function createMap(canvas,d,s,select){
  }
  let blocks=visible.filter(p=>p.kind==='building').sort((a,b)=>project(center(a))[1]-project(center(b))[1])
  for(let p of blocks){
- let roof=poly(p),active=s.dest===p
+ const base=poly(p),height=elevation(p),active=s.dest===p
+ const roof=height?p.pts.map(v=>project(v,height)):base
+ if(height)facades(p,base,roof,active)
   shape(roof,active?'#80daff':s.matches.has(p)?'#ffd575':'#e0e8e3',active?'#168bff':'#faf9e9',active?3:1)
  if(!p.restricted)hits.push([roof,p])
  }
@@ -139,7 +160,7 @@ export function createMap(canvas,d,s,select){
  const half=small()?15:12
  c.font='600 '+(s.large?16:small()?13:12)+'px system-ui';c.textBaseline='middle'
  for(let p of [...visible].filter(p=>!p.restricted&&!['boundary','road'].includes(p.kind)).sort((a,b)=>priority(b)-priority(a))){
- let [x,y]=project(center(p)),name=s.name(p),width=c.measureText(name).width+18,left=x-width/2
+ let [x,y]=project(center(p),elevation(p)),name=s.name(p),width=c.measureText(name).width+18,left=x-width/2
  let lo=5,hi=w-8
  if(controls?.width&&y+half>=controls.top-bounds.top&&y-half<=controls.bottom-bounds.top){
   const before=controls.left-bounds.left-5,after=controls.right-bounds.left+5
@@ -151,7 +172,11 @@ export function createMap(canvas,d,s,select){
  }
  if(p.kind==='gate'&&s.hidden.has('entrances')||left<lo||y<half+1||left+width>hi||y>h-half||labels.some(([a,b,l])=>Math.abs(b-y)<(small()?34:27)&&a<left+width+4&&a+l+4>left))continue
  labels.push([left,y,width,p]);c.fillStyle=s.dest===p?'#0264dc':s.matches.has(p)?'#915100':'#09202de8'
- c.beginPath();c.roundRect(left,y-(small()?15:11),width,small()?30:23,8);c.fill();c.fillStyle='white';c.fillText(name,left+9,y+1)
+ const top=y-(small()?15:11),height=small()?30:23
+ c.beginPath()
+ if(typeof c.roundRect==='function')c.roundRect(left,top,width,height,8)
+ else c.rect(left,top,width,height)
+ c.fill();c.fillStyle='white';c.fillText(name,left+9,y+1)
  }
  }
  if(s.position){
@@ -218,5 +243,9 @@ export function createMap(canvas,d,s,select){
  function pose(){return {x:cx,y:cy,angle,ppm:z}}
  function restore(v){framed=null;anim++;draw();cx=v.x;cy=v.y;angle=v.angle;scale*=v.ppm/z;draw()}
  draw()
- return {pose,restore,draw,fit,home(){framed=null;angle=0;fly(427,250,1)},zoom(k){framed=null;anim++;scale=Math.max(.4,Math.min(48,scale*k));draw()},rotate(a){framed=null;angle=a===null?0:angle+a;draw()},heading(h){framed=null;angle=-h*Math.PI/180;draw()}}
+ return {pose,restore,draw,fit,relief(on){
+  tilt=on ? .72 : 1
+  canvas.dataset.projection=on?'relief':'plan'
+  draw()
+ },home(){framed=null;angle=0;fly(427,250,1)},zoom(k){framed=null;anim++;scale=Math.max(.4,Math.min(48,scale*k));draw()},rotate(a){framed=null;angle=a===null?0:angle+a;draw()},heading(h){framed=null;angle=-h*Math.PI/180;draw()}}
 }

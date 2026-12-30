@@ -393,3 +393,16 @@ body[data-theme=light] #otherMenu button:hover,body[data-theme=light] #otherMenu
 }
 
 #routeBar #homeButton .monogram{background:white;object-fit:contain;border-radius:11px;padding:3px;display:block}
+
+/* Preserve space for Safari's dynamic toolbar and avoid automatic field zoom. */
+body #routeBar #basicView{width:100%;border:0;background:none;color:var(--accent);font-weight:700}
+#basicView:after{content:' ⇄';font-weight:400}
+@supports (-webkit-touch-callout:none){
+ body #routeBar .pick select,body #directory input{font-size:16px}
+}
+@supports not (height:100dvh){
+ body{--dock:64px}
+ body.routing{--dock:32vh}
+ body:not(.focusNav) #plan{height:calc(100vh - var(--bar) - var(--dock))}
+ body.focusNav #plan{height:100vh}
+}

@@ -14,6 +14,7 @@ export function atlas16(ctx){
  let teardown=()=>{},timer
  const button=(id,text,style='')=>'<button type="button" data-a16="'+esc(id)+'" class="'+style+'">'+esc(text)+'</button>'
  const toast=text=>{const t=$('toast16');t.textContent=text;t.hidden=false;clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,3800)}
+ s.modelNote=toast
  const dispose=()=>{teardown();teardown=()=>{}}
  const close=()=>{dispose();dlg.close()}
  dlg.addEventListener('close',()=>{if(!dlg.open)dispose()})

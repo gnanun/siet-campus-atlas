@@ -394,6 +394,19 @@ body[data-theme=light] #otherMenu button:hover,body[data-theme=light] #otherMenu
 
 #routeBar #homeButton .monogram{background:white;object-fit:contain;border-radius:11px;padding:3px;display:block}
 
+/* Preserve space for Safari's dynamic toolbar and avoid automatic field zoom. */
+body #routeBar #basicView{width:100%;border:0;background:none;color:var(--accent);font-weight:700}
+#basicView:after{content:' ⇄';font-weight:400}
+@supports (-webkit-touch-callout:none){
+ body #routeBar .pick select,body #directory input{font-size:16px}
+}
+@supports not (height:100dvh){
+ body{--dock:64px}
+ body.routing{--dock:32vh}
+ body:not(.focusNav) #plan{height:calc(100vh - var(--bar) - var(--dock))}
+ body.focusNav #plan{height:100vh}
+}
+
 /* Dashboard surfaces */
 #campusHome,#splash13{--deep:#122d3b;--teal:#00665d;position:fixed;inset:0;z-index:35;background:radial-gradient(ellipse at 92% 0,#d4f3ed80,transparent 52%),radial-gradient(ellipse at 5% 54%,#dde9fb90,transparent 45%),#f5f9fb;color:var(--deep);font-family:Inter,"Segoe UI",system-ui,sans-serif;overflow:auto;outline:0}
 #splash13{z-index:52;display:flex;align-items:center;justify-content:center;text-align:center;flex-direction:column;padding:28px}
@@ -903,8 +916,8 @@ body #campusHome .media17 .slide16 button:is(:hover,:focus-visible){background:#
  body #routeBar .pick select{display:block;min-width:0;width:100%;min-height:26px;line-height:1.25;margin:0;text-overflow:ellipsis}
  body #routeBar #findPlace{width:40px;height:42px;right:0;top:50%;transform:translateY(-50%)}
  body #routeBar .pick.endPoint{padding-right:41px}
- body #routeBar #view{min-height:27px}
- body #routeBar #view:after{content:"";position:absolute;inset:0}
+ body #routeBar :is(#view,#basicView){min-height:27px}
+ body #routeBar :is(#view,#basicView):after{content:"";position:absolute;inset:0}
  body #routeBar #others{min-height:42px;max-width:100%;padding:8px;gap:3px;white-space:nowrap}
  body #routeBar #others svg{flex:none}
  body #routeBar #homeButton{justify-content:center;padding:0;min-height:44px}

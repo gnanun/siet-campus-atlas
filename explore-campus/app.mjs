@@ -59,6 +59,7 @@ const photoURL=n=>{
 }
 function switchWorld(on){
  s.reveal?.()
+ if(unavailable){relief(!!on);return}
  if(scenePending&&!twin)sceneWanted=!!on
  if(on&&pack?.scene&&!twin&&!scenePending){loadScene(true);return}
  let pose=view3?twin.pose():overview.pose()
@@ -72,49 +73,106 @@ function switchWorld(on){
  $('#view').setAttribute('aria-label',switchLabel)
  if(view3){twin.resize();twin.restore(pose);twin.sync()}else overview.restore(pose)
 }
-let scenePending=false,sceneWanted=true
+let scenePending=false,sceneWanted=true,unavailable=false,basic=false,suspended
+const viewButton=$('#view'),basicButton=$('#basicView')
+function relief(on){
+ basic=on
+ overview.relief(on)
+ basicButton.textContent=on?'3D':'2D'
+ basicButton.title=basicButton.dataset.label=on?'Switch to 2D':'Switch to simplified 3D'
+ basicButton.setAttribute('aria-label',t(basicButton.title))
+}
+basicButton.onclick=()=>relief(!basic)
+function fallback(error,lost=false){
+ const showModel=lost?false:sceneWanted
+ scenePending=false
+ unavailable=true
+ console.warn('Detailed 3D unavailable',error)
+ viewButton.removeAttribute('aria-busy')
+ viewButton.hidden=true
+ basicButton.hidden=false
+ // Never query a failed renderer for its pose. Preserve the active trip and
+ // rebuild the frame from the same route and live position in the plan.
+ if(view3)closeTour()
+ view3=false
+ twin=null
+ document.body.classList.remove('virtual')
+ $('#viewport').hidden=true;$('#plan').hidden=false
+ relief(showModel)
+ if(s.path)fitRoute()
+ else if(s.dest)overview.fit(s.dest.pts)
+ const message=lost?
+  ['3D paused. Showing the map in 2D.','3D ನಿಂತಿದೆ. 2D ನಕ್ಷೆ ತೋರಿಸಲಾಗುತ್ತಿದೆ.','3D रुका है। 2D नक्शा दिख रहा है।']:
+  ['Showing simplified 3D. Directions are still available.','ಸರಳ 3D ನಕ್ಷೆ. ಮಾರ್ಗದರ್ಶನ ಲಭ್ಯವಿದೆ.','सरल 3D नक्शा। दिशा निर्देश उपलब्ध हैं।']
+ if(!document.body.classList.contains('atHome'))queueMicrotask(()=>s.modelNote?.(message[hi?2:kn?1:0]))
+}
+const world=$('#world')
+world.addEventListener('webglcontextlost',e=>{
+ e.preventDefault()
+ if(!twin)return
+ suspended=twin
+ fallback('Graphics context lost',true)
+})
+world.addEventListener('webglcontextrestored',()=>{
+ if(!suspended)return
+ // Three restores its resources during this event. Keep navigation in
+ // the foreground until the visitor explicitly requests the model again.
+ twin=suspended;suspended=null;unavailable=false
+ if(basic)relief(false)
+ basicButton.hidden=true
+ viewButton.hidden=false
+ viewButton.textContent='2D'
+ viewButton.title=viewButton.dataset.label='Switch to 3D'
+ viewButton.setAttribute('aria-label',t(viewButton.title))
+})
+new ResizeObserver(()=>{if(view3)twin?.resize()}).observe($('#viewport'))
 function loadScene(explicit=false){
- if(twin)return
+ if(twin||unavailable)return
  if(scenePending){if(explicit)sceneWanted=true;return}
- if(s.lite17){$('#flatOnly').hidden=false;$('#view').hidden=true;$('#view').textContent='2D';return}
- if(pack?.scene){
-  const button=$('#view')
-  button.textContent='2D'
-  button.setAttribute('aria-label',button.title=button.dataset.label='Switch to 3D')
-  if(!explicit&&(matchMedia('(max-width: 760px)').matches||navigator.connection?.saveData))return
-  button.setAttribute('aria-busy','true')
- }
+ if(s.lite17){$('#flatOnly').hidden=false;viewButton.hidden=true;viewButton.textContent='2D';return}
+ viewButton.textContent='2D'
+ viewButton.setAttribute('aria-label',viewButton.title=viewButton.dataset.label='Switch to 3D')
+ if(pack?.scene&&!explicit&&(matchMedia('(max-width: 760px)').matches||navigator.connection?.saveData))return
+ viewButton.setAttribute('aria-busy','true')
+ viewButton.textContent='…'
  scenePending=true;sceneWanted=true
  function mount(){
- $('#view').removeAttribute('aria-busy')
- if(!sceneWanted||document.body.classList.contains('atHome')){scenePending=false;return}
- try{
- window.loadAtlasScene?.()
- $('#viewport').hidden=false
- twin=window.startCampus(data,s,choose,photoURL,{center,edges,inside,dist,accessNetwork,snap,clearLine,canWalk})
- view3=true;$('#plan').hidden=true;document.body.classList.add('virtual')
- $('#view').textContent='3D'
- $('#view').setAttribute('aria-label',$('#view').title=$('#view').dataset.label='Switch to 2D')
- new ResizeObserver(()=>{if(view3)twin?.resize()}).observe($('#viewport'))
- if(s.path)fitRoute();else if(s.dest)twin.fit(s.dest.pts)
- $('#world').addEventListener('webglcontextlost',e=>{e.preventDefault();switchWorld(false);$('#view').hidden=true;$('#flatOnly').hidden=false;twin=null})
-}catch(e){console.warn('2D fallback',e);$('#viewport').hidden=true;$('#view').hidden=true;$('#flatOnly').hidden=false;overview.draw()}
+  scenePending=false
+  viewButton.removeAttribute('aria-busy')
+  viewButton.textContent='2D'
+  if(!sceneWanted||document.body.classList.contains('atHome'))return
+  try{
+   if(!window.startCampus)window.loadAtlasScene?.()
+   $('#viewport').hidden=false
+   twin=window.startCampus(data,s,choose,photoURL,{center,edges,inside,dist,accessNetwork,snap,clearLine,canWalk},fallback)
+   view3=true;$('#plan').hidden=true;document.body.classList.add('virtual')
+   viewButton.textContent='3D'
+   viewButton.setAttribute('aria-label',viewButton.title=viewButton.dataset.label='Switch to 2D')
+   if(s.path)fitRoute();else if(s.dest)twin.fit(s.dest.pts)
+  }catch(e){fallback(e)}
  }
- if((pack&&!pack.scene)||window.startCampus)mount()
- else{
-  const tag=document.createElement('script')
-  tag.src=pack?.scene||'/scene.js'
-  tag.onload=mount
-  tag.onerror=()=>{
-   tag.remove();scenePending=false
-   $('#view').removeAttribute('aria-busy')
-   $('#view').title='3D unavailable · tap to retry'
-   $('#view').setAttribute('aria-label',$('#view').title)
-   $('#view').textContent='2D'
-   overview.draw()
-  }
-  document.head.append(tag)
+ if((pack&&!pack.scene)||window.startCampus){mount();return}
+ const tag=document.createElement('script')
+ tag.src=pack?.scene||'/scene.js'
+ function finish(){
+  clearTimeout(timer)
+  tag.onload=tag.onerror=null
+  tag.remove()
  }
+ function retry(){
+  finish()
+  scenePending=false
+  viewButton.removeAttribute('aria-busy')
+  viewButton.title=viewButton.dataset.label='3D unavailable · tap to retry'
+  viewButton.setAttribute('aria-label',t(viewButton.title))
+  viewButton.textContent='2D'
+  if(sceneWanted)s.modelNote?.(hi?'3D लोड नहीं हुआ। फिर से प्रयास करने के लिए दृश्य दबाएँ।':kn?'3D ಲೋಡ್ ಆಗಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ವೀಕ್ಷಣೆ ಒತ್ತಿ.':'3D didn’t load. Tap View to retry.')
+  overview.draw()
+ }
+ const timer=setTimeout(retry,30000)
+ tag.onload=()=>{finish();mount()}
+ tag.onerror=retry
+ document.head.append(tag)
 }
 const current=()=>view3?twin:overview
 const map={
@@ -797,6 +855,17 @@ setInterval(()=>{if(!s.position)return
   s.accuracy=Math.max(26,s.accuracy)
   lost('Last known position · waiting for GPS','last',true)
  }},5000)
+// Safari can suspend a watch while the screen is locked without a pagehide.
+ // Only renew a previously active, stale watch. Never prompt a manual user.
+let backgroundAt=null
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){backgroundAt=watch!=null?Date.now():null;return}
+ const since=backgroundAt
+ backgroundAt=null
+ if(since==null||watch==null||from!=='gps'||Date.now()-since<25000||Date.now()-lastFix<25000)return
+ if(s.position)lost('Last known position · waiting for GPS','last',Date.now()-lastFix<=60000)
+ track()
+})
 let resumeGPS=false
 addEventListener('pagehide',()=>{resumeGPS=watch!=null;clearWatch();closeTour()})
 addEventListener('pageshow',e=>{if(e.persisted&&resumeGPS&&from==='gps'){forgetPosition();if(s.dest&&!active)plan();map.draw();track()}})
