@@ -15,7 +15,13 @@ with sync_playwright() as w:
  p.evaluate('pushError({code:2})')
  assert 'unavailable' in p.inner_text('#status')
  p.evaluate('sample(26000)');assert 'Weak' in p.inner_text('#status') and not p.is_visible('#go')
+ p.evaluate('''()=>{window.micro=age=>pushFix({coords:{latitude:13.378-200/110635,longitude:77.092+760/108320,accuracy:4},timestamp:(Date.now()-age)*1000})}''')
+ for age in [26000,-8000]:
+  p.evaluate('age=>micro(age)',age)
+  assert 'Weak GPS' in p.inner_text('#status') and not p.is_visible('#go')
+ p.evaluate('micro(0)');assert p.is_visible('#go')
  p.evaluate('sample(0)');assert p.is_visible('#go')
+ print('PASS microsecond and millisecond fixes, rejecting old and future timestamps')
  p.evaluate('sample(7000,200,850)')
  assert p.is_visible('#go') and 'GPS ±' in p.inner_text('#status')
  print('PASS delayed off-campus reading ignored after fresh outdoor fix')

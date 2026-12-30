@@ -11954,7 +11954,9 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
       $2("#gps").setAttribute("aria-pressed", "true");
       setStatus("GPS pending");
       let newest = 0;
-      function fix({ coords, timestamp }) {
+      const epochMS = (value) => Number.isFinite(value) && value >= 1e15 ? value / 1e3 : value;
+      function fix({ coords, timestamp: rawTime }) {
+        const timestamp = epochMS(rawTime);
         if (session !== serial) return;
         if (timestamp < newest) return;
         const { latitude, longitude, accuracy } = coords;
@@ -12078,7 +12080,7 @@ Use a valid HTTPS server address.|सही HTTPS सर्वर पता ड�
         s.request17 = () => {
           try {
             provider.getCurrentPosition?.((result) => {
-              if (session === serial && s.adapt17 && result.timestamp > lastFix) fix(result);
+              if (session === serial && s.adapt17 && epochMS(result.timestamp) > lastFix) fix(result);
             }, () => {
             }, { enableHighAccuracy: true, maximumAge: 0, timeout: 8e3 });
           } catch {

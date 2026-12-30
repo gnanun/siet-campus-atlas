@@ -762,7 +762,11 @@ function track(focus=false){
  if(typeof provider?.watchPosition!=='function')return blocked('unavailable')
  $('#gps').setAttribute('aria-pressed','true');setStatus('GPS pending')
  let newest=0
- function fix({coords,timestamp}){
+ // Some WebKit location providers report epoch microseconds. Normalize
+ // before checking freshness, ordering samples or computing walking speed.
+ const epochMS=value=>Number.isFinite(value)&&value>=1e15?value/1000:value
+ function fix({coords,timestamp:rawTime}){
+ const timestamp=epochMS(rawTime)
  if(session!==serial)return
  // An adaptive one-shot reading can overtake a queued watch callback.
  if(timestamp<newest)return
@@ -836,7 +840,7 @@ function track(focus=false){
  s.completed=[...s.path.slice(0,(leg?s.offset:0)+es.indexOf(near.e)+1),near.point];field.advance(length(s.completed),progress,s.path,false);progress=length(s.completed);map.draw();steps()
  }
  try{
- s.request17=()=>{try{provider.getCurrentPosition?.(result=>{if(session===serial&&s.adapt17&&result.timestamp>lastFix)fix(result)},()=>{},{enableHighAccuracy:true,maximumAge:0,timeout:8000})}catch{}}
+ s.request17=()=>{try{provider.getCurrentPosition?.(result=>{if(session===serial&&s.adapt17&&epochMS(result.timestamp)>lastFix)fix(result)},()=>{},{enableHighAccuracy:true,maximumAge:0,timeout:8000})}catch{}}
  const handle=provider.watchPosition(fix,e=>{
  if(session!==serial)return
  if(e.code===1)return blocked('denied')
